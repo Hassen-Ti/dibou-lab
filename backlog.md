@@ -4,9 +4,9 @@
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 14 |
+| ✅ Fait | Terminé et vérifié | 15 |
 | 🔄 En cours | Quelqu'un travaille dessus | 2 |
-| ⬜ Pas encore fait | Pas démarré | 34 |
+| ⬜ Pas encore fait | Pas démarré | 33 |
 | ❌ Erreur | Cassé, à corriger | 1 |
 
 **Qui** : Toi · Claude (conception, revue) · Antigravity (environnement, Odoo) · Grok Build (agent Dibou) — répartition proposée.
@@ -30,7 +30,6 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 50 | ⬜ Pas encore fait | Générer le lot 2 : 100 factures et 100 bons de commande récents | Factures du 10 mars au 30 avril 2025 ; délai bon de commande → facture variable ; le lot 1 reste identique (somme de contrôle avant/après) ; aucune anomalie | Grok Build |
 | 6 | ⬜ Pas encore fait | Écrire le README d'installation | Quelqu'un qui n'a que le README reconstruit l'environnement, dans le bon ordre | Antigravity |
 | 7 | ⬜ Pas encore fait | Fixer les versions des images Docker | Mailpit n'est plus en `latest` ; Odoo est figé | Antigravity |
 | 8 | ⬜ Pas encore fait | Limiter les ports à ton PC | Odoo et Mailpit répondent sur `127.0.0.1` seulement | Antigravity |
@@ -104,3 +103,4 @@
 | 47 | ✅ Fait | Décisions d'architecture prises (blue/green, versions V1 à V3, matrice de jugement) |
 | 4 | ✅ Fait | Décision : date du jour fictive de l'entreprise = **30 avril 2025** (variable `DIBOU_TODAY`) |
 | 5 | ✅ Fait | Décision : le lot 1 (200 factures) est l'historique dans Odoo ; le lot 2 (100 factures, mars-avril 2025) est la pile à traiter dans la boîte mail |
+| 50 | ✅ Fait | Lot 2 généré : 100 FA + 100 BC (10/03–30/04/2025), délai BC→FA variable 1–21 j, checksum lot 1 inchangé, `generate_lot2.py` + colonne `lot` |

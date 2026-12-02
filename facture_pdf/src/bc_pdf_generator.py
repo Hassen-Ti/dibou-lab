@@ -310,9 +310,19 @@ def build_bc_pdf(data: dict, output_path: Path) -> None:
     doc.build(story)
 
 
-def generate_all_bc_pdfs(conn: sqlite3.Connection, output_dir: Path) -> int:
+def generate_all_bc_pdfs(
+    conn: sqlite3.Connection, output_dir: Path, lot: int | None = None
+) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
-    rows = conn.execute("SELECT id, numero FROM bons_commande ORDER BY id").fetchall()
+    if lot is None:
+        rows = conn.execute(
+            "SELECT id, numero FROM bons_commande ORDER BY id"
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT id, numero FROM bons_commande WHERE lot = ? ORDER BY id",
+            (lot,),
+        ).fetchall()
     count = 0
     for row in rows:
         data = _load_bc(conn, row["id"])

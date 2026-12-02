@@ -57,7 +57,23 @@ Script créé : **`odoo/scripts/seed_referentiels.py`** *(Python standard unique
 
 ---
 
-## 4. Boîte mail fictive de réception des factures (Mailpit)
+## 4. Jeux de données factures / bons de commande
+
+### Lot 1 — historique (déjà en place)
+- **200 factures + 200 BC**, dates d'émission **19/01/2024 → 19/02/2025**
+- Colonne SQLite `lot = 1` ; PDF dans `facture_pdf/output/factures` et `…/bons_commande`
+- Régénération complète : `python facture_pdf/main.py` *(écrase la base)*
+
+### Lot 2 — pile à traiter (Mailpit) — **fait le 2 déc. 2026**
+- **100 factures + 100 BC**, émissions **10/03/2025 → 30/04/2025** (`lot = 2`)
+- Délai BC → facture **variable (1–21 jours)** ; aucune anomalie (BC = FA, TTC ∈ [50, 500])
+- Append idempotent **sans toucher au lot 1** (checksum avant/après) : `python facture_pdf/generate_lot2.py`
+- Rapport : `facture_pdf/data/lot2_report.json`
+- Totaux disque : **300** PDF factures + **300** PDF bons de commande
+
+---
+
+## 5. Boîte mail fictive de réception des factures (Mailpit)
 
 - **Adresse de réception fictive** : `factures@smarttoken.fr`
 - **Webmail** : `http://localhost:8025`
@@ -67,16 +83,17 @@ Script créé : **`odoo/scripts/seed_referentiels.py`** *(Python standard unique
 
 ---
 
-## 5. Reste à faire (prochaines étapes)
+## 6. Reste à faire (prochaines étapes)
 
 - [ ] **Catégories de dépense & comptes PCG** : aligner les 12 comptes de `mapping_comptes_categories.json` avec le PCG Odoo et créer les 13 catégories/articles de dépense.
 - [ ] **Bons de commande (& managers acheteurs)** : importer les bons de commande dans le module *Achats* pour permettre le rapprochement BC ↔ Facture.
 - [ ] **Accès Dibou dans Odoo** : créer un utilisateur dédié `Dibou` (droits restreints : factures fournisseurs + lecture Achats, sans création de BC ni paiement) et générer sa clé API.
 - [ ] **Agent Dibou** : connecter l'agent à l'API Mailpit (lecture mails + téléchargement PDF), extraire les données des factures, rapprocher des BC dans Odoo, saisir en brouillon et lever les alertes (modes `green` / `blue`).
+- [ ] **Envoyer les 100 factures du lot 2 dans Mailpit** (backlog #14) — pas le lot 1.
 
 ---
 
-## 6. Commandes utiles (PowerShell)
+## 7. Commandes utiles (PowerShell)
 
 ```powershell
 # Démarrer / arrêter l'environnement Docker (sans perdre les données)
@@ -93,4 +110,8 @@ python scripts\seed_referentiels.py --only suppliers
 python scripts\send_factures_mail.py --limit 5
 python scripts\send_factures_mail.py --facture FA-001-2024-0001
 python scripts\send_factures_mail.py --all
+
+# Régénérer / append le lot 2 (sans écraser le lot 1)
+cd "..\facture_pdf"
+python generate_lot2.py
 ```

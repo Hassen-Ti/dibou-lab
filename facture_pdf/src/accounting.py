@@ -89,3 +89,35 @@ def resolve_category(designation: str, index: dict) -> tuple[int, int, str]:
             break
     cat_id, compte_id = index["code_to_ids"][matched]
     return cat_id, compte_id, matched
+
+
+def load_accounting_index(
+    conn: sqlite3.Connection, path: Path = ACCOUNTING_MAPPING_PATH
+) -> dict:
+    """Reconstruit l'index à partir du JSON + IDs déjà en base (sans réinsérer)."""
+    raw = load_accounting_mapping(path)
+    code_to_ids: dict[str, tuple[int, int]] = {}
+    for cat in raw["categories_depense"]:
+        row = conn.execute(
+            """
+            SELECT id, compte_comptable_id
+            FROM categories_depense
+            WHERE code = ?
+            """,
+            (cat["code"],),
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Catégorie absente en base : {cat['code']}")
+        code_to_ids[cat["code"]] = (int(row["id"]), int(row["compte_comptable_id"]))
+
+    keyword_rules: list[tuple[str, str]] = []
+    for cat in raw["categories_depense"]:
+        for kw in cat.get("mots_cles", []):
+            keyword_rules.append((_norm(kw), cat["code"]))
+    keyword_rules.sort(key=lambda x: len(x[0]), reverse=True)
+
+    return {
+        "code_to_ids": code_to_ids,
+        "keyword_rules": keyword_rules,
+        "default_code": "FOURNITURES_BUREAU",
+    }

@@ -75,7 +75,8 @@ CREATE TABLE IF NOT EXISTS bons_commande (
     total_ht REAL NOT NULL,
     total_tva REAL NOT NULL,
     total_ttc REAL NOT NULL,
-    pdf_path TEXT
+    pdf_path TEXT,
+    lot INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS lignes_bon_commande (
@@ -109,7 +110,8 @@ CREATE TABLE IF NOT EXISTS factures (
     penalites_retard TEXT NOT NULL,
     indemnite_recouvrement REAL NOT NULL DEFAULT 40.0,
     mention_escompte TEXT NOT NULL,
-    pdf_path TEXT
+    pdf_path TEXT,
+    lot INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS lignes_facture (
@@ -152,3 +154,20 @@ def init_db(db_path: Path | str) -> sqlite3.Connection:
     conn.executescript(SCHEMA)
     conn.commit()
     return conn
+
+
+def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def ensure_lot_column(conn: sqlite3.Connection) -> None:
+    """Ajoute la colonne `lot` sur une base lot 1 existante (DEFAULT 1)."""
+    if "lot" not in _table_columns(conn, "factures"):
+        conn.execute(
+            "ALTER TABLE factures ADD COLUMN lot INTEGER NOT NULL DEFAULT 1"
+        )
+    if "lot" not in _table_columns(conn, "bons_commande"):
+        conn.execute(
+            "ALTER TABLE bons_commande ADD COLUMN lot INTEGER NOT NULL DEFAULT 1"
+        )
+    conn.commit()

@@ -1,0 +1,10 @@
+{
+  "lot1_checksum": "ea43163a57de64b61ae8510725ec3028cf61700e4734ef58bd452ec8b640b3bf",
+  "lot1_count": 200,
+  "lot2_count": 100,
+  "lot2_date_min": "2025-03-10",
+  "lot2_date_max": "2025-04-30",
+  "lot2_pdf_factures": 100,
+  "lot2_pdf_bc": 100,
+  "coherence_ok": true
+}

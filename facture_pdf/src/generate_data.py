@@ -2,23 +2,31 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
-from .accounting import resolve_category, seed_accounting
+from .accounting import load_accounting_index, resolve_category, seed_accounting
+from .database import ensure_lot_column
 from .french_ids import BICS, generate_iban_fr, generate_siren_valid, generate_siret, generate_tva_intracom
 from .layouts import LAYOUT_IDS
 from .logos import generate_logos
 
 SEED = 42
+SEED_LOT2 = 20250430
 NB_FOURNISSEURS = 40
 NB_FACTURES = 200
+NB_FACTURES_LOT2 = 100
 NB_FOURNISSEURS_LOGO = 4
 TTC_MIN = 50.0
 TTC_MAX = 500.0
+LOT2_START = date(2025, 3, 10)
+LOT2_END = date(2025, 4, 30)
+BC_DELAY_MIN_DAYS = 1
+BC_DELAY_MAX_DAYS = 21
 ROOT_DIR = Path(__file__).resolve().parent.parent
 BU_MAPPING_PATH = ROOT_DIR / "data" / "mapping_fournisseurs_bu.json"
 
@@ -608,3 +616,323 @@ def populate(conn: sqlite3.Connection, logos_dir: Path, seed: int = SEED) -> Non
         conn, rng, fournisseur_ids, client_id, manager_ids, accounting_index
     )
     conn.commit()
+
+
+def lot_checksum(conn: sqlite3.Connection, lot: int = 1) -> str:
+    """Empreinte stable des factures/BC d'un lot (hors pdf_path)."""
+    rows = conn.execute(
+        """
+        SELECT f.numero, f.date_emission, f.date_livraison, f.date_echeance,
+               round(f.total_ht, 2), round(f.total_tva, 2), round(f.total_ttc, 2),
+               f.nature_operation, f.conditions_paiement,
+               b.numero AS bc, b.date_bc, b.manager_id, f.fournisseur_id
+        FROM factures f
+        JOIN bons_commande b ON b.id = f.bon_commande_id
+        WHERE f.lot = ?
+        ORDER BY f.numero
+        """,
+        (lot,),
+    ).fetchall()
+    payload = "\n".join("|".join(str(x) for x in row) for row in rows)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def delete_lot(conn: sqlite3.Connection, lot: int, factures_dir: Path, bc_dir: Path) -> int:
+    """Supprime un lot (données + PDF) pour permettre un rejeu idempotent."""
+    fa_rows = conn.execute(
+        "SELECT id, numero, pdf_path FROM factures WHERE lot = ?", (lot,)
+    ).fetchall()
+    bc_rows = conn.execute(
+        "SELECT id, numero, pdf_path FROM bons_commande WHERE lot = ?", (lot,)
+    ).fetchall()
+    fa_ids = [int(r["id"]) for r in fa_rows]
+    bc_ids = [int(r["id"]) for r in bc_rows]
+
+    for row in fa_rows:
+        for candidate in (
+            Path(row["pdf_path"]) if row["pdf_path"] else None,
+            factures_dir / f"{row['numero']}.pdf",
+        ):
+            if candidate and candidate.exists():
+                candidate.unlink()
+                break
+    for row in bc_rows:
+        for candidate in (
+            Path(row["pdf_path"]) if row["pdf_path"] else None,
+            bc_dir / f"{row['numero']}.pdf",
+        ):
+            if candidate and candidate.exists():
+                candidate.unlink()
+                break
+
+    if fa_ids:
+        placeholders = ",".join("?" * len(fa_ids))
+        conn.execute(
+            f"DELETE FROM tva_facture WHERE facture_id IN ({placeholders})", fa_ids
+        )
+        conn.execute(
+            f"DELETE FROM lignes_facture WHERE facture_id IN ({placeholders})", fa_ids
+        )
+        conn.execute(f"DELETE FROM factures WHERE id IN ({placeholders})", fa_ids)
+    if bc_ids:
+        placeholders = ",".join("?" * len(bc_ids))
+        conn.execute(
+            f"DELETE FROM lignes_bon_commande WHERE bon_commande_id IN ({placeholders})",
+            bc_ids,
+        )
+        conn.execute(
+            f"DELETE FROM bons_commande WHERE id IN ({placeholders})", bc_ids
+        )
+    conn.commit()
+    return len(fa_ids)
+
+
+def _next_seq_for_fournisseur(conn: sqlite3.Connection, fid: int, local_seq: dict[int, int]) -> int:
+    if fid not in local_seq:
+        row = conn.execute(
+            """
+            SELECT MAX(CAST(substr(numero, -4) AS INTEGER)) AS mx
+            FROM factures
+            WHERE fournisseur_id = ?
+            """,
+            (fid,),
+        ).fetchone()
+        local_seq[fid] = int(row["mx"] or 0)
+    local_seq[fid] += 1
+    return local_seq[fid]
+
+
+def create_factures_lot2(
+    conn: sqlite3.Connection,
+    rng: random.Random,
+    accounting_index: dict,
+    n: int = NB_FACTURES_LOT2,
+) -> None:
+    """Ajoute n factures/BC récents (mars–avril 2025), sans anomalie."""
+    fournisseur_ids = [
+        int(r["id"])
+        for r in conn.execute("SELECT id FROM fournisseurs ORDER BY id").fetchall()
+    ]
+    manager_ids = [
+        int(r["id"])
+        for r in conn.execute("SELECT id FROM managers ORDER BY id").fetchall()
+    ]
+    client_row = conn.execute("SELECT id FROM clients ORDER BY id LIMIT 1").fetchone()
+    if not fournisseur_ids or not manager_ids or client_row is None:
+        raise RuntimeError("Base incomplète : fournisseurs/managers/client requis.")
+    client_id = int(client_row["id"])
+
+    counts = [n // len(fournisseur_ids)] * len(fournisseur_ids)
+    reste = n - sum(counts)
+    for i in range(reste):
+        counts[i] += 1
+
+    span_days = (LOT2_END - LOT2_START).days
+    local_seq: dict[int, int] = {}
+    facture_idx = 0
+
+    for f_idx, fid in enumerate(fournisseur_ids):
+        for _ in range(counts[f_idx]):
+            facture_idx += 1
+            nature = rng.choice(["biens", "services", "mixte"])
+            target_ttc = rng.uniform(TTC_MIN, TTC_MAX)
+            lines = _pick_lines(rng, nature, target_ttc)
+            total_ht, total_tva, total_ttc, tva_rows = _totals(lines)
+            if not (TTC_MIN <= total_ttc <= TTC_MAX):
+                lines = _pick_lines(rng, nature, rng.uniform(80, 400))
+                total_ht, total_tva, total_ttc, tva_rows = _totals(lines)
+
+            if n == 1:
+                day_offset = 0
+            else:
+                day_offset = int(round((facture_idx - 1) * span_days / (n - 1)))
+            date_emission = LOT2_START + timedelta(days=day_offset)
+            # Léger jitter déterministe, borné dans la fenêtre
+            jitter = rng.randint(-1, 1)
+            date_emission = min(
+                LOT2_END, max(LOT2_START, date_emission + timedelta(days=jitter))
+            )
+
+            delay = rng.randint(BC_DELAY_MIN_DAYS, BC_DELAY_MAX_DAYS)
+            date_bc = date_emission - timedelta(days=delay)
+            liv_back = rng.randint(0, min(5, delay))
+            date_livraison = date_emission - timedelta(days=liv_back)
+            if date_livraison < date_bc:
+                date_livraison = date_bc
+
+            conditions = CONDITIONS_PAIEMENT[f_idx % len(CONDITIONS_PAIEMENT)]
+            if "60 jours" in conditions:
+                echeance = date_emission + timedelta(days=60)
+            elif "45 jours" in conditions:
+                echeance = date_emission + timedelta(days=45)
+            elif "réception" in conditions:
+                echeance = date_emission + timedelta(days=7)
+            else:
+                echeance = date_emission + timedelta(days=30)
+
+            seq = _next_seq_for_fournisseur(conn, fid, local_seq)
+            annee = date_emission.year
+            numero_bc = f"BC-{fid:03d}-{annee}-{seq:04d}"
+            numero_fa = f"FA-{fid:03d}-{annee}-{seq:04d}"
+            manager_id = manager_ids[(facture_idx - 1) % len(manager_ids)]
+
+            cur = conn.execute(
+                """
+                INSERT INTO bons_commande (
+                    numero, fournisseur_id, client_id, manager_id,
+                    date_bc, nature_operation, total_ht, total_tva, total_ttc,
+                    pdf_path, lot
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    numero_bc,
+                    fid,
+                    client_id,
+                    manager_id,
+                    date_bc.isoformat(),
+                    nature,
+                    total_ht,
+                    total_tva,
+                    total_ttc,
+                    None,
+                    2,
+                ),
+            )
+            bc_id = int(cur.lastrowid)
+
+            for ordre, line in enumerate(lines, start=1):
+                cat_id, compte_id, _code = resolve_category(
+                    line["designation"], accounting_index
+                )
+                line["categorie_depense_id"] = cat_id
+                line["compte_comptable_id"] = compte_id
+                conn.execute(
+                    """
+                    INSERT INTO lignes_bon_commande (
+                        bon_commande_id, designation, quantite, unite,
+                        prix_unitaire_ht, taux_tva, montant_ht, ordre,
+                        categorie_depense_id, compte_comptable_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        bc_id,
+                        line["designation"],
+                        line["quantite"],
+                        line["unite"],
+                        line["prix_unitaire_ht"],
+                        line["taux_tva"],
+                        line["montant_ht"],
+                        ordre,
+                        cat_id,
+                        compte_id,
+                    ),
+                )
+
+            cur = conn.execute(
+                """
+                INSERT INTO factures (
+                    numero, bon_commande_id, fournisseur_id, client_id,
+                    date_emission, date_livraison, nature_operation,
+                    total_ht, total_tva, total_ttc, date_echeance,
+                    conditions_paiement, penalites_retard, indemnite_recouvrement,
+                    mention_escompte, pdf_path, lot
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    numero_fa,
+                    bc_id,
+                    fid,
+                    client_id,
+                    date_emission.isoformat(),
+                    date_livraison.isoformat(),
+                    nature,
+                    total_ht,
+                    total_tva,
+                    total_ttc,
+                    echeance.isoformat(),
+                    conditions,
+                    PENALITES,
+                    40.0,
+                    ESCOMPTE,
+                    None,
+                    2,
+                ),
+            )
+            fa_id = int(cur.lastrowid)
+
+            for ordre, line in enumerate(lines, start=1):
+                conn.execute(
+                    """
+                    INSERT INTO lignes_facture (
+                        facture_id, designation, quantite, unite,
+                        prix_unitaire_ht, taux_tva, montant_ht, ordre,
+                        categorie_depense_id, compte_comptable_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        fa_id,
+                        line["designation"],
+                        line["quantite"],
+                        line["unite"],
+                        line["prix_unitaire_ht"],
+                        line["taux_tva"],
+                        line["montant_ht"],
+                        ordre,
+                        line["categorie_depense_id"],
+                        line["compte_comptable_id"],
+                    ),
+                )
+
+            for taux, base, mt in tva_rows:
+                conn.execute(
+                    """
+                    INSERT INTO tva_facture (facture_id, taux, base_ht, montant_tva)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (fa_id, taux, base, mt),
+                )
+
+
+def append_lot2(
+    conn: sqlite3.Connection,
+    factures_dir: Path,
+    bc_dir: Path,
+    seed: int = SEED_LOT2,
+) -> dict:
+    """
+    Ajoute le lot 2 sans toucher au lot 1.
+    Idempotent : recrée le lot 2 s'il existait déjà.
+    """
+    ensure_lot_column(conn)
+    checksum_before = lot_checksum(conn, lot=1)
+    deleted = delete_lot(conn, lot=2, factures_dir=factures_dir, bc_dir=bc_dir)
+
+    rng = random.Random(seed)
+    accounting_index = load_accounting_index(conn)
+    create_factures_lot2(conn, rng, accounting_index, n=NB_FACTURES_LOT2)
+    conn.commit()
+
+    checksum_after = lot_checksum(conn, lot=1)
+    if checksum_before != checksum_after:
+        raise RuntimeError(
+            "Checksum lot 1 modifié après append_lot2 "
+            f"({checksum_before} → {checksum_after})"
+        )
+
+    n_lot2 = conn.execute(
+        "SELECT COUNT(*) AS c FROM factures WHERE lot = 2"
+    ).fetchone()["c"]
+    date_range = conn.execute(
+        """
+        SELECT MIN(date_emission) AS mn, MAX(date_emission) AS mx
+        FROM factures WHERE lot = 2
+        """
+    ).fetchone()
+
+    return {
+        "checksum_lot1": checksum_before,
+        "deleted_previous_lot2": deleted,
+        "n_lot2": int(n_lot2),
+        "date_min": date_range["mn"],
+        "date_max": date_range["mx"],
+    }
