@@ -1,0 +1,72 @@
+{
+  "client": "Société What is a Smart Token SAS",
+  "business_units": [
+    {
+      "code": "SIEGE",
+      "libelle": "Siège",
+      "description": "Direction, administration, RH, finance, conseil et services généraux du siège."
+    },
+    {
+      "code": "IT",
+      "libelle": "Informatique",
+      "description": "Systèmes d'information, cloud, data, télécoms et équipements numériques."
+    },
+    {
+      "code": "LOGISTIQUE",
+      "libelle": "Logistique",
+      "description": "Transport, emballage, supply chain, pièces industrielles et maintenance flow."
+    },
+    {
+      "code": "SITES",
+      "libelle": "Sites & Facilities",
+      "description": "Bâtiments, énergie, clim, sécurité, propreté et entretien des sites."
+    },
+    {
+      "code": "MARKETING",
+      "libelle": "Marketing & Communication",
+      "description": "Print, signalétique, audiovisuel, goodies, events et supports de marque."
+    }
+  ],
+  "mapping": {
+    "Nordis Solutions": "IT",
+    "Atlantica Services": "IT",
+    "Lumina Design": "SIEGE",
+    "Ferforge Industrie": "LOGISTIQUE",
+    "Technipro": "IT",
+    "MécaPlus": "SITES",
+    "BureauSoft": "IT",
+    "EcoFournitures": "SIEGE",
+    "Alimenta": "SIEGE",
+    "HydroTech": "IT",
+    "PrintExpress": "MARKETING",
+    "Sécura": "SITES",
+    "LogiTrans": "LOGISTIQUE",
+    "ChimiePro": "LOGISTIQUE",
+    "BatiMat": "SITES",
+    "NetPro Services": "SITES",
+    "OptiCom": "IT",
+    "GreenPack": "LOGISTIQUE",
+    "MetalForm": "LOGISTIQUE",
+    "DataSystèmes": "IT",
+    "AgriConseil": "SIEGE",
+    "PharmaDistrib": "SIEGE",
+    "ÉlectroVolt": "IT",
+    "TextileNord": "MARKETING",
+    "Céramix": "MARKETING",
+    "PapierPlus": "SIEGE",
+    "OutillagePro": "LOGISTIQUE",
+    "ClimAir": "SITES",
+    "Signalétique": "MARKETING",
+    "Propreté Plus": "SITES",
+    "FormaConseil": "SIEGE",
+    "Médicalis": "SIEGE",
+    "ÉnergieVert": "SITES",
+    "Plastiform": "LOGISTIQUE",
+    "Audiovisuel Pro": "MARKETING",
+    "Sécurité Plus": "SITES",
+    "JardinConcept": "SITES",
+    "Imprimerie Moderne": "MARKETING",
+    "Fournitures Bureau": "SIEGE",
+    "Maintenance Indus": "LOGISTIQUE"
+  }
+}

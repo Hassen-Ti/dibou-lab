@@ -1,0 +1,229 @@
+{
+  "client": "Société What is a Smart Token SAS",
+  "referentiel": "Plan Comptable Général (charges classe 6) — extrait adapté",
+  "comptes_comptables": [
+    {
+      "numero": "605",
+      "libelle": "Achats de matériel, équipements et travaux",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6063",
+      "libelle": "Fournitures d'entretien et de petit équipement",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6064",
+      "libelle": "Fournitures administratives",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "611",
+      "libelle": "Sous-traitance générale",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "613",
+      "libelle": "Locations",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6135",
+      "libelle": "Locations informatiques (SaaS, cloud, licences)",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "615",
+      "libelle": "Entretien et réparations",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6185",
+      "libelle": "Frais de colloques, séminaires et formation",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6226",
+      "libelle": "Honoraires",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "623",
+      "libelle": "Publicité, publications, relations publiques",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "6241",
+      "libelle": "Transports sur achats",
+      "classe": 6,
+      "type": "charge"
+    },
+    {
+      "numero": "626",
+      "libelle": "Frais postaux et de télécommunications",
+      "classe": 6,
+      "type": "charge"
+    }
+  ],
+  "categories_depense": [
+    {
+      "code": "FOURNITURES_BUREAU",
+      "libelle": "Fournitures de bureau",
+      "description": "Papier, classeurs, cartouches, consommables administratifs.",
+      "compte_numero": "6064",
+      "mots_cles": [
+        "fournitures de bureau",
+        "papier a4",
+        "classeur",
+        "cartouche",
+        "toner",
+        "boîte archive"
+      ]
+    },
+    {
+      "code": "MATERIEL_IT",
+      "libelle": "Matériel informatique",
+      "description": "Écrans, périphériques, stockages, câbles et équipements numériques.",
+      "compte_numero": "605",
+      "mots_cles": [
+        "écran",
+        "clavier",
+        "souris",
+        "ssd",
+        "câble réseau",
+        "cable reseau"
+      ]
+    },
+    {
+      "code": "ENTRETIEN_CONSOMMABLES",
+      "libelle": "Entretien & consommables",
+      "description": "Produits d'entretien, EPI, petit matériel de maintenance.",
+      "compte_numero": "6063",
+      "mots_cles": [
+        "nettoyant",
+        "masques",
+        "gants",
+        "ampoule",
+        "filtre à air",
+        "filtre a air",
+        "vis inox",
+        "peinture",
+        "tuyau pvc"
+      ]
+    },
+    {
+      "code": "EMBALLAGE_LOGISTIQUE",
+      "libelle": "Emballage & logistique",
+      "description": "Films, palettes et fournitures d'expédition.",
+      "compte_numero": "6063",
+      "mots_cles": [
+        "film étirable",
+        "film etirable",
+        "palette"
+      ]
+    },
+    {
+      "code": "MAINTENANCE",
+      "libelle": "Maintenance & interventions",
+      "description": "Entretien préventif, interventions techniques, installation.",
+      "compte_numero": "615",
+      "mots_cles": [
+        "maintenance",
+        "intervention technique",
+        "installation matériel",
+        "installation materiel",
+        "contrôle qualité",
+        "controle qualite",
+        "nettoyage locaux"
+      ]
+    },
+    {
+      "code": "SOUS_TRAITANCE_IT",
+      "libelle": "Sous-traitance IT & support",
+      "description": "Support, mises à jour, documentation technique.",
+      "compte_numero": "611",
+      "mots_cles": [
+        "support téléphonique",
+        "support telephonique",
+        "mise à jour logicielle",
+        "mise a jour logicielle",
+        "documentation technique",
+        "secrétariat",
+        "secretariat"
+      ]
+    },
+    {
+      "code": "CLOUD_LOGICIELS",
+      "libelle": "Cloud & logiciels",
+      "description": "Hébergement cloud, licences et services SaaS.",
+      "compte_numero": "6135",
+      "mots_cles": [
+        "hébergement cloud",
+        "hebergement cloud"
+      ]
+    },
+    {
+      "code": "HONORAIRES_CONSEIL",
+      "libelle": "Honoraires & conseil",
+      "description": "Audits, conseil organisationnel et prestations intellectuelles.",
+      "compte_numero": "6226",
+      "mots_cles": [
+        "audit",
+        "conseil organisationnel"
+      ]
+    },
+    {
+      "code": "FORMATION",
+      "libelle": "Formation",
+      "description": "Sessions de formation utilisateurs et séminaires.",
+      "compte_numero": "6185",
+      "mots_cles": [
+        "formation"
+      ]
+    },
+    {
+      "code": "TRANSPORT",
+      "libelle": "Transport & livraison",
+      "description": "Transport de biens et livraisons express.",
+      "compte_numero": "6241",
+      "mots_cles": [
+        "transport",
+        "livraison"
+      ]
+    },
+    {
+      "code": "MARKETING_COM",
+      "libelle": "Marketing & communication",
+      "description": "Supports print, signalétique, audiovisuel et événementiel.",
+      "compte_numero": "623",
+      "mots_cles": [
+        "location matériel événementiel",
+        "location materiel evenementiel"
+      ]
+    },
+    {
+      "code": "LOCATION",
+      "libelle": "Locations diverses",
+      "description": "Locations de matériel hors informatique.",
+      "compte_numero": "613",
+      "mots_cles": []
+    },
+    {
+      "code": "TELECOM",
+      "libelle": "Télécommunications",
+      "description": "Frais postaux et télécoms.",
+      "compte_numero": "626",
+      "mots_cles": []
+    }
+  ]
+}

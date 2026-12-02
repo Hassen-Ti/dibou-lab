@@ -1,0 +1,154 @@
+"""Schéma et accès SQLite pour factures fournisseurs."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS comptes_comptables (
+    id INTEGER PRIMARY KEY,
+    numero TEXT NOT NULL UNIQUE,
+    libelle TEXT NOT NULL,
+    classe INTEGER NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('charge', 'produit', 'bilan'))
+);
+
+CREATE TABLE IF NOT EXISTS categories_depense (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    libelle TEXT NOT NULL,
+    description TEXT NOT NULL,
+    compte_comptable_id INTEGER NOT NULL REFERENCES comptes_comptables(id)
+);
+
+CREATE TABLE IF NOT EXISTS clients (
+    id INTEGER PRIMARY KEY,
+    raison_sociale TEXT NOT NULL,
+    adresse TEXT NOT NULL,
+    code_postal TEXT NOT NULL,
+    ville TEXT NOT NULL,
+    siren TEXT NOT NULL,
+    tva_intracommunautaire TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS managers (
+    id INTEGER PRIMARY KEY,
+    client_id INTEGER NOT NULL REFERENCES clients(id),
+    prenom TEXT NOT NULL,
+    nom TEXT NOT NULL,
+    poste TEXT NOT NULL,
+    email TEXT NOT NULL,
+    telephone TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS fournisseurs (
+    id INTEGER PRIMARY KEY,
+    raison_sociale TEXT NOT NULL,
+    forme_juridique TEXT NOT NULL,
+    capital REAL NOT NULL,
+    adresse TEXT NOT NULL,
+    code_postal TEXT NOT NULL,
+    ville TEXT NOT NULL,
+    siren TEXT NOT NULL UNIQUE,
+    siret TEXT NOT NULL UNIQUE,
+    rcs TEXT NOT NULL,
+    tva_intracommunautaire TEXT NOT NULL,
+    iban TEXT NOT NULL,
+    bic TEXT NOT NULL,
+    email TEXT NOT NULL,
+    has_logo INTEGER NOT NULL DEFAULT 0,
+    logo_path TEXT,
+    template_style TEXT NOT NULL,
+    bu_code TEXT NOT NULL,
+    bu_libelle TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bons_commande (
+    id INTEGER PRIMARY KEY,
+    numero TEXT NOT NULL UNIQUE,
+    fournisseur_id INTEGER NOT NULL REFERENCES fournisseurs(id),
+    client_id INTEGER NOT NULL REFERENCES clients(id),
+    manager_id INTEGER NOT NULL REFERENCES managers(id),
+    date_bc TEXT NOT NULL,
+    nature_operation TEXT NOT NULL CHECK (nature_operation IN ('biens', 'services', 'mixte')),
+    total_ht REAL NOT NULL,
+    total_tva REAL NOT NULL,
+    total_ttc REAL NOT NULL,
+    pdf_path TEXT
+);
+
+CREATE TABLE IF NOT EXISTS lignes_bon_commande (
+    id INTEGER PRIMARY KEY,
+    bon_commande_id INTEGER NOT NULL REFERENCES bons_commande(id),
+    designation TEXT NOT NULL,
+    quantite REAL NOT NULL,
+    unite TEXT NOT NULL,
+    prix_unitaire_ht REAL NOT NULL,
+    taux_tva REAL NOT NULL,
+    montant_ht REAL NOT NULL,
+    ordre INTEGER NOT NULL,
+    categorie_depense_id INTEGER NOT NULL REFERENCES categories_depense(id),
+    compte_comptable_id INTEGER NOT NULL REFERENCES comptes_comptables(id)
+);
+
+CREATE TABLE IF NOT EXISTS factures (
+    id INTEGER PRIMARY KEY,
+    numero TEXT NOT NULL UNIQUE,
+    bon_commande_id INTEGER NOT NULL UNIQUE REFERENCES bons_commande(id),
+    fournisseur_id INTEGER NOT NULL REFERENCES fournisseurs(id),
+    client_id INTEGER NOT NULL REFERENCES clients(id),
+    date_emission TEXT NOT NULL,
+    date_livraison TEXT NOT NULL,
+    nature_operation TEXT NOT NULL CHECK (nature_operation IN ('biens', 'services', 'mixte')),
+    total_ht REAL NOT NULL,
+    total_tva REAL NOT NULL,
+    total_ttc REAL NOT NULL,
+    date_echeance TEXT NOT NULL,
+    conditions_paiement TEXT NOT NULL,
+    penalites_retard TEXT NOT NULL,
+    indemnite_recouvrement REAL NOT NULL DEFAULT 40.0,
+    mention_escompte TEXT NOT NULL,
+    pdf_path TEXT
+);
+
+CREATE TABLE IF NOT EXISTS lignes_facture (
+    id INTEGER PRIMARY KEY,
+    facture_id INTEGER NOT NULL REFERENCES factures(id),
+    designation TEXT NOT NULL,
+    quantite REAL NOT NULL,
+    unite TEXT NOT NULL,
+    prix_unitaire_ht REAL NOT NULL,
+    taux_tva REAL NOT NULL,
+    montant_ht REAL NOT NULL,
+    ordre INTEGER NOT NULL,
+    categorie_depense_id INTEGER NOT NULL REFERENCES categories_depense(id),
+    compte_comptable_id INTEGER NOT NULL REFERENCES comptes_comptables(id)
+);
+
+CREATE TABLE IF NOT EXISTS tva_facture (
+    id INTEGER PRIMARY KEY,
+    facture_id INTEGER NOT NULL REFERENCES factures(id),
+    taux REAL NOT NULL,
+    base_ht REAL NOT NULL,
+    montant_tva REAL NOT NULL
+);
+"""
+
+
+def get_connection(db_path: Path | str) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db(db_path: Path | str) -> sqlite3.Connection:
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    conn = get_connection(path)
+    conn.executescript(SCHEMA)
+    conn.commit()
+    return conn

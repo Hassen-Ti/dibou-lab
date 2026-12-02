@@ -1,0 +1,9 @@
+facture_pdf/output/
+facture_pdf/data/factures.db
+.env
+odoo/config/odoo.conf
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
