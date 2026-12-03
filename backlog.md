@@ -1,12 +1,12 @@
 # Backlog — dibou-lab
 
-*Mis à jour le 2 décembre 2026*
+*Mis à jour le 4 décembre 2026*
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 28 |
+| ✅ Fait | Terminé et vérifié | 30 |
 | 🔄 En cours | Quelqu'un travaille dessus | 0 |
-| ⬜ Pas encore fait | Pas démarré | 21 |
+| ⬜ Pas encore fait | Pas démarré | 20 |
 | ❌ Erreur | Cassé, à corriger | 0 |
 
 **Qui** : Toi · Claude (conception, revue) · Antigravity (environnement, Odoo) · Grok Build (agent Dibou) — répartition proposée.
@@ -26,8 +26,8 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 17 | ⬜ Pas encore fait | Tableau des acteurs et schéma du circuit achat-paiement | Qui fait quoi, qui valide quoi, jusqu'à quel montant | Claude |
-| 18 | ⬜ Pas encore fait | Matrice de jugement (vert / orange / rouge) | Critères, seuils et tolérance d'écart écrits et approuvés par toi | Claude + Toi |
+| 53 | ⬜ Pas encore fait | Lot 3 : 30 factures pièges + fichier de vérité | 30 factures conçues contre la matrice (rouges, oranges, presque-pièges qui doivent rester verts, cumuls) ; fichier de réponses attendues, jeu dev / test 15 / 15 ; lots 1 et 2 inchangés. Prompt prêt : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md) | Grok Build |
+| 54 | ⬜ Pas encore fait | Charger le lot 3 dans Odoo et Mailpit | BC du lot 3 dans Odoo, 30 mails dans Mailpit (doublons exacts inclus), `check_env.py` mis à jour | Antigravity |
 | 19 | ⬜ Pas encore fait | Contrat de verdicts et contrat de saisie | Liste fermée des verdicts ; liste des champs d'une facture brouillon, confirmés sur Odoo 20 | Claude |
 | 20 | ⬜ Pas encore fait | Finaliser le persona | Fournisseurs incohérents (Alimenta, ChimiePro, HydroTech) tranchés ; chaque manager rattaché à une BU | Claude + Toi |
 
@@ -55,7 +55,6 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 22 | ⬜ Pas encore fait | Golden set : injecter les anomalies dans le lot 2 | Doublon, écart de montant, nom différent, TVA fausse, sans bon de commande ; fichier de réponses attendues ; 50 factures pour la mise au point, 50 pour le test (jamais utilisées pour régler) | Antigravity |
 | 24 | ⬜ Pas encore fait | Banc de mesure | Résultats par type d'anomalie, avec les faux négatifs mis en évidence | Grok Build |
 | 26 | ⬜ Pas encore fait | Ajouter l'IA sur les cas flous | Essais limités ; en cas de doute, renvoi à l'humain | Grok Build |
 | 27 | ⬜ Pas encore fait | Comparer règles fixes et IA | Tableau de résultats et décision écrite : l'IA apporte-t-elle quelque chose ? | Claude + Grok Build |
@@ -98,3 +97,5 @@
 | 15 | ✅ Fait | Script de contrôle global `odoo/scripts/check_env.py` : 26/26 contrôles au vert (Odoo, BU, fournisseurs, managers, 300 BC au centime, compta équilibrée, 300 mails Mailpit) |
 | 16 | ✅ Fait | Commande unique idempotente `odoo/scripts/setup_env.py` testée et validée de bout en bout |
 | 6 | ✅ Fait | `README.md` d'installation de zéro rédigé à la racine du dépôt |
+| 17 | ✅ Fait | Circuit achats → facture → paiement, acteurs et séparation des tâches : [docs/circuit_achats.md](docs/circuit_achats.md) |
+| 18 | ✅ Fait | Matrice de jugement v0.2 approuvée (11 critères, montant entre 50 et 500 €) : [docs/matrice_jugement.md](docs/matrice_jugement.md) |

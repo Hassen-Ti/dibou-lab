@@ -1,10 +1,10 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 3 décembre 2026*
+*Dernière mise à jour : 4 décembre 2026*
 
 Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel **Dibou**, agent IA de comptabilité fournisseurs, saisira lui-même les factures.
 
-**État** : l'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert** (3 déc. 2026). Odoo ne contient **aucune facture** : leur saisie est réservée à Dibou.
+**État** : jalon **`env-v0.1` atteint** (tag posé). L'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert**. Odoo ne contient **aucune facture** : leur saisie est réservée à Dibou. Le cadrage est en cours (circuit et matrice de jugement faits).
 
 ---
 
@@ -18,7 +18,9 @@ Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur *
 | Paiement | Jamais fait par Dibou |
 | Vérité terrain | `factures.db` (SQLite) : sert aux mesures, jamais lue par Dibou |
 
-Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
+| Matrice de jugement | v0.3 : 11 critères vert / orange / rouge, montant entre 50 et 500 €, écart toléré 1 % |
+
+Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs/circuit_achats.md](docs/circuit_achats.md), [docs/matrice_jugement.md](docs/matrice_jugement.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
 
 ---
 
@@ -56,7 +58,8 @@ Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs
 | 2 | 100 + 100 | 10/03/2025 → 30/04/2025 | délai BC → facture variable (1 à 21 jours) |
 
 - 20 layouts de PDF, 300 factures et 300 BC en PDF (ignorés par Git).
-- Aucune anomalie pour l'instant : les cas pièges viendront avec le golden set.
+- Lots 1 et 2 sans anomalie.
+- **Lot 3 à venir : 30 factures pièges** conçues contre la matrice (12 rouges, 10 oranges, 5 « presque-pièges » verts, 3 cumuls ; jeux dev / test 15 / 15). Prompt prêt pour Grok Build : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md).
 
 ---
 
@@ -85,18 +88,17 @@ Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs
 
 ## 7. Git
 
-- Dépôt privé : `https://github.com/Hassen-Ti/dibou-lab.git`, branche `main` à jour (`5dd9282`).
+- Dépôt privé : `https://github.com/Hassen-Ti/dibou-lab.git`, branche `main`, tag `env-v0.1` sur `8b2899e`.
 - Règles : `main` = validé uniquement ; une branche par tâche ; aucun secret, PDF ni base versionné.
 
 ---
 
-## 8. Reste à faire avant le jalon `env-v0.1`
+## 8. Prochaines étapes
 
-- [ ] Vérifier que `facture_pdf/verify.py` passe (ticket 3).
-- [ ] `setup_env.py` : lire le mot de passe maître d'Odoo depuis la configuration au lieu de `"admin"` en dur.
-- [ ] Poser le tag `env-v0.1`.
-
-Ensuite : cadrage (matrice de jugement, contrats de verdicts et de saisie), puis Dibou saisit les 300 factures en mode green.
+- [ ] Lot 3 : 30 factures pièges générées par Grok Build, sur la branche `feat/lot3-pieges` (ticket 53).
+- [ ] Charger le lot 3 dans Odoo et Mailpit, mettre à jour `check_env.py` (ticket 54).
+- [ ] Contrat de verdicts et contrat de saisie (ticket 19), persona finalisé (ticket 20).
+- [ ] Puis Dibou saisit toutes les factures en mode green.
 
 ---
 
