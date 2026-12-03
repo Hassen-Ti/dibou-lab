@@ -1,117 +1,119 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 2 décembre 2026*
+*Dernière mise à jour : 3 décembre 2026*
 
-Ce document résume tout ce qui a été mis en place jusqu'ici pour l'environnement local d'**Odoo 20 Community** et du labo **Dibou** (agent IA de comptabilité fournisseurs pour *What is a Smart Token SAS*).
+Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel **Dibou**, agent IA de comptabilité fournisseurs, saisira lui-même les factures.
 
----
-
-## 1. Infrastructure Docker locale (persistante)
-
-Orchestrée via `odoo/docker-compose.yml` avec variables externalisées dans `odoo/.env` (ignoré par Git, modèle dans `odoo/.env.example`) :
-
-| Service | Conteneur | Image | Ports locaux | Volume persistant |
-|---|---|---|---|---|
-| **PostgreSQL** | `odoo20-db` | `postgres:16` | `5432` (interne) | `odoo_odoo-db-data` |
-| **Odoo 20 CE** | `odoo20-web` | `odoo:20.0` | `http://localhost:8069` | `odoo_odoo-web-data` |
-| **Mailpit** | `dibou-mailpit` | `axllent/mailpit:latest` | Web/API `http://localhost:8025`<br>SMTP `localhost:1025` | `odoo_mailpit-data` |
-
-- `odoo/config/odoo.conf` (ignoré par Git) configuré avec `http_interface = 0.0.0.0` et `data_dir = /var/lib/odoo`.
-- Persistance vérifiée après redémarrage complet des conteneurs (`docker compose restart` et `down` / `up -d`).
-- Mailpit configuré avec `MP_USE_MESSAGE_DATES=1` afin d'afficher et trier les emails à la **date d'émission des factures**.
+**État** : l'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert** (3 déc. 2026). Odoo ne contient **aucune facture** : leur saisie est réservée à Dibou.
 
 ---
 
-## 2. Configuration de l'ERP Odoo (`smart_token`)
+## 1. Décisions structurantes
 
-- **URL** : `http://localhost:8069` (identifiants stockés dans `odoo/.env`)
-- **Société** : `What is a Smart Token SAS`
-- **Adresse** : `120 avenue Tony Garnier, 69007 Lyon, France`
-- **SIREN** : `104332184` *(extrait de `facture_pdf/data/factures.db`)*
-- **TVA intracommunautaire** : `FR68104332184` *(extrait de `facture_pdf/data/factures.db`)*
-- **Devise / Langue** : `EUR` / Français (`fr_FR`)
-- **Plan comptable** : Plan comptable français (`l10n_fr` / `l10n_fr_account`, modèle `fr_comp` — **649 comptes PCG** + taux de TVA français)
-- **Modules installés** : **Facturation** (`account`), **Achats** (`purchase`), **Localisation France** (`l10n_fr`)
-- **Comptabilité analytique** : activée (`analytic.group_analytic_accounting`)
+| Sujet | Décision |
+|---|---|
+| Scénario | Odoo démarre sans facture ; Dibou saisit les **300 factures** reçues par mail, lot 1 puis lot 2, dans l'ordre des dates |
+| Date du jour fictive | **30 avril 2025** (variable `DIBOU_TODAY`) |
+| Modes | `DIBOU_MODE=green` par défaut (Dibou propose, l'équipe valide) ; `blue` = Dibou agit seul |
+| Paiement | Jamais fait par Dibou |
+| Vérité terrain | `factures.db` (SQLite) : sert aux mesures, jamais lue par Dibou |
 
----
-
-## 3. Référentiels métier importés dans Odoo
-
-Script créé : **`odoo/scripts/seed_referentiels.py`** *(Python standard uniquement, idempotent, lit `odoo/.env`, options `--only bu|suppliers|all` et `--dry-run`)*.
-
-### 3.1 Plan analytique & 5 Business Units (depuis `mapping_fournisseurs_bu.json`)
-- Plan analytique créé : **`Business Units`**
-- 5 comptes analytiques créés :
-  - `SIEGE` — **Siège**
-  - `IT` — **Informatique**
-  - `LOGISTIQUE` — **Logistique**
-  - `SITES` — **Sites & Facilities**
-  - `MARKETING` — **Marketing & Communication**
-
-### 3.2 Référentiel des 40 fournisseurs (depuis `factures.db`)
-- **40 fournisseurs** créés (`F-001` *Nordis Solutions* à `F-040` *Maintenance Indus*) avec :
-  - Raison sociale, adresse, email comptable, pays France (`fr_FR`)
-  - TVA intracommunautaire, SIRET/SIREN (`l10n_fr_siret`), note interne (forme juridique, capital, RCS, BU de rattachement)
-- **40 comptes bancaires** créés dans `res.partner.bank` (IBAN + BIC, adapté au schéma Odoo 20).
+Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
 
 ---
 
-## 4. Jeux de données factures / bons de commande
+## 2. Infrastructure Docker (`odoo/docker-compose.yml`)
 
-### Lot 1 — historique (déjà en place)
-- **200 factures + 200 BC**, dates d'émission **19/01/2024 → 19/02/2025**
-- Colonne SQLite `lot = 1` ; PDF dans `facture_pdf/output/factures` et `…/bons_commande`
-- Régénération complète : `python facture_pdf/main.py` *(écrase la base)*
+| Service | Conteneur | Image (figée) | Accès (local uniquement) |
+|---|---|---|---|
+| PostgreSQL | `odoo20-db` | `postgres:16.16` | interne |
+| Odoo 20 CE | `odoo20-web` | `odoo:20.0-20261123` | `http://127.0.0.1:8069` |
+| Mailpit | `dibou-mailpit` | `axllent/mailpit:v1.34.1` | `http://127.0.0.1:8025` (web + API), SMTP `127.0.0.1:1025` |
 
-### Lot 2 — pile à traiter (Mailpit) — **fait le 2 déc. 2026**
-- **100 factures + 100 BC**, émissions **10/03/2025 → 30/04/2025** (`lot = 2`)
-- Délai BC → facture **variable (1–21 jours)** ; aucune anomalie (BC = FA, TTC ∈ [50, 500])
-- Append idempotent **sans toucher au lot 1** (checksum avant/après) : `python facture_pdf/generate_lot2.py`
-- Rapport : `facture_pdf/data/lot2_report.json`
-- Totaux disque : **300** PDF factures + **300** PDF bons de commande
+- Volumes persistants : `docker compose down` conserve les données (ne jamais ajouter `-v`).
+- Secrets dans `odoo/.env` et `odoo/config/odoo.conf`, ignorés par Git ; modèles versionnés : `.env.example`, `odoo.conf.example`.
 
 ---
 
-## 5. Boîte mail fictive de réception des factures (Mailpit)
+## 3. Odoo (base `smart_token`)
 
-- **Adresse de réception fictive** : `factures@smarttoken.fr`
-- **Webmail** : `http://localhost:8025`
-- **API REST** (pour lecture et téléchargement des PDF par Dibou) : `http://localhost:8025/api/v1/messages`
-- Script créé : **`odoo/scripts/send_factures_mail.py`** *(Python standard uniquement, options `--facture`, `--limit`, `--offset`, `--all`, `--date-mode invoice|now`, `--date YYYY-MM-DD`, `--dry-run`)*.
-- **Test validé** : envoi des 5 premières factures (`FA-001-2024-0001` à `FA-001-2024-0005`, *Nordis Solutions*) avec PDF en pièce jointe et dates de réception alignées sur les dates d'émission (`19/01/2024` au `27/01/2024`).
-
----
-
-## 6. Reste à faire (prochaines étapes)
-
-- [ ] **Catégories de dépense & comptes PCG** : aligner les 12 comptes de `mapping_comptes_categories.json` avec le PCG Odoo et créer les 13 catégories/articles de dépense.
-- [ ] **Bons de commande (& managers acheteurs)** : importer les bons de commande dans le module *Achats* pour permettre le rapprochement BC ↔ Facture.
-- [ ] **Accès Dibou dans Odoo** : créer un utilisateur dédié `Dibou` (droits restreints : factures fournisseurs + lecture Achats, sans création de BC ni paiement) et générer sa clé API.
-- [ ] **Agent Dibou** : connecter l'agent à l'API Mailpit (lecture mails + téléchargement PDF), extraire les données des factures, rapprocher des BC dans Odoo, saisir en brouillon et lever les alertes (modes `green` / `blue`).
-- [ ] **Envoyer les 100 factures du lot 2 dans Mailpit** (backlog #14) — pas le lot 1.
+- **Société** : What is a Smart Token SAS, 120 avenue Tony Garnier, 69007 Lyon — SIREN `104332184`, TVA `FR68104332184`, EUR, fr_FR.
+- **Modules** : Facturation, Achats, Localisation France, Analytique ; plan comptable français (`fr_comp`, 649 comptes).
+- **5 BU** (plan analytique « Business Units ») : SIEGE, IT, LOGISTIQUE, SITES, MARKETING.
+- **40 fournisseurs** avec TVA, SIRET, IBAN et BIC.
+- **12 comptes de charge** et **13 articles de dépense**, chacun lié à son compte.
+- **10 managers** acheteurs : utilisateurs Odoo, droits Achats uniquement, aucun droit Facturation.
+- **300 bons de commande** (lots 1 et 2) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
+- **0 facture fournisseur.**
 
 ---
 
-## 7. Commandes utiles (PowerShell)
+## 4. Données générées (`facture_pdf/`)
+
+| Lot | Factures + BC | Émission des factures | Particularités |
+|---|---|---|---|
+| 1 | 200 + 200 | 19/01/2024 → 19/02/2025 | délai BC → facture constant (7 jours) |
+| 2 | 100 + 100 | 10/03/2025 → 30/04/2025 | délai BC → facture variable (1 à 21 jours) |
+
+- 20 layouts de PDF, 300 factures et 300 BC en PDF (ignorés par Git).
+- Aucune anomalie pour l'instant : les cas pièges viendront avec le golden set.
+
+---
+
+## 5. Boîte mail (Mailpit)
+
+- Adresse fictive : `factures@smarttoken.fr`.
+- **300 mails**, un par facture, PDF joint, daté à la date d'émission, sans doublon.
+- Envoi rejouable : un mail déjà présent (même `Message-ID`) n'est pas renvoyé ; options `--lot 1|2` et `--force`.
+
+---
+
+## 6. Scripts
+
+| Script | Rôle |
+|---|---|
+| `facture_pdf/main.py` | Génère le lot 1 (**efface et recrée toute la base SQLite**) |
+| `facture_pdf/generate_lot2.py` | Ajoute ou régénère le lot 2 sans toucher au lot 1 |
+| `odoo/scripts/setup_env.py` | **Commande unique** : Docker, base Odoo, tous les seeds, envoi des mails, puis contrôle |
+| `odoo/scripts/seed_referentiels.py` | BU, fournisseurs, IBAN/BIC |
+| `odoo/scripts/seed_bons_commande.py` | Comptes de charge, articles, 300 BC |
+| `odoo/scripts/seed_managers.py` | 10 managers et rattachement aux BC |
+| `odoo/scripts/send_factures_mail.py` | Envoi des factures dans Mailpit |
+| `odoo/scripts/check_env.py` | Contrôle complet de l'environnement (code de sortie 0 = tout est conforme) |
+
+---
+
+## 7. Git
+
+- Dépôt privé : `https://github.com/Hassen-Ti/dibou-lab.git`, branche `main` à jour (`5dd9282`).
+- Règles : `main` = validé uniquement ; une branche par tâche ; aucun secret, PDF ni base versionné.
+
+---
+
+## 8. Reste à faire avant le jalon `env-v0.1`
+
+- [ ] Vérifier que `facture_pdf/verify.py` passe (ticket 3).
+- [ ] `setup_env.py` : lire le mot de passe maître d'Odoo depuis la configuration au lieu de `"admin"` en dur.
+- [ ] Poser le tag `env-v0.1`.
+
+Ensuite : cadrage (matrice de jugement, contrats de verdicts et de saisie), puis Dibou saisit les 300 factures en mode green.
+
+---
+
+## 9. Commandes utiles (PowerShell, depuis `dibou-lab`)
 
 ```powershell
-# Démarrer / arrêter l'environnement Docker (sans perdre les données)
-cd "c:\Users\tilio\Desktop\Projets Dev AI\antigravity\dibou-lab\odoo"
-docker compose up -d
-docker compose down          # Ne jamais ajouter -v si on veut garder les données
+# Tout reconstruire ou vérifier en une commande
+python odoo/scripts/setup_env.py
 
-# (Re)synchroniser les BU et fournisseurs dans Odoo (idempotent)
-python scripts\seed_referentiels.py --dry-run
-python scripts\seed_referentiels.py --only bu
-python scripts\seed_referentiels.py --only suppliers
+# Contrôler l'environnement
+python odoo/scripts/check_env.py
 
-# Simuler l'envoi de factures PDF vers factures@smarttoken.fr (Mailpit)
-python scripts\send_factures_mail.py --limit 5
-python scripts\send_factures_mail.py --facture FA-001-2024-0001
-python scripts\send_factures_mail.py --all
+# Régénérer les données (dans cet ordre : main.py efface la base)
+python facture_pdf/main.py
+python facture_pdf/generate_lot2.py
 
-# Régénérer / append le lot 2 (sans écraser le lot 1)
-cd "..\facture_pdf"
-python generate_lot2.py
+# Démarrer / arrêter les conteneurs (données conservées)
+cd odoo; docker compose up -d
+docker compose down
 ```

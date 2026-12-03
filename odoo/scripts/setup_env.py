@@ -97,12 +97,16 @@ def db_exists(pg_user: str, db_name: str) -> bool:
 
 
 def bootstrap_odoo_database(
-    odoo_url: str, db_name: str, admin_user: str, admin_password: str
+    odoo_url: str,
+    db_name: str,
+    admin_user: str,
+    admin_password: str,
+    master_password: str,
 ) -> None:
     print(f"\n=== Initialisation de la base Odoo '{db_name}' ===")
     form = urllib.parse.urlencode(
         {
-            "master_pwd": "admin",
+            "master_pwd": master_password,
             "name": db_name,
             "login": admin_user,
             "password": admin_password,
@@ -200,8 +204,18 @@ def main() -> int:
     odoo_url = os.getenv("ODOO_URL", env_vals.get("ODOO_URL", "http://127.0.0.1:8069"))
     odoo_db = os.getenv("ODOO_DB", env_vals.get("ODOO_DB", "smart_token"))
     odoo_user = os.getenv("ODOO_USER", env_vals.get("ODOO_USER", "admin"))
-    odoo_password = os.getenv("ODOO_PASSWORD", env_vals.get("ODOO_PASSWORD", "admin"))
+    odoo_password = os.getenv("ODOO_PASSWORD", env_vals.get("ODOO_PASSWORD"))
+    odoo_master_password = os.getenv(
+        "ODOO_MASTER_PASSWORD", env_vals.get("ODOO_MASTER_PASSWORD")
+    )
     mailpit_url = os.getenv("MAILPIT_API_URL", "http://127.0.0.1:8025")
+
+    if not odoo_password:
+        print(
+            f"Mot de passe Odoo manquant : définis ODOO_PASSWORD dans {ENV_PATH}.",
+            file=sys.stderr,
+        )
+        return 1
 
     # 2. Docker Compose
     run(["docker", "compose", "up", "-d"], cwd=ODOO_DIR)
@@ -210,7 +224,15 @@ def main() -> int:
 
     # 3. Initialisation de la base Odoo si absente
     if not db_exists(pg_user, odoo_db):
-        bootstrap_odoo_database(odoo_url, odoo_db, odoo_user, odoo_password)
+        if not odoo_master_password:
+            print(
+                f"Mot de passe maître manquant : définis ODOO_MASTER_PASSWORD dans {ENV_PATH}.",
+                file=sys.stderr,
+            )
+            return 1
+        bootstrap_odoo_database(
+            odoo_url, odoo_db, odoo_user, odoo_password, odoo_master_password
+        )
     else:
         print(f"[OK] Base Odoo '{odoo_db}' déjà présente.")
 
