@@ -26,10 +26,13 @@ Exemples d'utilisation :
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import smtplib
 import sqlite3
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import format_datetime, formataddr
@@ -74,9 +77,34 @@ def format_fr_date(iso_date: str) -> str:
     return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%d/%m/%Y")
 
 
+def fetch_existing_message_ids(api_url: str) -> set[str]:
+    """Récupère les MessageID déjà présents dans Mailpit pour garantir l'idempotence."""
+    endpoint = f"{api_url.rstrip('/')}/api/v1/messages?limit=5000"
+    try:
+        with urllib.request.urlopen(endpoint, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.URLError as exc:
+        raise RuntimeError(
+            f"Impossible de joindre l'API Mailpit sur {endpoint} : {exc}"
+        ) from exc
+
+    existing: set[str] = set()
+    for m in data.get("messages") or []:
+        mid = (m.get("MessageID") or "").strip().strip("<>").lower()
+        if mid:
+            existing.add(mid)
+    return existing
+
+
+def expected_message_id(numero: str, fournisseur_email: str) -> str:
+    domain = fournisseur_email.split("@")[-1].strip().lower()
+    return f"{numero.strip().lower()}@{domain}"
+
+
 def load_factures(
     sqlite_path: Path,
     factures_filter: list[str] | None,
+    lot_filter: int | None,
     limit: int | None,
     offset: int,
 ) -> list[dict[str, Any]]:
@@ -92,6 +120,7 @@ def load_factures(
                 fa.total_ht,
                 fa.total_tva,
                 fa.total_ttc,
+                fa.lot,
                 bc.numero AS bc_numero,
                 f.raison_sociale AS fournisseur_nom,
                 f.email AS fournisseur_email
@@ -99,11 +128,17 @@ def load_factures(
             JOIN fournisseurs f ON fa.fournisseur_id = f.id
             LEFT JOIN bons_commande bc ON fa.bon_commande_id = bc.id
         """
+        where_clauses: list[str] = []
         params: list[Any] = []
         if factures_filter:
             placeholders = ",".join("?" for _ in factures_filter)
-            base_sql += f" WHERE fa.numero IN ({placeholders})"
+            where_clauses.append(f"fa.numero IN ({placeholders})")
             params.extend(factures_filter)
+        if lot_filter is not None:
+            where_clauses.append("fa.lot = ?")
+            params.append(lot_filter)
+        if where_clauses:
+            base_sql += " WHERE " + " AND ".join(where_clauses)
 
         base_sql += " ORDER BY fa.date_emission ASC, fa.id ASC"
 
@@ -180,6 +215,11 @@ def parse_args() -> argparse.Namespace:
         help="Port SMTP Mailpit (défaut: 1025)",
     )
     parser.add_argument(
+        "--api-url",
+        default=os.getenv("MAILPIT_API_URL", "http://localhost:8025"),
+        help="URL API Mailpit pour déduplication (défaut: http://localhost:8025)",
+    )
+    parser.add_argument(
         "--to",
         default=os.getenv("FACTURES_EMAIL", "factures@smarttoken.fr"),
         help="Adresse de réception fictive (défaut: factures@smarttoken.fr)",
@@ -189,6 +229,13 @@ def parse_args() -> argparse.Namespace:
         action="append",
         dest="factures",
         help="Numéro de facture précis (répétable, ex. --facture FA-001-2024-0001)",
+    )
+    parser.add_argument(
+        "--lot",
+        type=int,
+        choices=(1, 2),
+        default=None,
+        help="Filtrer sur le lot 1 (200 FA) ou le lot 2 (100 FA).",
     )
     parser.add_argument(
         "--limit",
@@ -206,6 +253,11 @@ def parse_args() -> argparse.Namespace:
         "--all",
         action="store_true",
         help="Envoyer toutes les factures de la base.",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Ré-envoyer même si le Message-ID existe déjà dans Mailpit.",
     )
     parser.add_argument(
         "--date-mode",
@@ -230,9 +282,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
 
-    if not args.factures and args.limit is None and not args.all:
+    if not args.factures and args.limit is None and not args.all and args.lot is None:
         print(
-            "Précise quelles factures envoyer : --facture FA-..., --limit N, ou --all.",
+            "Précise quelles factures envoyer : --facture FA-..., --lot 1|2, --limit N, ou --all.",
             file=sys.stderr,
         )
         return 1
@@ -241,28 +293,37 @@ def main() -> int:
         print(f"Base SQLite introuvable : {SQLITE_DB_PATH}", file=sys.stderr)
         return 1
 
-    factures = load_factures(SQLITE_DB_PATH, args.factures, args.limit, args.offset)
+    factures = load_factures(
+        SQLITE_DB_PATH, args.factures, args.lot, args.limit, args.offset
+    )
     if not factures:
         print("Aucune facture trouvée pour ces critères.")
         return 0
 
+    existing_ids = set() if args.force else fetch_existing_message_ids(args.api_url)
     print(
-        f"Factures sélectionnées : {len(factures)} | Destinataire : {args.to} | "
-        f"SMTP : {args.smtp_host}:{args.smtp_port}"
+        f"Factures sélectionnées : {len(factures)} | Déjà dans Mailpit : {len(existing_ids)} | "
+        f"Destinataire : {args.to} | SMTP : {args.smtp_host}:{args.smtp_port}"
     )
     if args.dry_run:
         print("Mode --dry-run actif : aucun mail ne sera envoyé.")
 
     sent = 0
+    skipped = 0
     missing_pdf = 0
 
     smtp_conn: smtplib.SMTP | None = None
     try:
         if not args.dry_run:
-            smtp_conn = smtplib.SMTP(args.smtp_host, args.smtp_port, timeout=15)
+            smtp_conn = smtplib.SMTP(args.smtp_host, args.smtp_port, timeout=30)
 
         for fa in factures:
             numero = fa["numero"]
+            mid = expected_message_id(numero, fa["fournisseur_email"])
+            if mid in existing_ids:
+                skipped += 1
+                continue
+
             pdf_path = FACTURES_PDF_DIR / f"{numero}.pdf"
             if not pdf_path.exists():
                 print(f"  [ABSENT] PDF introuvable : {pdf_path}")
@@ -273,24 +334,31 @@ def main() -> int:
                 fa["id"], fa["date_emission"], args.date_mode, args.custom_date
             )
             if args.dry_run:
-                print(
-                    f"  [DRY-RUN] {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
-                    f"From: {fa['fournisseur_email']:<30} | {numero} ({fa['total_ttc']:.2f} €)"
-                )
+                sent += 1
+                if sent <= 10:
+                    print(
+                        f"  [DRY-RUN] {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
+                        f"From: {fa['fournisseur_email']:<30} | {numero} ({fa['total_ttc']:.2f} €)"
+                    )
             else:
                 msg = build_email(fa, pdf_path, args.to, msg_dt)
                 assert smtp_conn is not None
                 smtp_conn.send_message(msg)
+                existing_ids.add(mid)
                 sent += 1
-                print(
-                    f"  [ENVOYÉ]  {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
-                    f"From: {fa['fournisseur_email']:<30} | {numero} ({fa['total_ttc']:.2f} €)"
-                )
+                if sent <= 5 or sent % 50 == 0:
+                    print(
+                        f"  [ENVOYÉ]  {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
+                        f"From: {fa['fournisseur_email']:<30} | {numero} ({fa['total_ttc']:.2f} €)"
+                    )
     finally:
         if smtp_conn is not None:
             smtp_conn.quit()
 
-    print(f"\nRésumé : {sent} envoyé(s) | {missing_pdf} PDF manquant(s)")
+    print(
+        f"\nRésumé : {sent} envoyé(s) | {skipped} déjà présent(s) ignoré(s) | "
+        f"{missing_pdf} PDF manquant(s)"
+    )
     return 0
 
 

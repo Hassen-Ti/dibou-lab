@@ -1,7 +1,7 @@
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16
     container_name: odoo20-db
     restart: unless-stopped
     environment:
@@ -18,14 +18,14 @@ services:
       retries: 10
 
   odoo:
-    image: odoo:20.0
+    image: odoo:20.0-20261123
     container_name: odoo20-web
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "8069:8069"
+      - "127.0.0.1:8069:8069"
     environment:
       - HOST=db
       - PORT=5432
@@ -37,12 +37,12 @@ services:
       - ./addons:/mnt/extra-addons
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     container_name: dibou-mailpit
     restart: unless-stopped
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     environment:
       - MP_DATABASE=/data/mailpit.db
       - MP_MAX_MESSAGES=5000
