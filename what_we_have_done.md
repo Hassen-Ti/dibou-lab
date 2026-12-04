@@ -59,7 +59,7 @@ Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs
 
 - 20 layouts de PDF, 300 factures et 300 BC en PDF (ignorés par Git).
 - Lots 1 et 2 sans anomalie.
-- **Lot 3 à venir : 30 factures pièges** conçues contre la matrice (12 rouges, 10 oranges, 5 « presque-pièges » verts, 3 cumuls ; jeux dev / test 15 / 15). Prompt prêt pour Grok Build : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md).
+- **Lot 3 généré : 30 factures pièges** (+ 25 BC, fichier de vérité `facture_pdf/data/lot3_verite.json`, script `generate_lot3.py`) conçues contre la matrice (12 rouges, 10 oranges, 5 « presque-pièges » verts, 3 cumuls ; jeux dev / test 15 / 15). Prompt prêt pour Grok Build : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md).
 
 ---
 
@@ -95,7 +95,7 @@ Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs
 
 ## 8. Prochaines étapes
 
-- [ ] Lot 3 : 30 factures pièges générées par Grok Build, sur la branche `feat/lot3-pieges` (ticket 53).
+- [x] Lot 3 : 30 factures pièges générées par Grok Build, sur la branche `feat/lot3-pieges` (ticket 53).
 - [ ] Charger le lot 3 dans Odoo et Mailpit, mettre à jour `check_env.py` (ticket 54).
 - [ ] Contrat de verdicts et contrat de saisie (ticket 19), persona finalisé (ticket 20).
 - [ ] Puis Dibou saisit toutes les factures en mode green.

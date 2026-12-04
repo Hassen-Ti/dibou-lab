@@ -171,3 +171,84 @@ def ensure_lot_column(conn: sqlite3.Connection) -> None:
             "ALTER TABLE bons_commande ADD COLUMN lot INTEGER NOT NULL DEFAULT 1"
         )
     conn.commit()
+
+
+def ensure_lot3_tables(conn: sqlite3.Connection) -> None:
+    """Crée les tables du lot 3 sans modifier le schéma des lots 1 et 2."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS fournisseurs_pieges (
+            id INTEGER PRIMARY KEY,
+            raison_sociale TEXT NOT NULL,
+            forme_juridique TEXT NOT NULL,
+            capital REAL NOT NULL,
+            adresse TEXT NOT NULL,
+            code_postal TEXT NOT NULL,
+            ville TEXT NOT NULL,
+            siren TEXT NOT NULL,
+            siret TEXT NOT NULL,
+            rcs TEXT NOT NULL,
+            tva_intracommunautaire TEXT NOT NULL,
+            iban TEXT NOT NULL,
+            bic TEXT NOT NULL,
+            email TEXT NOT NULL,
+            has_logo INTEGER NOT NULL DEFAULT 0,
+            logo_path TEXT,
+            template_style TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS pieges_factures (
+            piege_id TEXT PRIMARY KEY,
+            lot INTEGER NOT NULL DEFAULT 3,
+            jeu TEXT NOT NULL CHECK (jeu IN ('dev', 'test')),
+            numero_imprime TEXT,
+            fournisseur_id INTEGER REFERENCES fournisseurs(id),
+            fournisseur_piege_id INTEGER REFERENCES fournisseurs_pieges(id),
+            bc_numero_imprime TEXT,
+            bc_numero_lie TEXT,
+            bc_lot3_numero TEXT,
+            raison_sociale TEXT NOT NULL,
+            siren TEXT NOT NULL,
+            siret TEXT NOT NULL,
+            tva_intracommunautaire TEXT NOT NULL,
+            iban TEXT,
+            bic TEXT,
+            date_emission TEXT NOT NULL,
+            date_livraison TEXT NOT NULL,
+            date_echeance TEXT NOT NULL,
+            conditions_paiement TEXT NOT NULL,
+            total_ht REAL NOT NULL,
+            total_tva REAL NOT NULL,
+            total_ttc REAL NOT NULL,
+            nature_operation TEXT NOT NULL,
+            date_reception TEXT NOT NULL,
+            rendu TEXT NOT NULL CHECK (rendu IN ('texte', 'scan')),
+            champ_illisible TEXT,
+            pdf_path TEXT,
+            nom_piece_jointe TEXT NOT NULL,
+            mail_from TEXT NOT NULL,
+            message_id TEXT NOT NULL UNIQUE
+        );
+
+        CREATE TABLE IF NOT EXISTS pieges_lignes_facture (
+            id INTEGER PRIMARY KEY,
+            piege_id TEXT NOT NULL REFERENCES pieges_factures(piege_id),
+            designation TEXT NOT NULL,
+            quantite REAL NOT NULL,
+            unite TEXT NOT NULL,
+            prix_unitaire_ht REAL NOT NULL,
+            taux_tva REAL NOT NULL,
+            montant_ht REAL NOT NULL,
+            ordre INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS pieges_tva_facture (
+            id INTEGER PRIMARY KEY,
+            piege_id TEXT NOT NULL REFERENCES pieges_factures(piege_id),
+            taux REAL NOT NULL,
+            base_ht REAL NOT NULL,
+            montant_tva REAL NOT NULL
+        );
+        """
+    )
+    conn.commit()

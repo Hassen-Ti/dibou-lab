@@ -4,9 +4,9 @@
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 30 |
+| ✅ Fait | Terminé et vérifié | 31 |
 | 🔄 En cours | Quelqu'un travaille dessus | 0 |
-| ⬜ Pas encore fait | Pas démarré | 20 |
+| ⬜ Pas encore fait | Pas démarré | 19 |
 | ❌ Erreur | Cassé, à corriger | 0 |
 
 **Qui** : Toi · Claude (conception, revue) · Antigravity (environnement, Odoo) · Grok Build (agent Dibou) — répartition proposée.
@@ -26,7 +26,6 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 53 | ⬜ Pas encore fait | Lot 3 : 30 factures pièges + fichier de vérité | 30 factures conçues contre la matrice (rouges, oranges, presque-pièges qui doivent rester verts, cumuls) ; fichier de réponses attendues, jeu dev / test 15 / 15 ; lots 1 et 2 inchangés. Prompt prêt : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md) | Grok Build |
 | 54 | ⬜ Pas encore fait | Charger le lot 3 dans Odoo et Mailpit | BC du lot 3 dans Odoo, 30 mails dans Mailpit (doublons exacts inclus), `check_env.py` mis à jour | Antigravity |
 | 19 | ⬜ Pas encore fait | Contrat de verdicts et contrat de saisie | Liste fermée des verdicts ; liste des champs d'une facture brouillon, confirmés sur Odoo 20 | Claude |
 | 20 | ⬜ Pas encore fait | Finaliser le persona | Fournisseurs incohérents (Alimenta, ChimiePro, HydroTech) tranchés ; chaque manager rattaché à une BU | Claude + Toi |
@@ -99,3 +98,4 @@
 | 6 | ✅ Fait | `README.md` d'installation de zéro rédigé à la racine du dépôt |
 | 17 | ✅ Fait | Circuit achats → facture → paiement, acteurs et séparation des tâches : [docs/circuit_achats.md](docs/circuit_achats.md) |
 | 18 | ✅ Fait | Matrice de jugement v0.2 approuvée (11 critères, montant entre 50 et 500 €) : [docs/matrice_jugement.md](docs/matrice_jugement.md) |
+| 53 | ✅ Fait | Lot 3 généré : 30 factures pièges (15 rouges, 10 oranges, 5 verts ; dev / test 15 / 15), 25 BC, fichier de vérité `lot3_verite.json`, lots 1 et 2 inchangés, relançable (`generate_lot3.py`) |

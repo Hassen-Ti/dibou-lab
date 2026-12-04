@@ -1,0 +1,26 @@
+{
+  "graine": 20250503,
+  "checksum_lot1_before": "ea43163a57de64b61ae8510725ec3028cf61700e4734ef58bd452ec8b640b3bf",
+  "checksum_lot1_after": "ea43163a57de64b61ae8510725ec3028cf61700e4734ef58bd452ec8b640b3bf",
+  "checksum_lot2_before": "5a9c6502bb801ab66764766a263e2939a72545f922b2830107d6141558bb0357",
+  "checksum_lot2_after": "5a9c6502bb801ab66764766a263e2939a72545f922b2830107d6141558bb0357",
+  "sha256_pdfs_lots12_before": "fc27c2eacab11918616f85c5e03e86bb60c4f1da360cc5166b9864d4c92add9e",
+  "sha256_pdfs_lots12_after": "fc27c2eacab11918616f85c5e03e86bb60c4f1da360cc5166b9864d4c92add9e",
+  "checksum_lot3": "5276be449d0e90d1e732c5c97e0550e11f7e598d800255bbc6a059447d160734",
+  "sha256_lot3_verite": "6f0b628ea788384dacdea40729aaed61a0b61cd0f8c9faab597e5cb49d5e9d44",
+  "sha256_pdfs_lot3": "c2882b1414353db319f6be5ef306d34fa59c76b1a8a7d248562e0de8cac9157e",
+  "n_factures": 30,
+  "n_bc": 25,
+  "isolation": "30/30",
+  "non_regression_pdf": [
+    "FA-001-2024-0001 (identique hors saut de ligne pypdf)",
+    "FA-001-2025-0006",
+    "FA-002-2024-0001"
+  ],
+  "ajustements_montants": {
+    "P05": "164,80 € était à moins de 10 % de BC-023-2024-0001 (152,45 €) et BC-023-2024-0003 (182,41 €). TTC retenu : 205,00 €.",
+    "P15": "268,30 € était à 9,05 % de BC-034-2024-0004 (292,58 €). TTC retenu : 262,80 €."
+  },
+  "lot1_count": 200,
+  "lot2_count": 100
+}

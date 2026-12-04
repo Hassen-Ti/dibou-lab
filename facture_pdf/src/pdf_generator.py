@@ -170,6 +170,19 @@ def _logo(fo, size_mm: float = 16) -> Image | None:
     return None
 
 
+def _facture_heading(numero: str | None) -> str:
+    """« FACTURE » seul si le numéro est absent (rétrocompatible sinon)."""
+    if numero is None:
+        return "FACTURE"
+    return f"FACTURE {numero}"
+
+
+def _bc_numero(bc) -> str | None:
+    if bc is None:
+        return None
+    return bc["numero"]
+
+
 def _emetteur_html(fo, short: bool = False) -> str:
     lines = [
         f"<b>{fo['raison_sociale']}</b>",
@@ -195,12 +208,14 @@ def _emetteur_html(fo, short: bool = False) -> str:
 
 
 def _meta_html(fa, bc, nature: bool = True) -> str:
-    lines = [
-        f"<b>N° {fa['numero']}</b>",
-        f"Émission : {_fmt_date(fa['date_emission'])}",
-        f"Livraison / prestation : {_fmt_date(fa['date_livraison'])}",
-        f"Bon de commande : {bc['numero']}",
-    ]
+    lines: list[str] = []
+    if fa["numero"] is not None:
+        lines.append(f"<b>N° {fa['numero']}</b>")
+    lines.append(f"Émission : {_fmt_date(fa['date_emission'])}")
+    lines.append(f"Livraison / prestation : {_fmt_date(fa['date_livraison'])}")
+    bc_num = _bc_numero(bc)
+    if bc_num is not None:
+        lines.append(f"Bon de commande : {bc_num}")
     if nature:
         lines.append(f"Nature : {NATURE_LABEL[fa['nature_operation']]}")
     return "<br/>".join(lines)
@@ -570,7 +585,7 @@ def _header_banner_top(data, theme, styles, page_w):
     fo, fa, bc = data["fournisseur"], data["facture"], data["bon_commande"]
     logo = _logo(fo, 14)
     title = Paragraph(
-        f"<font color='white'><b>{fo['raison_sociale']}</b> — FACTURE {fa['numero']}</font>",
+        f"<font color='white'><b>{fo['raison_sociale']}</b> — {_facture_heading(fa['numero'])}</font>",
         styles["white_b"],
     )
     if logo:
@@ -670,11 +685,12 @@ def _header_compact_dense(data, theme, styles, page_w):
         f"SIRET {fo['siret']} — TVA {fo['tva_intracommunautaire']} — {fo['email']}",
         styles["small"],
     )
-    meta = Paragraph(
-        f"<b>FACTURE {fa['numero']}</b> · {_fmt_date(fa['date_emission'])} · "
-        f"BC {bc['numero']} · {NATURE_LABEL[fa['nature_operation']]}",
-        styles["normal"],
-    )
+    heading = "FACTURE" if fa["numero"] is None else f"FACTURE {fa['numero']}"
+    compact_bits = [f"<b>{heading}</b>", _fmt_date(fa["date_emission"])]
+    if _bc_numero(bc) is not None:
+        compact_bits.append(f"BC {bc['numero']}")
+    compact_bits.append(NATURE_LABEL[fa["nature_operation"]])
+    meta = Paragraph(" · ".join(compact_bits), styles["normal"])
     return [
         line,
         HRFlowable(width="100%", thickness=1.5, color=theme["primary"], spaceBefore=2, spaceAfter=2),
@@ -722,9 +738,12 @@ def _header_dual_band(data, theme, styles, page_w):
         ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
         ("LEFTPADDING", (0, 0), (-1, -1), 8),
     ]))
+    dual_bits = [_facture_heading(fa["numero"]), _fmt_date(fa["date_emission"])]
+    if _bc_numero(bc) is not None:
+        dual_bits.append(f"BC {bc['numero']}")
     b2 = Table(
         [[Paragraph(
-            f"<font color='white'>FACTURE {fa['numero']} — {_fmt_date(fa['date_emission'])} — BC {bc['numero']}</font>",
+            f"<font color='white'>{' — '.join(dual_bits)}</font>",
             styles["white"],
         )]],
         colWidths=[page_w],
@@ -777,13 +796,15 @@ def _header_stacked_meta(data, theme, styles, page_w):
         Paragraph(_emetteur_html(fo, short=True), styles["small"]),
         Spacer(1, 3 * mm),
     ]
-    for label, value in [
-        ("N° facture", fa["numero"]),
-        ("Date d'émission", _fmt_date(fa["date_emission"])),
-        ("Livraison / prestation", _fmt_date(fa["date_livraison"])),
-        ("Bon de commande", bc["numero"]),
-        ("Nature", NATURE_LABEL[fa["nature_operation"]]),
-    ]:
+    stacked_rows: list[tuple[str, str]] = []
+    if fa["numero"] is not None:
+        stacked_rows.append(("N° facture", fa["numero"]))
+    stacked_rows.append(("Date d'émission", _fmt_date(fa["date_emission"])))
+    stacked_rows.append(("Livraison / prestation", _fmt_date(fa["date_livraison"])))
+    if _bc_numero(bc) is not None:
+        stacked_rows.append(("Bon de commande", bc["numero"]))
+    stacked_rows.append(("Nature", NATURE_LABEL[fa["nature_operation"]]))
+    for label, value in stacked_rows:
         row = Table(
             [[
                 Paragraph(f"<b>{label}</b>", styles["cell"]),
@@ -912,9 +933,16 @@ def _header_underline_classic(data, theme, styles, page_w):
 
 def _header_vivid_table(data, theme, styles, page_w):
     fo, fa, bc, cl = data["fournisseur"], data["facture"], data["bon_commande"], data["client"]
+    vivid_heading = "FACTURE" if fa["numero"] is None else f"FACTURE {fa['numero']}"
+    vivid_bits = [
+        f"<b>{vivid_heading}</b>",
+        fo["raison_sociale"],
+        _fmt_date(fa["date_emission"]),
+    ]
+    if _bc_numero(bc) is not None:
+        vivid_bits.append(f"BC {bc['numero']}")
     bar = Paragraph(
-        f"<font color='white'><b>FACTURE {fa['numero']}</b> — "
-        f"{fo['raison_sociale']} — {_fmt_date(fa['date_emission'])} — BC {bc['numero']}</font>",
+        f"<font color='white'>{' — '.join(vivid_bits)}</font>",
         styles["white"],
     )
     band = Table([[bar]], colWidths=[page_w])
