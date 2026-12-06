@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="665" viewBox="0 0 680 665">
+<style>
+text{font-family:"Segoe UI",Arial,sans-serif;fill:#3d3d3a}
+.th{font-size:14px;font-weight:600}.ts{font-size:12px}
+.tealR{fill:#E1F5EE;stroke:#0F6E56}.tealT{fill:#085041}.tealS{fill:#0F6E56}
+.purR{fill:#EEEDFE;stroke:#534AB7}.purT{fill:#3C3489}.purS{fill:#534AB7}
+.grR{fill:#F1EFE8;stroke:#5F5E5A}.grT{fill:#444441}.grS{fill:#5F5E5A}
+.arr{stroke:#73726c;stroke-width:1.5;fill:none}
+</style>
+<rect width="680" height="665" fill="#FFFFFF"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#73726c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="grR" x="250" y="30" width="160" height="50" rx="8" stroke-dasharray="2 2"/><text class="th grT" x="330" y="48" text-anchor="middle" dominant-baseline="central">Fournisseurs</text><text class="ts grS" x="330" y="66" text-anchor="middle" dominant-baseline="central">envoient par SMTP</text>
+<line x1="330" y1="80" x2="330" y2="148" class="arr" marker-end="url(#a)"/><text class="ts" x="342" y="118">1 · envoie la facture (mail + PDF)</text>
+<rect class="tealR" x="250" y="150" width="160" height="50" rx="8"/><text class="th tealT" x="330" y="168" text-anchor="middle" dominant-baseline="central">Mailpit</text><text class="ts tealS" x="330" y="186" text-anchor="middle" dominant-baseline="central">boîte de test · API REST</text>
+<line x1="330" y1="200" x2="330" y2="268" class="arr" marker-end="url(#a)"/><text class="ts" x="342" y="238">2 · Dibou lit le mail</text>
+<rect class="purR" x="250" y="270" width="160" height="60" rx="8" stroke-width="1.5"/><text class="th purT" x="330" y="292" text-anchor="middle" dominant-baseline="central">Dibou</text><text class="ts purS" x="330" y="310" text-anchor="middle" dominant-baseline="central">agent comptable</text>
+<rect class="tealR" x="20" y="270" width="150" height="60" rx="8"/><text class="th tealT" x="95" y="285" text-anchor="middle" dominant-baseline="central">Modèle d'IA</text><text class="ts tealS" x="95" y="302" text-anchor="middle" dominant-baseline="central">Gemini, Mistral, OpenAI</text><text class="ts tealS" x="95" y="318" text-anchor="middle" dominant-baseline="central">via HTTPS</text>
+<line x1="250" y1="290" x2="172" y2="290" class="arr" marker-end="url(#a)"/><text class="ts" x="210" y="282" text-anchor="middle">3 · PDF</text>
+<line x1="170" y1="312" x2="248" y2="312" class="arr" marker-end="url(#a)"/><text class="ts" x="210" y="327" text-anchor="middle">3 · données</text>
+<line x1="315" y1="330" x2="315" y2="418" class="arr" marker-end="url(#a)"/><text class="ts" x="303" y="378" text-anchor="end">5 · brouillon + PDF joint + verdict</text>
+<line x1="345" y1="420" x2="345" y2="332" class="arr" marker-end="url(#a)"/><text class="ts" x="357" y="378">4 · lit fournisseurs et BC</text>
+<rect class="tealR" x="250" y="420" width="160" height="50" rx="8"/><text class="th tealT" x="330" y="438" text-anchor="middle" dominant-baseline="central">Odoo 20 · ERP</text><text class="ts tealS" x="330" y="456" text-anchor="middle" dominant-baseline="central">via JSON-RPC</text>
+<rect class="grR" x="470" y="150" width="170" height="50" rx="8" stroke-dasharray="2 2"/><text class="th grT" x="555" y="168" text-anchor="middle" dominant-baseline="central">Managers</text><text class="ts grS" x="555" y="186" text-anchor="middle" dominant-baseline="central">créent les BC (web)</text>
+<path d="M555 200 L555 445 L412 445" class="arr" marker-end="url(#a)"/><text class="ts" x="545" y="312" text-anchor="end">0 · prérequis :</text><text class="ts" x="545" y="328" text-anchor="end">bons de commande</text>
+<rect class="grR" x="250" y="550" width="160" height="50" rx="8"/><text class="th grT" x="330" y="568" text-anchor="middle" dominant-baseline="central">Équipe projet</text><text class="ts grS" x="330" y="586" text-anchor="middle" dominant-baseline="central">joue le comptable</text>
+<line x1="330" y1="548" x2="330" y2="472" class="arr" marker-end="url(#a)"/><text class="ts" x="342" y="526">6 · valide les brouillons</text>
+<rect x="470" y="550" width="170" height="50" rx="8" fill="#FFFFFF" stroke="#888780" stroke-dasharray="4 3"/><text class="th" x="555" y="568" text-anchor="middle" dominant-baseline="central">Finance</text><text class="ts" x="555" y="586" text-anchor="middle" dominant-baseline="central">hors périmètre</text>
+<path d="M400 472 L400 500 L555 500 L555 548" class="arr" stroke-dasharray="4 3" marker-end="url(#a)"/><text class="ts" x="565" y="530">7 · paiement</text>
+<rect class="tealR" x="20" y="420" width="150" height="50" rx="8"/><text class="th tealT" x="95" y="438" text-anchor="middle" dominant-baseline="central">Feature flags</text><text class="ts tealS" x="95" y="456" text-anchor="middle" dominant-baseline="central">fichier .env</text>
+<path d="M250 575 L95 575 L95 472" class="arr" marker-end="url(#a)"/><text class="ts" x="105" y="530">règle les flags</text><text class="ts" x="105" y="546">(mode, arrêt…)</text>
+<path d="M95 420 L95 360 L270 360 L270 332" class="arr" marker-end="url(#a)"/><text class="ts" x="105" y="353">Dibou les lit</text>
+<rect class="purR" x="20" y="614" width="12" height="12" rx="3"/><text class="ts" x="38" y="620" dominant-baseline="central">agent</text>
+<rect class="tealR" x="100" y="614" width="12" height="12" rx="3"/><text class="ts" x="118" y="620" dominant-baseline="central">système</text>
+<rect class="grR" x="190" y="614" width="12" height="12" rx="3"/><text class="ts" x="208" y="620" dominant-baseline="central">humain</text>
+<rect class="grR" x="270" y="614" width="12" height="12" rx="3" stroke-dasharray="2 2"/><text class="ts" x="288" y="620" dominant-baseline="central">simulé (script)</text><rect x="390" y="614" width="12" height="12" rx="3" fill="#FFFFFF" stroke="#888780" stroke-dasharray="3 2"/><text class="ts" x="408" y="620" dominant-baseline="central">hors périmètre</text>
+<text class="ts" x="20" y="648">Flèches = ce qui circule ; « valide » et « règle les flags » = actions de l'équipe · BC = bon de commande</text>
+</svg>

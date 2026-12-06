@@ -65,7 +65,7 @@ Déjà en base — ils passent les bons de commande :
 
 - **Dibou** — agent IA qui reçoit les factures fournisseurs, les saisit en brouillon dans Odoo, les rapproche des bons de commande, lève les alertes et peut les comptabiliser.
 - Ne passe pas de bons de commande. Ne paie jamais.
-- Interrupteur `DIBOU_MODE` : **blue** = Dibou agit seul ; **green** (défaut) = Dibou propose, l'équipe projet valide.
+- Feature flag `DIBOU_MODE` : **blue** = Dibou agit seul ; **green** (défaut) = Dibou propose, l'équipe projet valide.
 - Validation en mode green : l'équipe projet (prévalidation possible par Claude, décision finale humaine).
 
 ## Besoins d’achat réalistes (ce que le persona autorise)

@@ -20,7 +20,7 @@ Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur *
 
 | Matrice de jugement | v0.3 : 11 critères vert / orange / rouge, montant entre 50 et 500 €, écart toléré 1 % |
 
-Détails : [backlog.md](backlog.md), [interrupteurs.md](interrupteurs.md), [docs/circuit_achats.md](docs/circuit_achats.md), [docs/matrice_jugement.md](docs/matrice_jugement.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
+Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs/circuit_achats.md](docs/circuit_achats.md), [docs/matrice_jugement.md](docs/matrice_jugement.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
 
 ---
 

@@ -85,5 +85,5 @@ python facture_pdf/verify.py
 
 - [backlog.md](backlog.md) — suivi des tickets et jalons (`env-v0.1`, V1 → V3)
 - [what_we_have_done.md](what_we_have_done.md) — journal détaillé de ce qui est en place
-- [interrupteurs.md](interrupteurs.md) — spécification des garde-fous et modes de Dibou (`green` / `blue`)
+- [feature_flags.md](feature_flags.md) — feature flags : garde-fous et modes de Dibou (`green` / `blue`)
 - [facture_pdf/data/persona_entreprise.md](facture_pdf/data/persona_entreprise.md) — persona de l'entreprise et périmètre métier

@@ -1,17 +1,17 @@
 # Backlog — dibou-lab
 
-*Mis à jour le 4 décembre 2026*
+*Mis à jour le 5 décembre 2026*
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 31 |
-| 🔄 En cours | Quelqu'un travaille dessus | 0 |
-| ⬜ Pas encore fait | Pas démarré | 19 |
+| ✅ Fait | Terminé et vérifié | 33 |
+| 🔄 En cours | Quelqu'un travaille dessus | 1 |
+| ⬜ Pas encore fait | Pas démarré | 22 |
 | ❌ Erreur | Cassé, à corriger | 0 |
 
 **Qui** : Toi · Claude (conception, revue) · Antigravity (environnement, Odoo) · Grok Build (agent Dibou) — répartition proposée.
 **Lecture** : les tickets sont classés par ordre de priorité, le plus urgent en haut. Le numéro est un identifiant, pas un rang.
-**Interrupteurs prévus** : [interrupteurs.md](interrupteurs.md)
+**Feature flags prévus** : [feature_flags.md](feature_flags.md)
 **Détails, décisions et risques** : [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md)
 
 ---
@@ -26,8 +26,8 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 54 | ⬜ Pas encore fait | Charger le lot 3 dans Odoo et Mailpit | BC du lot 3 dans Odoo, 30 mails dans Mailpit (doublons exacts inclus), `check_env.py` mis à jour | Antigravity |
 | 19 | ⬜ Pas encore fait | Contrat de verdicts et contrat de saisie | Liste fermée des verdicts ; liste des champs d'une facture brouillon, confirmés sur Odoo 20 | Claude |
+| 56 | 🔄 En cours | Architecture de Dibou (tronc et branches) | Document [docs/architecture.md](docs/architecture.md) validé par toi avant tout code de Dibou | Claude + Toi |
 | 20 | ⬜ Pas encore fait | Finaliser le persona | Fournisseurs incohérents (Alimenta, ChimiePro, HydroTech) tranchés ; chaque manager rattaché à une BU | Claude + Toi |
 
 ---
@@ -38,7 +38,10 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 48 | ⬜ Pas encore fait | Socle des interrupteurs (`DIBOU_MODE`, `DIBOU_WRITE_LEVEL`, `DIBOU_KILL_SWITCH`, `DIBOU_AI`) | Lus depuis l'environnement ; valeur absente ou invalide = valeur sûre (testé) ; chaque décision enregistre leurs valeurs | Grok Build |
+| 59 | ⬜ Pas encore fait | Canal PA : les 330 factures au format Factur-X (EN 16931) | Une Factur-X par facture des lots 1 à 3, XML valide (XSD), relu et identique à la base au centime ; vérité du canal PA écrite (pièges bloqués en amont, pièges dont la couleur change) ; lots et PDF existants inchangés ; relançable à l'identique. Prompt : [docs/prompts/grok_canal_pa_facturx.md](docs/prompts/grok_canal_pa_facturx.md) | Grok Build |
+| 60 | ⬜ Pas encore fait | Plateforme agréée simulée (Docker) | Un service local met les Factur-X à disposition et reçoit les statuts du cycle de vie ; chargement idempotent ; trois scénarios : tout mail, tout PA, mélange réaliste. À cadrer après le contrat de la gateway | Antigravity |
+| 48 | ⬜ Pas encore fait | Socle des feature flags (`DIBOU_MODE`, `DIBOU_WRITE_LEVEL`, `DIBOU_KILL_SWITCH`, `DIBOU_AI`) | Lus depuis l'environnement ; valeur absente ou invalide = valeur sûre (testé) ; chaque décision enregistre leurs valeurs | Grok Build |
+| 55 | ⬜ Pas encore fait | Interface des feature flags | Commande `dibou flags list/set` puis petite page locale ; un fichier de configuration unique ; mode blue et coupe-circuit avec confirmation et trace au journal ; Dibou ne peut pas les modifier | Grok Build |
 | 31 | ⬜ Pas encore fait | Compte Odoo `dibou_green` : brouillons seulement | Il crée et modifie des brouillons et joint le PDF ; toute validation est refusée (test automatique) ; `DIBOU_MODE` absent = green | Antigravity + Grok Build |
 | 28 | ⬜ Pas encore fait | Lire la boîte mail et extraire les PDF | Les données de chaque facture sont extraites, avec contrôle HT + TVA = TTC | Grok Build |
 | 23 | ⬜ Pas encore fait | Rapprochement et verdict à règles fixes | Pour chaque facture : bon de commande trouvé, fournisseur reconnu, montants cohérents ; un verdict au format du contrat | Grok Build |
@@ -46,6 +49,7 @@
 | 25 | ⬜ Pas encore fait | Journal des décisions | Chaque décision note facture, verdict, version, mode et validateur | Grok Build |
 | 52 | ⬜ Pas encore fait | Tableau de suivi de Dibou | Par lot : factures saisies, en alerte, en erreur ; écart avec la base SQLite champ par champ ; lisible d'un coup d'œil | Grok Build |
 | 29 | ⬜ Pas encore fait | Mesurer la qualité de la saisie | Précision par champ et par layout, comparée à la base SQLite | Grok Build |
+| 58 | ⬜ Pas encore fait | Comparer Gemini, Mistral et OpenAI | Mêmes factures, même contrat de sortie ; précision par champ et par layout, coût et temps par facture ; choix du modèle par défaut écrit | Grok Build + Claude |
 | 21 | ⬜ Pas encore fait | Compte Odoo en lecture seule pour le suivi | Une tentative d'écriture est refusée, avec un test automatique | Antigravity |
 
 ---
@@ -78,7 +82,7 @@
 | 43 | ✅ Fait | Boîte mail Mailpit (`factures@smarttoken.fr`) |
 | 44 | ✅ Fait | Script d'envoi des mails, testé sur 5 factures |
 | 45 | ✅ Fait | Dépôt GitHub créé, cloné, `.gitignore` en place, dossiers rangés dans `dibou-lab/` |
-| 46 | ✅ Fait | Persona : Dibou défini (agent IA, jamais de paiement, interrupteur blue/green) |
+| 46 | ✅ Fait | Persona : Dibou défini (agent IA, jamais de paiement, flag blue/green) |
 | 47 | ✅ Fait | Décisions d'architecture prises (blue/green, matrice de jugement) |
 | 4 | ✅ Fait | Décision : date du jour fictive de l'entreprise = **30 avril 2025** (variable `DIBOU_TODAY`) |
 | 5 | ✅ Fait | Décision : Odoo démarre sans aucune facture ; Dibou saisit lui-même les 300 factures (lot 1 puis lot 2) reçues par mail, dans l'ordre des dates |
@@ -99,3 +103,5 @@
 | 17 | ✅ Fait | Circuit achats → facture → paiement, acteurs et séparation des tâches : [docs/circuit_achats.md](docs/circuit_achats.md) |
 | 18 | ✅ Fait | Matrice de jugement v0.2 approuvée (11 critères, montant entre 50 et 500 €) : [docs/matrice_jugement.md](docs/matrice_jugement.md) |
 | 53 | ✅ Fait | Lot 3 généré : 30 factures pièges (15 rouges, 10 oranges, 5 verts ; dev / test 15 / 15), 25 BC, fichier de vérité `lot3_verite.json`, lots 1 et 2 inchangés, relançable (`generate_lot3.py`) |
+| 54 | ✅ Fait | Lot 3 chargé dans Odoo (25 BC → 325/325 confirmés, rattachés aux managers, 0 écart) et Mailpit (30 mails pièges → 330/330, doublon exact P09 inclus, idempotent) ; `check_env.py` mis à jour (26/26 OK) |
+| 57 | ✅ Fait | Décision : modèles d'IA testés = Gemini, Mistral et OpenAI, choisis par le flag `DIBOU_AI_PROVIDER` |
