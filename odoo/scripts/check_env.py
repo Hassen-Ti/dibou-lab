@@ -317,7 +317,7 @@ def main() -> int:
             {"fields": ["name", "state", "user_id", "amount_untaxed", "amount_tax", "amount_total"]},
         )
         po_by_name = {p["name"]: p for p in pos}
-        check("300 bons de commande dans Odoo", len(pos) == len(bcs_db), f"{len(pos)}/{len(bcs_db)}")
+        check(f"{len(bcs_db)} bons de commande dans Odoo", len(pos) == len(bcs_db), f"{len(pos)}/{len(bcs_db)}")
 
         not_confirmed = [p["name"] for p in pos if p["state"] != "purchase"]
         check("Tous les BC confirmés (state=purchase)", len(not_confirmed) == 0, f"non confirmés={len(not_confirmed)}")
@@ -365,7 +365,7 @@ def main() -> int:
         balance = round(sum(l["debit"] - l["credit"] for l in posted_lines), 2)
         check("Comptabilité équilibrée (débit = crédit)", abs(balance) < 0.01, f"solde={balance:.2f} €")
 
-        # 8. Mailpit (300 factures PDF)
+        # 8. Mailpit (lots 1+2 + lot 3 pièges si présents)
         factures_db = conn.execute(
             """
             SELECT fa.numero, f.email AS fournisseur_email
@@ -377,6 +377,17 @@ def main() -> int:
             f"{r['numero'].strip().lower()}@{r['fournisseur_email'].split('@')[-1].strip().lower()}"
             for r in factures_db
         }
+        has_lot3 = (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pieges_factures'"
+            ).fetchone()
+            is not None
+        )
+        if has_lot3:
+            for r in conn.execute("SELECT message_id FROM pieges_factures").fetchall():
+                mid = (r["message_id"] or "").strip().strip("<>").lower()
+                if mid:
+                    expected_mids.add(mid)
     finally:
         conn.close()
 
@@ -389,7 +400,7 @@ def main() -> int:
         missing_mails = expected_mids - mp_mids
         extra_mails = mp_mids - expected_mids
         check(
-            "Mailpit : 300 factures présentes, sans doublon",
+            f"Mailpit : {len(expected_mids)} factures présentes, sans doublon",
             len(mp_msgs) == len(expected_mids) and not missing_mails and not extra_mails,
             f"présents={len(mp_msgs)}/{len(expected_mids)}, manquants={len(missing_mails)}, en trop={len(extra_mails)}",
         )

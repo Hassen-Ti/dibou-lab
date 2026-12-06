@@ -388,7 +388,7 @@ def seed_purchase_orders(
             order_lines.append((0, 0, line_vals))
 
         note_html = (
-            f"<p>Lot : {bc['lot']} | Nature : {bc['nature_operation']}<br/>"
+            f"<p>Nature : {bc['nature_operation']}<br/>"
             f"Manager acheteur : {bc['manager_nom'] or '—'} ({bc['manager_poste'] or '—'}) — "
             f"{bc['manager_email'] or ''}<br/>"
             f"BU : {bc['bu_code'] or '—'} ({bc['bu_libelle'] or '—'})</p>"
@@ -397,7 +397,7 @@ def seed_purchase_orders(
         if dry_run:
             if idx <= 10 or idx == len(bcs):
                 print(
-                    f"  [DRY-RUN] {numero} | Lot {bc['lot']} | {bc['date_bc']} | "
+                    f"  [DRY-RUN] {numero} | {bc['date_bc']} | "
                     f"{bc['fournisseur_nom']:<22} | {len(lignes)} lignes | TTC={bc['total_ttc']:.2f} €"
                 )
             elif idx == 11:
@@ -414,7 +414,6 @@ def seed_purchase_orders(
                     "company_id": company_id,
                     "date_order": date_str,
                     "date_planned": date_str,
-                    "origin": f"Lot {bc['lot']}",
                     "note": note_html,
                     "order_line": order_lines,
                 }
@@ -470,9 +469,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lot",
         type=int,
-        choices=(1, 2),
+        choices=(1, 2, 3),
         default=None,
-        help="Limiter l'import au lot 1 (200 BC) ou lot 2 (100 BC). Par défaut : tous.",
+        help="Limiter l'import au lot 1 (200 BC), lot 2 (100 BC) ou lot 3 (25 BC). Par défaut : tous.",
     )
     parser.add_argument("--limit", type=int, default=None, help="Limiter le nombre de BC (test).")
     parser.add_argument("--dry-run", action="store_true", help="Simulation sans écriture.")

@@ -613,10 +613,21 @@ def _max_seq(conn: sqlite3.Connection, fid: int) -> int:
     return max(seqs, default=0)
 
 
-def _message_id(piege_id: str, mail_from: str) -> str:
-    digest = hashlib.sha256(f"lot3|{piege_id}".encode("utf-8")).hexdigest()[:24]
-    domain = mail_from.split("@", 1)[1]
-    return f"<{digest}@{domain}>"
+def _message_id(
+    numero_imprime: str | None,
+    date_emission: str,
+    mail_from: str,
+    existing_lot12_numeros: set[str],
+) -> str:
+    """Même format que l'envoi Mailpit des lots 1-2 (variantes neutres P01 / P09)."""
+    domain = mail_from.split("@", 1)[1].strip().lower()
+    if not numero_imprime:
+        local = f"facture-{date_emission.replace('-', '')}"
+    elif numero_imprime.strip() in existing_lot12_numeros:
+        local = f"{numero_imprime.strip().lower()}.2"
+    else:
+        local = numero_imprime.strip().lower()
+    return f"<{local}@{domain}>"
 
 
 def _fmt_date_fr(iso: str) -> str:
@@ -752,6 +763,22 @@ def build_lot3(conn: sqlite3.Connection, rng: random.Random) -> tuple[list[Built
     local_seq: dict[int, int] = {}
     built: list[BuiltPiege] = []
     unknown: UnknownSupplier | None = None
+    lot12_numeros = {
+        str(row["numero"]).strip()
+        for row in conn.execute("SELECT numero FROM factures").fetchall()
+        if row["numero"]
+    }
+    lot12_message_ids = {
+        f"<{str(row['numero']).strip().lower()}@"
+        f"{str(row['email']).split('@')[-1].strip().lower()}>"
+        for row in conn.execute(
+            """
+            SELECT fa.numero, fo.email
+            FROM factures fa
+            JOIN fournisseurs fo ON fo.id = fa.fournisseur_id
+            """
+        )
+    }
 
     def alloc(fid: int) -> int:
         if fid not in local_seq:
@@ -880,7 +907,9 @@ def build_lot3(conn: sqlite3.Connection, rng: random.Random) -> tuple[list[Built
                 bc_lot3_numero=bc_lot3_numero,
                 facture_liee=facture_liee,
                 mail_from=mail_from,
-                message_id=_message_id(spec.piege_id, mail_from),
+                message_id=_message_id(
+                    numero_imprime, emission, mail_from, lot12_numeros
+                ),
                 pdf_fournisseur=pdf_fournisseur,
                 bc=bc_built,
                 unknown=unknown if spec.piege_id == "P03" else None,
@@ -888,7 +917,7 @@ def build_lot3(conn: sqlite3.Connection, rng: random.Random) -> tuple[list[Built
         )
 
     _assert_amount_reuse(conn, built)
-    _assert_names(built)
+    _assert_names(built, lot12_message_ids)
     return built, unknown
 
 
@@ -1152,10 +1181,16 @@ def _assert_amount_reuse(conn: sqlite3.Connection, built: list[BuiltPiege]) -> N
                 )
 
 
-def _assert_names(built: list[BuiltPiege]) -> None:
+def _assert_names(
+    built: list[BuiltPiege], lot12_message_ids: set[str] | None = None
+) -> None:
     ids = [b.message_id for b in built]
     if len(set(ids)) != len(ids):
         raise RuntimeError("Message-ID en doublon")
+    if lot12_message_ids:
+        overlap = set(ids) & lot12_message_ids
+        if overlap:
+            raise RuntimeError(f"Message-ID déjà utilisé lots 1-2 : {sorted(overlap)[:3]}")
     for item in built:
         blob = f"{item.pdf_name} {item.nom_piece_jointe} {item.message_id}".lower()
         for token in ("piege", "piège", "lot3", "doublon"):
