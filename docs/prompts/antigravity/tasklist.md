@@ -75,14 +75,14 @@ Pour faire le goal 1, lis `goal_1.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 2, lis `goal_2.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 2.1 Dépendances figées
-- [ ] 2.2 Compte Odoo `dibou_agent` et instantané Odoo
-- [ ] 2.3 Contrat
-- [ ] 2.4 Gateway : client Odoo, relève Mailpit, outils, liste blanche, journal
-- [ ] 2.5 Contrôle à quatre yeux avant toute comptabilisation
-- [ ] 2.6 Mails sortants encadrés
-- [ ] 2.7 Tests verts
-- [ ] Review : à faire · Commit : à faire
+- [x] 2.1 Dépendances figées
+- [x] 2.2 Compte Odoo `dibou_agent` et instantané Odoo
+- [x] 2.3 Contrat
+- [x] 2.4 Gateway : client Odoo, relève Mailpit, outils, liste blanche, journal
+- [x] 2.5 Contrôle à quatre yeux avant toute comptabilisation
+- [x] 2.6 Mails sortants encadrés
+- [x] 2.7 Tests verts
+- [x] Review : OK · Commit : fait
 
 ## Goal 3 : Agent comptable — LangGraph ReAct, garde, mémoire, traces
 
