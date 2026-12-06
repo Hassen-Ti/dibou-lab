@@ -1,6 +1,6 @@
 # Feature flags de Dibou
 
-*Mis à jour le 4 décembre 2026 — aucun flag n'est encore implémenté.*
+*Mis à jour le 6 décembre 2026 — aucun flag n'est implémenté. Ils sont reportés après la phase 1 ([backlog.md](backlog.md), section 4) : le benchmark 1 n'écrit rien dans Odoo.*
 
 Un **feature flag** est un réglage que l'équipe change **sans modifier le code** de Dibou. Chacun est une variable d'environnement, dans `.env`. L'équipe les règle, Dibou les lit.
 
@@ -8,7 +8,7 @@ Deux familles :
 - **Gates** : ouvrent ou ferment une capacité (`on`/`off`, `0`/`1`).
 - **Flags à valeurs** : choisissent une option parmi plusieurs.
 
-**Statuts** : ✅ Fait · 🔄 En cours · ⬜ Pas encore fait · ❌ Erreur
+**Statuts** : ✅ Fait · 🔄 En cours · ⬜ Pas encore fait · ❌ Erreur · ➖ Écarté
 
 ---
 
@@ -17,7 +17,7 @@ Deux familles :
 | Statut | Gate | Valeurs (la première est la valeur par défaut) | Ce qu'il fait |
 |---|---|---|---|
 | ⬜ | `DIBOU_KILL_SWITCH` | `0` · `1` | À `1`, Dibou n'écrit plus rien dans Odoo et repasse en green immédiatement. L'arrêt d'urgence. |
-| ⬜ | `DIBOU_AI` | `off` · `on` | Règles fixes seules, ou règles + IA sur les cas flous. Permet de comparer les deux et de continuer sans IA si le modèle est indisponible. |
+| ➖ | `DIBOU_AI` | — | Écarté le 6 décembre 2026 : les agents 1 et 3 utilisent tous deux l'IA. |
 | ⬜ | `DIBOU_SHADOW` | `off` · `on` | Mode ombre : Dibou traite les nouvelles factures sans rien décider ; ses verdicts sont comparés à ceux de l'équipe. |
 
 ## 2. Flags à valeurs
@@ -27,7 +27,7 @@ Deux familles :
 | ⬜ | `DIBOU_MODE` | `green` · `blue` | Dibou propose et attend la validation de l'équipe (green), ou agit seul (blue). Choisit aussi les identifiants Odoo utilisés. |
 | ⬜ | `DIBOU_WRITE_LEVEL` | `none` · `simulate` · `draft` | Ce que Dibou a le droit d'écrire : rien (V1), un fichier JSON de saisie (V2), des brouillons dans Odoo (V3). |
 | ⬜ | `DIBOU_TRIGGER` | `manual` · `poll` · `event` | **Quand** Dibou se met au travail : à la commande, en relevant la boîte à intervalle régulier, ou dès qu'un nouveau mail arrive. Détail au paragraphe 4. |
-| ⬜ | `DIBOU_AI_PROVIDER` | `gemini` · `mistral` · `openai` | Quel modèle d'IA Dibou utilise. Les trois sont comparés sur les mêmes factures. Une clé API par fournisseur, dans `.env`. |
+| ➖ | `DIBOU_AI_PROVIDER` | — | Écarté le 6 décembre 2026 : OpenAI seul. Le modèle est le paramètre `OPENAI_MODEL` (section 3). |
 | ⬜ | `DIBOU_SAMPLING` | `0.05` · `0` · autre valeur entre 0 et 1 | Part des factures revérifiée à la main, même en blue. `0.05` = 1 facture sur 20 ; `0` = désactivé. |
 | ⬜ | `DIBOU_NOTIFY` | `log` · `mail` | Où partent les alertes : dans le journal seulement, ou aussi par mail (vers une boîte de l'équipe dans Mailpit). *Idée à valider.* |
 
@@ -35,6 +35,7 @@ Deux familles :
 
 | Variable | Rôle |
 |---|---|
+| `OPENAI_MODEL` | Modèle OpenAI utilisé par les agents : **`gpt-6-luna`** (décision du 6 décembre 2026). La clé `OPENAI_API_KEY` reste dans `.env`, lue par la gateway seulement |
 | `DIBOU_TODAY` | Date du jour fictive de l'entreprise : **2025-04-30** (décision prise, ticket 4 du backlog) |
 | `DIBOU_POLL_INTERVAL_S` | Intervalle de relève de la boîte mail en mode `poll` (défaut proposé : 60 secondes) |
 | `DIBOU_MAX_PER_HOUR` | Plafond de factures traitées par heure, contre les emballements |
@@ -70,11 +71,10 @@ Deux familles :
 
 ## 6. Combinaisons de référence
 
-| Situation | `MODE` | `TRIGGER` | `WRITE_LEVEL` | `AI` | `SHADOW` |
-|---|---|---|---|---|---|
-| Mesure de la baseline (V1) | green | manual | none | off | off |
-| Mesure avec IA (V1) | green | manual | none | on | off |
-| Saisie simulée (V2) | green | manual | simulate | on | off |
-| Saisie réelle, validée par l'équipe (V3) | green | manual ou poll | draft | on | off |
-| Dibou autonome (V3) | blue | poll ou event | draft | on | off |
-| Mode ombre | green | event | none | on | on |
+| Situation | `MODE` | `TRIGGER` | `WRITE_LEVEL` | `SHADOW` |
+|---|---|---|---|---|
+| Benchmark phase 1 (agents 1 et 3, verdicts seulement) | green | manual | none | off |
+| Saisie simulée | green | manual | simulate | off |
+| Saisie réelle, validée par l'équipe | green | manual ou poll | draft | off |
+| Dibou autonome | blue | poll ou event | draft | off |
+| Mode ombre | green | event | none | on |

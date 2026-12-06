@@ -16,7 +16,7 @@ La branche `feat/canal-pa-facturx` sera créée et activée **avant** ton lancem
 - Ce ticket ne fabrique **que les fichiers** du second canal. Le service PA simulé sera fait plus tard par un autre ticket (60). Ne crée ni service, ni Docker, ni envoi.
 - Générateur : `facture_pdf/` (`src/database.py`, `src/pdf_generator.py`, `generate_lot2.py`, `generate_lot3.py`, `src/pieges_lot3.py`). Base `facture_pdf/data/factures.db` = vérité terrain, jamais lue par Dibou.
   - Lots 1 et 2 : tables `factures`, `lignes_facture`, `tva_facture`, `fournisseurs`, `clients`, `bons_commande`.
-  - Lot 3 (30 pièges) : tables `pieges_factures`, `pieges_lignes_facture`, `pieges_tva_facture`, `fournisseurs_pieges` ; valeurs **telles qu'imprimées** ; vérité dans `facture_pdf/data/lot3_verite.json`. Lis `docs/prompts/grok_lot3_pieges.md` pour comprendre chaque piège.
+  - Lot 3 (30 pièges) : tables `pieges_factures`, `pieges_lignes_facture`, `pieges_tva_facture`, `fournisseurs_pieges` ; valeurs **telles qu'imprimées** ; vérité dans `facture_pdf/data/lot3_verite.json`. Lis `docs/prompts/grok/grok_lot3_pieges.md` pour comprendre chaque piège.
 
 ## Tâche
 

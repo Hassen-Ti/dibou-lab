@@ -1,6 +1,8 @@
 # dibou-lab
 
-Environnement local complet et reproductible de l'entreprise fictive **What is a Smart Token SAS** pour développer, mesurer et gouverner **Dibou**, l'agent IA de comptabilité fournisseurs.
+Environnement local complet et reproductible de l'entreprise fictive **What is a Smart Token SAS** pour développer et mesurer **Dibou**, l'agent IA de comptabilité fournisseurs.
+
+**Objectif** : un labo / portfolio qui mesure le travail réel d'un agent (justesse, coût, temps, appels d'outils, stabilité) par rapport à une vérité terrain. Modèle d'IA : OpenAI `gpt-6-luna`.
 
 ---
 
@@ -22,11 +24,12 @@ cd dibou-lab
 python -m pip install -r facture_pdf/requirements.txt
 ```
 
-### 2. Générer la base SQLite et les 300 PDF (Lots 1 & 2)
+### 2. Générer la base SQLite et les 330 PDF (lots 1, 2 et 3)
 *(À faire si `facture_pdf/data/factures.db` et `facture_pdf/output/` ne sont pas encore présents — ces fichiers sont ignorés par Git.)*
 ```powershell
 python facture_pdf/main.py
 python facture_pdf/generate_lot2.py
+python facture_pdf/generate_lot3.py
 python facture_pdf/verify.py
 ```
 
@@ -46,10 +49,10 @@ Cette commande unique est **idempotente** (deux exécutions consécutives donnen
 1. `docker compose up -d` dans `odoo/` (PostgreSQL `16.16`, Odoo `20.0-20261123`, Mailpit `v1.34.1`, ports limités à `127.0.0.1`)
 2. Initialisation de la base Odoo `smart_token` si absente (FR, EUR, PCG français, Facturation, Achats, Analytique, société *What is a Smart Token SAS*, SIREN `104332184`, TVA `FR68104332184`)
 3. `odoo/scripts/seed_referentiels.py` — plan analytique `Business Units` + 5 BU + 40 fournisseurs + 40 IBAN/BIC
-4. `odoo/scripts/seed_bons_commande.py` — 12 comptes de charge PCG + 13 catégories/articles + 300 bons de commande confirmés (lots 1 et 2, totaux vérifiés au centime)
-5. `odoo/scripts/seed_managers.py` — 10 managers acheteurs (droits Achats uniquement, aucun droit Facturation) rattachés aux 300 BC
-6. `odoo/scripts/send_factures_mail.py --all` — envoi des 300 factures PDF vers `factures@smarttoken.fr` (dates d'émission respectées, sans doublons)
-7. `odoo/scripts/check_env.py` — contrôle complet de l'environnement (code de sortie `0` si tout est conforme)
+4. `odoo/scripts/seed_bons_commande.py` — 12 comptes de charge PCG + 13 catégories/articles + 325 bons de commande confirmés (lots 1 à 3, totaux vérifiés au centime)
+5. `odoo/scripts/seed_managers.py` — 10 managers acheteurs (droits Achats uniquement, aucun droit Facturation) rattachés aux 325 BC
+6. `odoo/scripts/send_factures_mail.py --all` — envoi des 330 factures PDF vers `factures@smarttoken.fr`, dont les 30 pièges du lot 3 (dates d'émission respectées, envoi sans doublon)
+7. `odoo/scripts/check_env.py` — contrôle complet de l'environnement : 26 contrôles, code de sortie `0` si tout est conforme
 
 ---
 
@@ -59,7 +62,7 @@ Cette commande unique est **idempotente** (deux exécutions consécutives donnen
 |---|---|---|
 | **Odoo 20 CE** | http://127.0.0.1:8069 | ERP (`smart_token`, Achats & Facturation) |
 | **Mailpit (Webmail)** | http://127.0.0.1:8025 | Boîte de réception `factures@smarttoken.fr` |
-| **Mailpit (API REST)** | `http://127.0.0.1:8025/api/v1/messages` | Lecture des mails et téléchargement des PDF par Dibou |
+| **Mailpit (API REST)** | `http://127.0.0.1:8025/api/v1/messages` | Lecture des mails et des PDF par la gateway de Dibou |
 | **Mailpit (SMTP)** | `127.0.0.1:1025` | Envoi local simulé (aucun mail ne sort sur Internet) |
 
 ---
@@ -83,7 +86,10 @@ python facture_pdf/verify.py
 
 ## Documentation du projet
 
-- [backlog.md](backlog.md) — suivi des tickets et jalons (`env-v0.1`, V1 → V3)
+- [backlog.md](backlog.md) — tickets par phase (phase 1 : benchmark agent 1 contre agent 3)
 - [what_we_have_done.md](what_we_have_done.md) — journal détaillé de ce qui est en place
-- [feature_flags.md](feature_flags.md) — feature flags : garde-fous et modes de Dibou (`green` / `blue`)
+- [docs/matrice_jugement.md](docs/matrice_jugement.md) — matrice de jugement v0.3 (critères C1–C11)
+- [docs/circuit_achats.md](docs/circuit_achats.md) — circuit achats → facture → paiement
+- [docs/prompts/](docs/prompts/) — prompts et `/goal` envoyés à Grok Build et Antigravity
+- [feature_flags.md](feature_flags.md) — feature flags de Dibou (reportés après la phase 1)
 - [facture_pdf/data/persona_entreprise.md](facture_pdf/data/persona_entreprise.md) — persona de l'entreprise et périmètre métier

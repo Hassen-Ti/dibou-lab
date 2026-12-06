@@ -1,10 +1,10 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 4 décembre 2026*
+*Dernière mise à jour : 6 décembre 2026*
 
-Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel **Dibou**, agent IA de comptabilité fournisseurs, saisira lui-même les factures.
+Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel on mesure le travail réel de **Dibou**, agent IA de comptabilité fournisseurs.
 
-**État** : jalon **`env-v0.1` atteint** (tag posé). L'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert**. Odoo ne contient **aucune facture** : leur saisie est réservée à Dibou. Le cadrage est en cours (circuit et matrice de jugement faits).
+**État** : jalon **`env-v0.1` atteint** (tag posé). L'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert**. Lots 1 à 3 chargés : **325 bons de commande** dans Odoo, **330 mails** dans Mailpit, **aucune facture** dans Odoo. Le projet a été recadré le 6 décembre 2026 (voir ci-dessous) ; la phase 1 démarre : benchmark agent 1 contre agent 3.
 
 ---
 
@@ -12,12 +12,17 @@ Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur *
 
 | Sujet | Décision |
 |---|---|
-| Scénario | Odoo démarre sans facture ; Dibou saisit les **300 factures** reçues par mail, lot 1 puis lot 2, dans l'ordre des dates |
+| Objectif | Labo / portfolio qui **mesure le travail réel d'un agent** : justesse, coût, temps, appels d'outils, stabilité |
+| Règle | L'architecture ne grandit pas plus vite que la preuve ; tout ajout répond à un besoin de mesure |
+| Modèle d'IA | OpenAI seul, **`gpt-6-luna`** (paramètre `OPENAI_MODEL`) ; budget de 5 $ |
+| Agents | Phase 1 : **agent 1** (workflow fixe : graphe séquentiel, l'IA appelle l'outil imposé à chaque nœud) contre **agent 3** (l'IA choisit ses outils). Agents 2 et 4 plus tard |
+| Gateway | Mince : outils + journal JSONL ; elle garde les secrets ; les agents n'accèdent ni à Odoo ni à Mailpit |
+| Canal | PDF par mail d'abord ; Factur-X ensuite, comme variable de mesure |
+| Méthode | Itérations courtes : mesurer, corriger, re-mesurer ; chaque essai noté dans un carnet d'expériences. On met au point sur le jeu dev, le jeu test reste fermé jusqu'au benchmark |
+| Scénario | Odoo démarre sans facture ; les factures arrivent par mail et sont traitées dans l'ordre des dates |
 | Date du jour fictive | **30 avril 2025** (variable `DIBOU_TODAY`) |
-| Modes | `DIBOU_MODE=green` par défaut (Dibou propose, l'équipe valide) ; `blue` = Dibou agit seul |
 | Paiement | Jamais fait par Dibou |
-| Vérité terrain | `factures.db` (SQLite) : sert aux mesures, jamais lue par Dibou |
-
+| Vérité terrain | `factures.db` (SQLite) et `lot3_verite.json` : servent aux mesures, jamais lus par les agents ni la gateway |
 | Matrice de jugement | v0.3 : 11 critères vert / orange / rouge, montant entre 50 et 500 €, écart toléré 1 % |
 
 Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs/circuit_achats.md](docs/circuit_achats.md), [docs/matrice_jugement.md](docs/matrice_jugement.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
@@ -45,7 +50,7 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 - **40 fournisseurs** avec TVA, SIRET, IBAN et BIC.
 - **12 comptes de charge** et **13 articles de dépense**, chacun lié à son compte.
 - **10 managers** acheteurs : utilisateurs Odoo, droits Achats uniquement, aucun droit Facturation.
-- **300 bons de commande** (lots 1 et 2) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
+- **325 bons de commande** (lots 1 à 3) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
 - **0 facture fournisseur.**
 
 ---
@@ -54,20 +59,21 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 
 | Lot | Factures + BC | Émission des factures | Particularités |
 |---|---|---|---|
-| 1 | 200 + 200 | 19/01/2024 → 19/02/2025 | délai BC → facture constant (7 jours) |
-| 2 | 100 + 100 | 10/03/2025 → 30/04/2025 | délai BC → facture variable (1 à 21 jours) |
+| 1 | 200 + 200 | 19/01/2024 → 19/02/2025 | délai BC → facture constant (7 jours) ; aucune anomalie |
+| 2 | 100 + 100 | 10/03/2025 → 30/04/2025 | délai BC → facture variable (1 à 21 jours) ; aucune anomalie |
+| 3 | 30 + 25 | reçues du 17/03/2025 au 30/04/2025 | factures pièges conçues contre la matrice : 15 rouges, 10 oranges, 5 vertes ; jeux dev / test 15 / 15 ; vérité dans `lot3_verite.json` |
 
-- 20 layouts de PDF, 300 factures et 300 BC en PDF (ignorés par Git).
-- Lots 1 et 2 sans anomalie.
-- **Lot 3 généré : 30 factures pièges** (+ 25 BC, fichier de vérité `facture_pdf/data/lot3_verite.json`, script `generate_lot3.py`) conçues contre la matrice (12 rouges, 10 oranges, 5 « presque-pièges » verts, 3 cumuls ; jeux dev / test 15 / 15). Prompt prêt pour Grok Build : [docs/prompts/grok_lot3_pieges.md](docs/prompts/grok_lot3_pieges.md).
+- 20 layouts de PDF ; PDF ignorés par Git.
+- Lot 3 : script `generate_lot3.py`, prompt [docs/prompts/grok/grok_lot3_pieges.md](docs/prompts/grok/grok_lot3_pieges.md).
 
 ---
 
 ## 5. Boîte mail (Mailpit)
 
 - Adresse fictive : `factures@smarttoken.fr`.
-- **300 mails**, un par facture, PDF joint, daté à la date d'émission, sans doublon.
-- Envoi rejouable : un mail déjà présent (même `Message-ID`) n'est pas renvoyé ; options `--lot 1|2` et `--force`.
+- **330 mails**, un par facture, PDF joint, daté à la date de réception ; le doublon exact du piège P09 est volontaire.
+- `Message-ID` du lot 3 lus dans la base (`pieges_factures.message_id`), source unique.
+- Envoi rejouable : un mail déjà présent (même `Message-ID`) n'est pas renvoyé ; options `--lot 1|2|3`, `--all` et `--force`.
 
 ---
 
@@ -77,9 +83,10 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 |---|---|
 | `facture_pdf/main.py` | Génère le lot 1 (**efface et recrée toute la base SQLite**) |
 | `facture_pdf/generate_lot2.py` | Ajoute ou régénère le lot 2 sans toucher au lot 1 |
+| `facture_pdf/generate_lot3.py` | Ajoute ou régénère le lot 3 (pièges) sans toucher aux lots 1 et 2 |
 | `odoo/scripts/setup_env.py` | **Commande unique** : Docker, base Odoo, tous les seeds, envoi des mails, puis contrôle |
 | `odoo/scripts/seed_referentiels.py` | BU, fournisseurs, IBAN/BIC |
-| `odoo/scripts/seed_bons_commande.py` | Comptes de charge, articles, 300 BC |
+| `odoo/scripts/seed_bons_commande.py` | Comptes de charge, articles, 325 BC |
 | `odoo/scripts/seed_managers.py` | 10 managers et rattachement aux BC |
 | `odoo/scripts/send_factures_mail.py` | Envoi des factures dans Mailpit |
 | `odoo/scripts/check_env.py` | Contrôle complet de l'environnement (code de sortie 0 = tout est conforme) |
@@ -93,12 +100,12 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 
 ---
 
-## 8. Prochaines étapes
+## 8. Prochaines étapes (phase 1 du [backlog](backlog.md))
 
-- [x] Lot 3 : 30 factures pièges générées par Grok Build, sur la branche `feat/lot3-pieges` (ticket 53).
-- [ ] Charger le lot 3 dans Odoo et Mailpit, mettre à jour `check_env.py` (ticket 54).
-- [ ] Contrat de verdicts et contrat de saisie (ticket 19), persona finalisé (ticket 20).
-- [ ] Puis Dibou saisit toutes les factures en mode green.
+- [ ] Goal A (Antigravity) : compte Odoo en lecture seule `dibou_ro` (ticket 21) et relève des mails au format commun (ticket 28).
+- [ ] Contrat commun des agents (ticket 19), en parallèle.
+- [ ] Goal B : gateway mince (61), agent 1 (62), essai à blanc sur 5 factures et budget (64).
+- [ ] Agent 3 (63), banc de mesure (24), rapport du benchmark 1 (65).
 
 ---
 
@@ -114,6 +121,7 @@ python odoo/scripts/check_env.py
 # Régénérer les données (dans cet ordre : main.py efface la base)
 python facture_pdf/main.py
 python facture_pdf/generate_lot2.py
+python facture_pdf/generate_lot3.py
 
 # Démarrer / arrêter les conteneurs (données conservées)
 cd odoo; docker compose up -d

@@ -90,7 +90,7 @@ Déjà en base — ils passent les bons de commande :
 ## Contraintes fiction utiles
 
 - TTC factures fournisseurs : 50–500 € (petits achats / abonnements / prestations ponctuelles)
-- ~40 fournisseurs, 200 factures, 1 BC = 1 facture
+- ~40 fournisseurs, 330 factures (lots 1 à 3, dont 30 pièges), 325 BC ; chaque facture des lots 1 et 2 a son BC (factures sans BC prévues en phase 2, ticket 66)
 - Imputation comptable PCG classe 6 + catégories de dépense
 - Factures PDF avec 20 layouts ; ~4 fournisseurs logo
 
