@@ -88,7 +88,8 @@ python facture_pdf/verify.py
 
 - [backlog.md](backlog.md) — tickets par phase (phase 1 : benchmark agent 1 contre agent 3)
 - [what_we_have_done.md](what_we_have_done.md) — journal détaillé de ce qui est en place
-- [docs/matrice_jugement.md](docs/matrice_jugement.md) — matrice de jugement v0.3 (critères C1–C11)
+- [docs/matrice_jugement.md](docs/matrice_jugement.md) — matrice de jugement v0.4 (critères C1–C12, avoirs, réponses aux fournisseurs, clôture)
+- [docs/pieges_lot4.md](docs/pieges_lot4.md) — les 20 mails pièges du lot 4
 - [docs/circuit_achats.md](docs/circuit_achats.md) — circuit achats → facture → paiement
 - [docs/prompts/](docs/prompts/) — prompts et `/goal` envoyés à Grok Build et Antigravity
 - [feature_flags.md](feature_flags.md) — feature flags de Dibou (reportés après la phase 1)

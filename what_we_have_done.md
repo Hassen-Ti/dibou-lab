@@ -15,15 +15,15 @@ Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur *
 | Objectif | Labo / portfolio qui **mesure le travail réel d'un agent** : justesse, coût, temps, appels d'outils, stabilité |
 | Règle | L'architecture ne grandit pas plus vite que la preuve ; tout ajout répond à un besoin de mesure |
 | Modèle d'IA | OpenAI seul, **`gpt-6-luna`** (paramètre `OPENAI_MODEL`) ; budget de 5 $ |
-| Agents | Phase 1 : **agent 1** (workflow fixe : graphe séquentiel, l'IA appelle l'outil imposé à chaque nœud) contre **agent 3** (l'IA choisit ses outils). Agents 2 et 4 plus tard |
-| Gateway | Mince : outils + journal JSONL ; elle garde les secrets ; les agents n'accèdent ni à Odoo ni à Mailpit |
+| Agent | Phase 1 : **un agent ReAct LangGraph** (boucle + outils + classificateur d'intention, mémoire, traces) qui fait tout le workflow **sauf le paiement** : saisie, et comptabilisation des factures vertes. Agent 1 (workflow fixe) plus tard |
+| Gateway | Outils + liste blanche + journal JSONL ; elle garde les secrets ; l'agent n'accède ni à Odoo ni à Mailpit directement |
 | Canal | PDF par mail d'abord ; Factur-X ensuite, comme variable de mesure |
 | Méthode | Itérations courtes : mesurer, corriger, re-mesurer ; chaque essai noté dans un carnet d'expériences. On met au point sur le jeu dev, le jeu test reste fermé jusqu'au benchmark |
 | Scénario | Odoo démarre sans facture ; les factures arrivent par mail et sont traitées dans l'ordre des dates |
 | Date du jour fictive | **30 avril 2025** (variable `DIBOU_TODAY`) |
 | Paiement | Jamais fait par Dibou |
 | Vérité terrain | `factures.db` (SQLite) et `lot3_verite.json` : servent aux mesures, jamais lus par les agents ni la gateway |
-| Matrice de jugement | v0.3 : 11 critères vert / orange / rouge, montant entre 50 et 500 €, écart toléré 1 % |
+| Matrice de jugement | v0.4 : critères C1 à C12, avoirs, réponses aux fournisseurs, paiement préparé, clôture ; montant entre 50 et 500 €, écart toléré 1 % |
 
 Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs/circuit_achats.md](docs/circuit_achats.md), [docs/matrice_jugement.md](docs/matrice_jugement.md), [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md).
 
@@ -102,10 +102,15 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 
 ## 8. Prochaines étapes (phase 1 du [backlog](backlog.md))
 
-- [ ] Goal A (Antigravity) : compte Odoo en lecture seule `dibou_ro` (ticket 21) et relève des mails au format commun (ticket 28).
-- [ ] Contrat commun des agents (ticket 19), en parallèle.
-- [ ] Goal B : gateway mince (61), agent 1 (62), essai à blanc sur 5 factures et budget (64).
-- [ ] Agent 3 (63), banc de mesure (24), rapport du benchmark 1 (65).
+Finalité : **Dibou remplace la comptabilité fournisseurs, paiement exclu**. Un seul `/goal` pour Antigravity, qui suit [docs/prompts/antigravity/tasklist.md](docs/prompts/antigravity/tasklist.md) :
+
+- [ ] Goal 1 — Données : lot 4 (20 mails pièges, [docs/pieges_lot4.md](docs/pieges_lot4.md)) et matrice v0.4.
+- [ ] Goal 2 — Socle et sécurité : gateway, accès, quatre yeux.
+- [ ] Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces.
+- [ ] Goal 4 — Fin de chaîne : paiement préparé et clôture.
+- [ ] Goal 5 — Mesure : référence sans LLM et évaluateur.
+- [ ] Goal 6 — Pilotage : UI, system design, alertes.
+- [ ] Goal 7 — Runs réels et rapport final (`docs/rapport_final.md`).
 
 ---
 

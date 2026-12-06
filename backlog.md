@@ -4,17 +4,18 @@
 
 **Objectif** : dibou-lab est un **labo / portfolio** qui **mesure le travail réel d'un agent** de comptabilité fournisseurs : justesse, coût, temps, appels d'outils, stabilité.
 **Règle** : l'architecture ne grandit pas plus vite que la preuve. Tout ajout répond à un besoin de mesure.
-**Choix** : OpenAI seul, modèle `gpt-6-luna` · 2 agents (1 : workflow fixe, 3 : agent à outils) · gateway mince (outils + journal) · canal PDF d'abord, Factur-X ensuite.
+**Finalité** : Dibou remplace la comptabilité fournisseurs, paiement exclu (il le prépare, l'humain paie).
+**Choix** : OpenAI seul, modèle `gpt-6-luna` · un agent ReAct LangGraph · référence sans LLM pour comparer · gateway (outils, liste blanche, journal) · agent 1 (workflow fixe) plus tard · canal PDF d'abord, Factur-X ensuite.
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 34 |
-| 🔄 En cours | Quelqu'un travaille dessus | 1 |
-| ⬜ Pas encore fait | Pas démarré | 25 |
+| ✅ Fait | Terminé et vérifié | 37 |
+| 🔄 En cours | Quelqu'un travaille dessus | 0 |
+| ⬜ Pas encore fait | Pas démarré | 21 |
 | ❌ Erreur | Cassé, à corriger | 0 |
-| ➖ Écarté | Retiré ou fusionné dans un autre ticket | 7 |
+| ➖ Écarté | Retiré ou fusionné dans un autre ticket | 18 |
 
-**Qui** : Toi · Claude (conception, revue) · Antigravity (environnement, Odoo, goals A et B de la phase 1) · Grok Build (données) — répartition proposée.
+**Qui** : Toi · Claude (conception, revue) · Antigravity (les 7 goals de la phase 1) · Grok Build (données) — répartition proposée.
 **Lecture** : les tickets sont classés par ordre de priorité, le plus urgent en haut. Le numéro est un identifiant, pas un rang.
 **Feature flags** (prévus plus tard) : [feature_flags.md](feature_flags.md)
 **Détails, décisions et risques** : [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md)
@@ -23,29 +24,23 @@
 
 ## 1. À traiter tout de suite (en cours et erreurs)
 
-| # | Statut | Ticket | Terminé quand… | Qui |
-|---|---|---|---|---|
-| 56 | 🔄 En cours | Schéma d'architecture recadré | `docs/architecture_globale.svg` montre : écosystème, gateway mince (outils + journal), agents 1 et 3, OpenAI, banc de mesure ; validé par toi | Claude + Toi |
+*Aucun ticket en cours ni en erreur.*
 
 ---
 
-## 2. Phase 1 — Benchmark 1 : agent 1 contre agent 3 sur le jeu actuel (330 mails PDF)
+## 2. Phase 1 — Dibou remplace la comptabilité fournisseurs (paiement exclu)
 
-*Les deux agents traitent les 330 factures dans l'ordre des dates et posent un verdict. Rien n'est écrit dans Odoo. Le jeu de test n'est pas enrichi avant la fin de cette phase.*
-
-*Découpage : **goal A** (21, 28) puis **goal B** (61, 62, 64), envoyés à Antigravity ; le contrat (19) est écrit pendant le goal A et doit être validé avant le goal B. Prompts : [docs/prompts/antigravity/](docs/prompts/antigravity/).*
+*Un seul `/goal` envoyé à Antigravity, qui suit [docs/prompts/antigravity/tasklist.md](docs/prompts/antigravity/tasklist.md) : 7 goals par famille, chacun détaillé dans `goal_N.md`, relu par un subagent de review puis commité en local. Hypothèses H1 à H8 fixées avant tout run.*
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 21 | ⬜ Pas encore fait | Compte Odoo en lecture seule pour la gateway | La gateway lit Odoo avec ce compte ; une tentative d'écriture est refusée (test automatique) | Antigravity (goal A) |
-| 28 | ⬜ Pas encore fait | Relève des mails par la gateway | Les 330 mails sont lus dans Mailpit, mis au format commun et remis à l'agent dans l'ordre des dates ; chaque mail une seule fois (`Message-ID`) | Antigravity (goal A) |
-| 19 | ⬜ Pas encore fait | Contrat commun des agents | Écrit et validé par toi : format d'entrée (expéditeur, date de réception, PDF) ; chaque outil avec ses paramètres et sa réponse ; verdict (couleur, C1–C11 avec statut et preuve, confiance) dans une liste fermée ; ordre de traitement par date | Claude (pendant le goal A) |
-| 61 | ⬜ Pas encore fait | Gateway mince : outils et journal | Les outils du contrat répondent (fournisseur, bons de commande, factures déjà traitées, verdict, appel du modèle) ; chaque appel est écrit dans un journal JSONL : agent, outil, entrée, sortie, durée, tokens, coût ; la clé OpenAI reste dans la gateway | Antigravity (goal B) |
-| 62 | ⬜ Pas encore fait | Agent 1 : workflow fixe | Graphe séquentiel de nœuds ; à chaque nœud, l'IA appelle l'outil imposé ; un verdict au format du contrat pour chaque facture | Antigravity (goal B) |
-| 64 | ⬜ Pas encore fait | Essai à blanc et budget | Les deux agents sur 5 factures ; coût et temps mesurés ; projection écrite pour 330 × 2 agents (+ rejeux du lot 3), sous 5 $ ; tarif de `gpt-6-luna` relevé sur la page officielle d'OpenAI, avec sa date ; arrêt automatique au-delà d'un plafond de dépense | Antigravity (goal B) + Claude |
-| 63 | ⬜ Pas encore fait | Agent 3 : agent à outils (ReAct) | L'IA choisit elle-même l'outil suivant ; mêmes outils et même contrat que l'agent 1 ; plafond d'appels par facture | Grok Build |
-| 24 | ⬜ Pas encore fait | Banc de mesure | Compare le journal à la vérité (`factures.db`, `lot3_verite.json`) : rappel sur les rouges, faux verts, résultat par critère C1–C11, précision des champs extraits par layout, coût, temps et appels d'outils par facture ; stabilité (lot 3 rejoué 3 fois) ; score final sur le jeu test du lot 3 et les lots 1–2, le jeu dev servant à la mise au point | Grok Build |
-| 65 | ⬜ Pas encore fait | Rapport du benchmark 1 | Tableau agent 1 contre agent 3 et conclusions écrites : ce que coûte et ce qu'apporte l'autonomie ; limites du jeu actuel notées | Claude + Toi |
+| 72 | ⬜ Pas encore fait | Goal 1 — Données : lot 4 (20 mails pièges) et matrice v0.4 | Avoirs, relances, non-factures, fraude, injections, rectificative, escompte, acquittée, anglais ; vérité `lot4_verite.json` ; chargés dans Odoo et Mailpit ; lots 1 à 3 inchangés. [goal_1.md](docs/prompts/antigravity/goal_1.md), [pieges_lot4.md](docs/pieges_lot4.md) | Antigravity |
+| 73 | ⬜ Pas encore fait | Goal 2 — Socle et sécurité : gateway, accès, quatre yeux | Compte `dibou_agent`, instantané Odoo, contrat, outils, liste blanche (paiement refusé), quatre yeux avant comptabilisation, mails sortants encadrés, journal. [goal_2.md](docs/prompts/antigravity/goal_2.md) | Antigravity |
+| 74 | ⬜ Pas encore fait | Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces | `StateGraph` pour tous les types de mails, garde d'entrée (C12) et d'action, mémoire, interrupteur, disjoncteur, événements ; tests avec LLM simulé. [goal_3.md](docs/prompts/antigravity/goal_3.md) | Antigravity |
+| 75 | ⬜ Pas encore fait | Goal 4 — Fin de chaîne : paiement préparé et clôture | Proposition de règlement (jamais exécutée), balance âgée, factures non parvenues, note de clôture. [goal_4.md](docs/prompts/antigravity/goal_4.md) | Antigravity |
+| 76 | ⬜ Pas encore fait | Goal 5 — Mesure : référence sans LLM et évaluateur | Référence à règles fixes ; évaluateur (jugement, saisie, action, faux verts, coût, tokens par tâche réussie, H1 à H8, stabilité). [goal_5.md](docs/prompts/antigravity/goal_5.md) | Antigravity |
+| 78 | ⬜ Pas encore fait | Goal 6 — Pilotage : UI, system design, alertes | UI Streamlit en 7 pages avec interrupteur ; `docs/system_design.md` synchronisé avec le code ; alertes du run. [goal_6.md](docs/prompts/antigravity/goal_6.md) | Antigravity |
+| 79 | ⬜ Pas encore fait | Goal 7 — Runs réels et rapport final | Essai et projection, run complet des 350 mails sous 3,00 $, clôture, évaluation, stabilité, `docs/rapport_final.md`. [goal_7.md](docs/prompts/antigravity/goal_7.md) | Antigravity |
 
 ---
 
@@ -59,7 +54,7 @@
 | 67 | ⬜ Pas encore fait | Vraies factures anonymisées | 10 à 20 factures réelles, anonymisées, avec leur vérité écrite à la main | Toi + Claude |
 | 68 | ⬜ Pas encore fait | 50 pièges écrits à l'aveugle | Écrits sans voir les agents ni leurs prompts ; vérité écrite ; jeux dev et test séparés | Grok Build |
 | 59 | ⬜ Pas encore fait | Canal PA : les factures au format Factur-X (EN 16931) | Une Factur-X par facture, XML valide (XSD), identique à la base au centime ; vérité du canal PA écrite ; lus depuis un dossier ; lots et PDF existants inchangés. Prompt : [docs/prompts/grok/grok_canal_pa_facturx.md](docs/prompts/grok/grok_canal_pa_facturx.md) | Grok Build |
-| 69 | ⬜ Pas encore fait | Benchmark 2 | Agents 1 et 3 rejoués sur le jeu enrichi, puis sur le canal Factur-X ; rapport écrit : effet du jeu enrichi et travail retiré à l'agent par Factur-X | Claude + Grok Build |
+| 69 | ⬜ Pas encore fait | Benchmark 2 | Agent rejoué sur le jeu enrichi, puis sur le canal Factur-X ; rapport écrit : effet du jeu enrichi et travail retiré à l'agent par Factur-X | Claude + Grok Build |
 | 20 | ⬜ Pas encore fait | Finaliser le persona | Fournisseurs incohérents (Alimenta, ChimiePro, HydroTech) tranchés ; chaque manager rattaché à une BU | Claude + Toi |
 
 ---
@@ -68,16 +63,14 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 70 | ⬜ Pas encore fait | Agents 2 (un appel LLM) et 4 (multi-agents) | Mêmes outils et même contrat ; comparés aux agents 1 et 3 sur le même jeu | Grok Build |
-| 31 | ⬜ Pas encore fait | Compte Odoo `dibou_green` : brouillons seulement | Il crée et modifie des brouillons et joint le PDF ; toute validation est refusée (test automatique) | Antigravity + Grok Build |
-| 32 | ⬜ Pas encore fait | Saisir les factures en brouillon dans Odoo | Dans l'ordre des dates, PDF joint, bon de commande lié ; relancer ne crée aucun doublon ; verdict et explication visibles sur la facture | Grok Build |
+| 70 | ⬜ Pas encore fait | Agents 2 (un appel LLM) et 4 (multi-agents) | Mêmes outils et même contrat ; comparés à l'agent ReAct et à l'agent 1 sur le même jeu | Grok Build |
 | 48 | ⬜ Pas encore fait | Socle des feature flags (`DIBOU_MODE`, `DIBOU_WRITE_LEVEL`, `DIBOU_KILL_SWITCH`) | Lus depuis l'environnement ; valeur absente ou invalide = valeur sûre (testé) ; chaque décision enregistre leurs valeurs | Grok Build |
 | 60 | ⬜ Pas encore fait | Plateforme agréée simulée (Docker) | Un service local met les Factur-X à disposition et reçoit les statuts du cycle de vie ; seulement si la lecture depuis un dossier ne suffit plus | Antigravity |
 | 55 | ⬜ Pas encore fait | Interface des feature flags | Commande `dibou flags list/set` ; mode blue et coupe-circuit avec confirmation et trace au journal ; Dibou ne peut pas les modifier | Grok Build |
 | 49 | ⬜ Pas encore fait | Déclencheur d'événements (`DIBOU_TRIGGER`) | Dibou se réveille à l'arrivée d'un nouveau mail ; chaque mail traité une seule fois ; plafond par heure ; rattrapage au démarrage | Grok Build |
-| 33 | ⬜ Pas encore fait | Comptabilisation automatique (mode blue) | Compte `dibou_blue` avec le droit de valider ; seules les factures vertes sont comptabilisées ; coupe-circuit vers green | Antigravity + Grok Build |
 | 34 | ⬜ Pas encore fait | Comparer blue et green | Même lot rejoué deux fois ; écarts mesurés par champ | Claude + Grok Build |
 | 35 | ⬜ Pas encore fait | Dibou dans Docker, mode ombre, contrôle par sondage | Une commande lance tout ; 1 facture sur 20 revérifiée ; seuil d'alerte actif | Antigravity + Grok Build |
+| 62 | ⬜ Pas encore fait | Agent 1 : workflow fixe | L'IA appelle l'outil imposé à chaque nœud d'un graphe séquentiel ; mêmes outils et même contrat que l'agent ReAct ; comparé à lui sur le même jeu | Antigravity |
 
 ---
 
@@ -92,6 +85,17 @@
 | 29 | ➖ Écarté | Mesurer la qualité de la saisie | Fusionné dans le banc de mesure (24) |
 | 52 | ➖ Écarté | Tableau de suivi de Dibou | Fusionné dans le banc de mesure (24) et le rapport (65) |
 | 58 | ➖ Écarté | Comparer Gemini, Mistral et OpenAI | OpenAI seul (décision 71) |
+| 56 | ➖ Écarté | Schéma d'architecture recadré | Fusionné dans le goal 4 (`docs/system_design.md`, graphe généré depuis le code) |
+| 21 | ➖ Écarté | Compte Odoo en lecture seule pour la gateway | Remplacé par le compte `dibou_agent` et la liste blanche de la gateway (goal 1) |
+| 28 | ➖ Écarté | Relève des mails par la gateway | Fusionné dans le goal 1 |
+| 61 | ➖ Écarté | Gateway mince : outils et journal | Fusionné dans le goal 1 |
+| 63 | ➖ Écarté | Agent 3 : agent à outils (ReAct) | Fusionné dans le goal 2 (l'agent ReAct LangGraph) |
+| 64 | ➖ Écarté | Essai à blanc et budget | Fusionné dans le goal 3 |
+| 24 | ➖ Écarté | Banc de mesure | Fusionné dans le goal 3 (évaluateur) |
+| 65 | ➖ Écarté | Rapport du benchmark 1 | Fusionné dans le goal 5 (rapport final) |
+| 31 | ➖ Écarté | Compte Odoo `dibou_green` : brouillons seulement | Fusionné dans le goal 1 (compte `dibou_agent`) |
+| 32 | ➖ Écarté | Saisir les factures en brouillon dans Odoo | Fusionné dans les goals 2 et 5 (l'agent saisit les factures) |
+| 33 | ➖ Écarté | Comptabilisation automatique (mode blue) | Fusionné dans les goals 2 et 5 (l'agent comptabilise les factures vertes) |
 
 ---
 
@@ -99,7 +103,10 @@
 
 | # | Statut | Ticket |
 |---|---|---|
-| 71 | ✅ Fait | Décision (6 décembre 2026) : labo / portfolio qui mesure le travail réel d'un agent ; OpenAI seul, modèle `gpt-6-luna` ; agents 1 et 3 ; gateway mince ; PDF puis Factur-X ; benchmark 1 sur le jeu actuel avant tout enrichissement |
+| 80 | ✅ Fait | Décision (7 décembre 2026) : finalité = **remplacer la comptabilité fournisseurs, paiement exclu** ; goals regroupés par famille (7) ; matrice v0.4 (C12, avoirs, réponses aux fournisseurs, paiement préparé, clôture) ; lot 4 de 20 pièges ; quatre yeux avant comptabilisation ; référence sans LLM ; hypothèses H1 à H8 fixées avant les runs |
+| 77 | ✅ Fait | Décision (6 décembre 2026) : la phase 1 construit un agent ReAct LangGraph (boucle, outils, classificateur d'intention, mémoire, traces) qui fait tout le workflow sauf le paiement ; un `/goal` + task list + un fichier par goal, review par subagent ; agent 1 plus tard |
+| 19 | ✅ Fait | Contrat commun des agents : écrit dans [goal_1.md](docs/prompts/antigravity/goal_1.md) (`MailEntrant`, outils, `Verdict`, `Evenement`) |
+| 71 | ✅ Fait | Décision (6 décembre 2026) : labo / portfolio qui mesure le travail réel d'un agent ; OpenAI seul, modèle `gpt-6-luna` ; agents 1 et 3 ; gateway mince ; PDF puis Factur-X ; benchmark 1 sur le jeu actuel avant tout enrichissement *(agents précisés par la décision 77)* |
 | 36 | ✅ Fait | Générateur de données : 200 factures PDF, 200 bons de commande PDF, base SQLite, 20 layouts |
 | 37 | ✅ Fait | Docker : PostgreSQL 16 et Odoo 20 CE, volumes persistants |
 | 38 | ✅ Fait | Mots de passe sortis du code (`.env` et `.env.example`) |

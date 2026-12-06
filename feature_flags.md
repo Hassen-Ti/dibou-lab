@@ -17,7 +17,7 @@ Deux familles :
 | Statut | Gate | Valeurs (la première est la valeur par défaut) | Ce qu'il fait |
 |---|---|---|---|
 | ⬜ | `DIBOU_KILL_SWITCH` | `0` · `1` | À `1`, Dibou n'écrit plus rien dans Odoo et repasse en green immédiatement. L'arrêt d'urgence. |
-| ➖ | `DIBOU_AI` | — | Écarté le 6 décembre 2026 : les agents 1 et 3 utilisent tous deux l'IA. |
+| ➖ | `DIBOU_AI` | — | Écarté le 6 décembre 2026 : tous les agents utilisent l'IA. |
 | ⬜ | `DIBOU_SHADOW` | `off` · `on` | Mode ombre : Dibou traite les nouvelles factures sans rien décider ; ses verdicts sont comparés à ceux de l'équipe. |
 
 ## 2. Flags à valeurs
@@ -73,7 +73,7 @@ Deux familles :
 
 | Situation | `MODE` | `TRIGGER` | `WRITE_LEVEL` | `SHADOW` |
 |---|---|---|---|---|
-| Benchmark phase 1 (agents 1 et 3, verdicts seulement) | green | manual | none | off |
+| Phase 1 : agent ReAct (saisie, comptabilisation des vertes, jamais de paiement) — flags non branchés | blue | manual | draft | off |
 | Saisie simulée | green | manual | simulate | off |
 | Saisie réelle, validée par l'équipe | green | manual ou poll | draft | off |
 | Dibou autonome | blue | poll ou event | draft | off |
