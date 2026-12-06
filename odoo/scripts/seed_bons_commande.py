@@ -469,9 +469,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lot",
         type=int,
-        choices=(1, 2, 3),
+        choices=(1, 2, 3, 4),
         default=None,
-        help="Limiter l'import au lot 1 (200 BC), lot 2 (100 BC) ou lot 3 (25 BC). Par défaut : tous.",
+        help="Limiter l'import au lot 1, 2, 3 ou 4. Par défaut : tous.",
     )
     parser.add_argument("--limit", type=int, default=None, help="Limiter le nombre de BC (test).")
     parser.add_argument("--dry-run", action="store_true", help="Simulation sans écriture.")

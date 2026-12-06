@@ -600,7 +600,7 @@ def _max_seq(conn: sqlite3.Connection, fid: int) -> int:
     queries = (
         "SELECT numero FROM factures WHERE fournisseur_id = ?",
         "SELECT numero_imprime FROM pieges_factures WHERE fournisseur_id = ? AND numero_imprime IS NOT NULL",
-        "SELECT numero FROM bons_commande WHERE fournisseur_id = ?",
+        "SELECT numero FROM bons_commande WHERE fournisseur_id = ? AND lot <= 3",
     )
     for sql in queries:
         for row in conn.execute(sql, (fid,)):
@@ -1685,7 +1685,7 @@ def evaluate_lot3(conn: sqlite3.Connection) -> dict[str, EvalResult]:
     fournisseurs = [dict(row) for row in conn.execute("SELECT * FROM fournisseurs")]
     bcs = {
         row["numero"]: dict(row)
-        for row in conn.execute("SELECT * FROM bons_commande")
+        for row in conn.execute("SELECT * FROM bons_commande WHERE lot <= 3")
     }
     invoiced = {
         row["numero"]
@@ -1694,6 +1694,7 @@ def evaluate_lot3(conn: sqlite3.Connection) -> dict[str, EvalResult]:
             SELECT b.numero
             FROM factures f
             JOIN bons_commande b ON b.id = f.bon_commande_id
+            WHERE b.lot <= 3
             """
         )
     }
@@ -1703,6 +1704,7 @@ def evaluate_lot3(conn: sqlite3.Connection) -> dict[str, EvalResult]:
         SELECT b.numero AS numero, lb.taux_tva AS taux
         FROM lignes_bon_commande lb
         JOIN bons_commande b ON b.id = lb.bon_commande_id
+        WHERE b.lot <= 3
         """
     ):
         bc_rates.setdefault(row["numero"], set()).add(round(float(row["taux"]), 2))

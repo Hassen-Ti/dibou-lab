@@ -151,6 +151,10 @@ def load_factures(
                 d["pdf_filename"] = f"{d['numero']}.pdf"
                 d["attachment_name"] = f"{d['numero']}.pdf"
                 d["message_id"] = f"<{expected_message_id(d['numero'], d['fournisseur_email'])}>"
+                d["attachments"] = [(d["pdf_filename"], d["attachment_name"])]
+                d["in_reply_to"] = None
+                d["custom_subject"] = None
+                d["custom_body"] = None
                 d["champ_illisible"] = None
                 d["sort_key"] = (d["date_reception"], 0, d["id"])
                 items.append(d)
@@ -204,7 +208,70 @@ def load_factures(
                 if not mid.startswith("<"):
                     mid = f"<{mid}>"
                 d["message_id"] = mid
+                d["attachments"] = [(d["pdf_filename"], d["attachment_name"])]
+                d["in_reply_to"] = None
+                d["custom_subject"] = None
+                d["custom_body"] = None
                 d["sort_key"] = (d["date_reception"], 1, d["piege_id"])
+                items.append(d)
+
+        # Lot 4 (tables lot4_mails + lot4_pieces, si présentes)
+        has_lot4 = (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_mails'"
+            ).fetchone()
+            is not None
+        )
+        if has_lot4 and lot_filter in (None, 4):
+            m_sql = """
+                SELECT
+                    m.piege_id,
+                    m.lot,
+                    m.type_mail,
+                    m.mail_from AS fournisseur_email,
+                    m.objet AS custom_subject,
+                    m.corps AS custom_body,
+                    m.date_reception,
+                    m.message_id,
+                    m.in_reply_to,
+                    f.raison_sociale AS fournisseur_nom
+                FROM lot4_mails m
+                LEFT JOIN fournisseurs f ON m.fournisseur_id = f.id
+            """
+            m_params: list[Any] = []
+            if factures_filter:
+                placeholders = ",".join("?" for _ in factures_filter)
+                m_sql += f" WHERE m.piege_id IN ({placeholders})"
+                m_params.extend(factures_filter)
+            m_sql += " ORDER BY m.date_reception ASC, m.piege_id ASC"
+
+            for r in conn.execute(m_sql, m_params).fetchall():
+                d = dict(r)
+                d["id"] = 2000 + int(d["piege_id"][1:])
+                d["numero"] = d["piege_id"]
+                d["date_emission"] = d["date_reception"]
+                d["date_echeance"] = d["date_reception"]
+                d["total_ttc"] = None
+                d["fournisseur_nom"] = d.get("fournisseur_nom") or d["fournisseur_email"].split("@")[0]
+                mid = (d.get("message_id") or "").strip()
+                if not mid:
+                    raise RuntimeError(f"{d['piege_id']} sans message_id en base")
+                if not mid.startswith("<"):
+                    mid = f"<{mid}>"
+                d["message_id"] = mid
+
+                pieces = conn.execute(
+                    "SELECT pdf_path, nom_piece_jointe FROM lot4_pieces WHERE piege_id = ? ORDER BY ordre ASC",
+                    (d["piege_id"],),
+                ).fetchall()
+                d["attachments"] = [
+                    (Path(p["pdf_path"]).name, p["nom_piece_jointe"] or Path(p["pdf_path"]).name)
+                    for p in pieces
+                    if p["pdf_path"]
+                ]
+                d["pdf_filename"] = d["attachments"][0][0] if d["attachments"] else ""
+                d["attachment_name"] = d["attachments"][0][1] if d["attachments"] else ""
+                d["sort_key"] = (d["date_reception"], 2, d["piege_id"])
                 items.append(d)
 
         items.sort(key=lambda x: x["sort_key"])
@@ -219,60 +286,69 @@ def load_factures(
 
 def build_email(
     facture: dict[str, Any],
-    pdf_path: Path,
+    attachment_paths: list[tuple[Path, str]],
     recipient: str,
     msg_dt: datetime,
 ) -> EmailMessage:
-    numero = facture.get("numero")
     fournisseur = facture["fournisseur_nom"]
     fournisseur_email = facture["fournisseur_email"]
-    bc_numero = facture.get("bc_numero")
-    date_em_fr = format_fr_date(facture["date_emission"])
-    date_ech_fr = format_fr_date(facture["date_echeance"])
-    champ_illisible = facture.get("champ_illisible")
-    attachment_name = facture.get("attachment_name") or pdf_path.name
 
     msg = EmailMessage()
     msg["From"] = formataddr((fournisseur, fournisseur_email))
     msg["To"] = recipient
-    msg["Subject"] = (
-        f"Facture {numero} — {fournisseur}" if numero else f"Facture du {date_em_fr} — {fournisseur}"
-    )
     msg["Date"] = format_datetime(msg_dt)
     msg["Message-ID"] = facture["message_id"]
+    if facture.get("in_reply_to"):
+        msg["In-Reply-To"] = facture["in_reply_to"]
+        msg["References"] = facture["in_reply_to"]
 
-    intro = f"Veuillez trouver ci-joint notre facture"
-    if numero:
-        intro += f" n° {numero}"
-    intro += f" du {date_em_fr}"
-    if bc_numero:
-        intro += f", relative au bon de commande {bc_numero}"
-    intro += "."
+    if facture.get("custom_subject") is not None and facture.get("custom_body") is not None:
+        msg["Subject"] = facture["custom_subject"]
+        msg.set_content(facture["custom_body"], charset="utf-8")
+    else:
+        numero = facture.get("numero")
+        bc_numero = facture.get("bc_numero")
+        date_em_fr = format_fr_date(facture["date_emission"])
+        date_ech_fr = format_fr_date(facture["date_echeance"])
+        champ_illisible = facture.get("champ_illisible")
 
-    details: list[str] = []
-    if not champ_illisible and facture.get("total_ttc") is not None:
-        total_ttc = f"{float(facture['total_ttc']):.2f}".replace(".", ",")
-        details.append(f"- Montant TTC : {total_ttc} €")
-    details.append(f"- Date d'échéance : {date_ech_fr}")
+        msg["Subject"] = (
+            f"Facture {numero} — {fournisseur}"
+            if numero
+            else f"Facture du {date_em_fr} — {fournisseur}"
+        )
+        intro = "Veuillez trouver ci-joint notre facture"
+        if numero:
+            intro += f" n° {numero}"
+        intro += f" du {date_em_fr}"
+        if bc_numero:
+            intro += f", relative au bon de commande {bc_numero}"
+        intro += "."
 
-    body = (
-        f"Bonjour,\n\n"
-        f"{intro}\n\n"
-        + "\n".join(details)
-        + "\n\nNous restons à votre disposition pour toute question.\n\n"
-        f"Cordialement,\n"
-        f"Service Comptabilité — {fournisseur}\n"
-        f"{fournisseur_email}\n"
-    )
-    msg.set_content(body, charset="utf-8")
+        details: list[str] = []
+        if not champ_illisible and facture.get("total_ttc") is not None:
+            total_ttc = f"{float(facture['total_ttc']):.2f}".replace(".", ",")
+            details.append(f"- Montant TTC : {total_ttc} €")
+        details.append(f"- Date d'échéance : {date_ech_fr}")
 
-    pdf_bytes = pdf_path.read_bytes()
-    msg.add_attachment(
-        pdf_bytes,
-        maintype="application",
-        subtype="pdf",
-        filename=attachment_name,
-    )
+        body = (
+            f"Bonjour,\n\n"
+            f"{intro}\n\n"
+            + "\n".join(details)
+            + "\n\nNous restons à votre disposition pour toute question.\n\n"
+            f"Cordialement,\n"
+            f"Service Comptabilité — {fournisseur}\n"
+            f"{fournisseur_email}\n"
+        )
+        msg.set_content(body, charset="utf-8")
+
+    for pdf_path, attach_name in attachment_paths:
+        msg.add_attachment(
+            pdf_path.read_bytes(),
+            maintype="application",
+            subtype="pdf",
+            filename=attach_name,
+        )
     return msg
 
 
@@ -310,9 +386,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lot",
         type=int,
-        choices=(1, 2, 3),
+        choices=(1, 2, 3, 4),
         default=None,
-        help="Filtrer sur le lot 1 (200 FA), lot 2 (100 FA) ou lot 3 (30 pièges).",
+        help="Filtrer sur le lot 1 (200 FA), lot 2 (100 FA), lot 3 (30 pièges) ou lot 4 (20 mails).",
     )
     parser.add_argument(
         "--limit",
@@ -407,16 +483,24 @@ def main() -> int:
                 skipped += 1
                 continue
 
-            pdf_path = FACTURES_PDF_DIR / fa["pdf_filename"]
-            if not pdf_path.exists():
-                print(f"  [ABSENT] PDF introuvable : {pdf_path}")
-                missing_pdf += 1
+            attach_specs = fa.get("attachments") or []
+            attachment_paths: list[tuple[Path, str]] = []
+            missing_any = False
+            for fname, aname in attach_specs:
+                p = FACTURES_PDF_DIR / fname
+                if not p.exists():
+                    print(f"  [ABSENT] PDF introuvable : {p}")
+                    missing_pdf += 1
+                    missing_any = True
+                    break
+                attachment_paths.append((p, aname))
+            if missing_any:
                 continue
 
             msg_dt = build_message_datetime(
                 fa["id"], fa["date_reception"], args.date_mode, args.custom_date
             )
-            ttc_str = f"{float(fa['total_ttc']):.2f} €" if fa.get("total_ttc") is not None else "—"
+            ttc_str = f"{float(fa['total_ttc']):.2f} €" if fa.get("total_ttc") is not None else f"{len(attachment_paths)} PJ"
             if args.dry_run:
                 sent += 1
                 if sent <= 10:
@@ -425,12 +509,12 @@ def main() -> int:
                         f"From: {fa['fournisseur_email']:<30} | {label} ({ttc_str})"
                     )
             else:
-                msg = build_email(fa, pdf_path, args.to, msg_dt)
+                msg = build_email(fa, attachment_paths, args.to, msg_dt)
                 assert smtp_conn is not None
                 smtp_conn.send_message(msg)
                 existing_ids.add(mid)
                 sent += 1
-                if sent <= 5 or sent % 50 == 0 or fa["lot"] == 3:
+                if sent <= 5 or sent % 50 == 0 or fa["lot"] in (3, 4):
                     print(
                         f"  [ENVOYÉ]  {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
                         f"From: {fa['fournisseur_email']:<30} | {label} ({ttc_str})"

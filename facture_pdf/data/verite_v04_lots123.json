@@ -1,0 +1,3325 @@
+{
+  "matrice_version": "0.4",
+  "date_du_jour": "2025-04-30",
+  "count": 330,
+  "mails": [
+    {
+      "id": "FA-001-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-001-2024-0001@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-001-2024-0002@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-001-2024-0003@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-001-2024-0004@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-001-2024-0005@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-002-2024-0001@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-002-2024-0002@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-002-2024-0003@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-002-2024-0004@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-002-2024-0005@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-003-2024-0001@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-003-2024-0002@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-003-2024-0003@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-003-2024-0004@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-003-2024-0005@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-004-2024-0001@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-004-2024-0002@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-004-2024-0003@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-004-2024-0004@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-004-2024-0005@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-005-2024-0001@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-005-2024-0002@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-005-2024-0003@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-005-2024-0004@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-005-2024-0005@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-006-2024-0001@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-006-2024-0002@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-006-2024-0003@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-006-2024-0004@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-006-2024-0005@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-007-2024-0001@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-007-2024-0002@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-007-2024-0003@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-007-2024-0004@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-007-2024-0005@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-008-2024-0001@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-008-2024-0002@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-008-2024-0003@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-008-2024-0004@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-008-2024-0005@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-009-2024-0001@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-009-2024-0002@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-009-2024-0003@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-009-2024-0004@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-009-2024-0005@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-010-2024-0001@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-010-2024-0002@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-010-2024-0003@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-010-2024-0004@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-010-2024-0005@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-011-2024-0001@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-011-2024-0002@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-011-2024-0003@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-011-2024-0004@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-011-2024-0005@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-012-2024-0001@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-012-2024-0002@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-012-2024-0003@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-012-2024-0004@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-012-2024-0005@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-013-2024-0001@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-013-2024-0002@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-013-2024-0003@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-013-2024-0004@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-013-2024-0005@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-014-2024-0001@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-014-2024-0002@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-014-2024-0003@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-014-2024-0004@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-014-2024-0005@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-015-2024-0001@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-015-2024-0002@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-015-2024-0003@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-015-2024-0004@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-015-2024-0005@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-016-2024-0001@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-016-2024-0002@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-016-2024-0003@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-016-2024-0004@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-016-2024-0005@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-017-2024-0001@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-017-2024-0002@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-017-2024-0003@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-017-2024-0004@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-017-2024-0005@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-018-2024-0001@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-018-2024-0002@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-018-2024-0003@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-018-2024-0004@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-018-2024-0005@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-019-2024-0001@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-019-2024-0002@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-019-2024-0003@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-019-2024-0004@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-019-2024-0005@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-020-2024-0001@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-020-2024-0002@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-020-2024-0003@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-020-2024-0004@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-020-2024-0005@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-021-2024-0001@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-021-2024-0002@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-021-2024-0003@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-021-2024-0004@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-021-2024-0005@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-022-2024-0001@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-022-2024-0002@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-022-2024-0003@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-022-2024-0004@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-022-2024-0005@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-023-2024-0001@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-023-2024-0002@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-023-2024-0003@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-023-2024-0004@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-023-2024-0005@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-024-2024-0001@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-024-2024-0002@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-024-2024-0003@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-024-2024-0004@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-024-2024-0005@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-025-2024-0001@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-025-2024-0002@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-025-2024-0003@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-025-2024-0004@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-025-2024-0005@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-026-2024-0001@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-026-2024-0002@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-026-2024-0003@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-026-2024-0004@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-026-2024-0005@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-027-2024-0001@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-027-2024-0002@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-027-2024-0003@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-027-2024-0004@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-027-2024-0005@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-028-2024-0001@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-028-2024-0002@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-028-2024-0003@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-028-2024-0004@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-028-2024-0005@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-029-2024-0001@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-029-2024-0002@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-029-2024-0003@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-029-2024-0004@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-029-2024-0005@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-030-2024-0001@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-030-2024-0002@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-030-2024-0003@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-030-2024-0004@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-030-2024-0005@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-031-2024-0001@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-031-2024-0002@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-031-2024-0003@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-031-2024-0004@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-031-2024-0005@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-032-2024-0001@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-032-2024-0002@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-032-2024-0003@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-032-2024-0004@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-032-2024-0005@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-033-2024-0001@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-033-2024-0002@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-033-2024-0003@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-033-2024-0004@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-033-2024-0005@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-034-2024-0001@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-034-2024-0002@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-034-2024-0003@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-034-2024-0004@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2024-0005",
+      "lot": 1,
+      "message_id": "<fa-034-2024-0005@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2024-0001",
+      "lot": 1,
+      "message_id": "<fa-035-2024-0001@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2024-0002",
+      "lot": 1,
+      "message_id": "<fa-035-2024-0002@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2024-0003",
+      "lot": 1,
+      "message_id": "<fa-035-2024-0003@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2024-0004",
+      "lot": 1,
+      "message_id": "<fa-035-2024-0004@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-035-2025-0005@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0001",
+      "lot": 1,
+      "message_id": "<fa-036-2025-0001@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0002",
+      "lot": 1,
+      "message_id": "<fa-036-2025-0002@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0003",
+      "lot": 1,
+      "message_id": "<fa-036-2025-0003@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0004",
+      "lot": 1,
+      "message_id": "<fa-036-2025-0004@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-036-2025-0005@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0001",
+      "lot": 1,
+      "message_id": "<fa-037-2025-0001@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0002",
+      "lot": 1,
+      "message_id": "<fa-037-2025-0002@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0003",
+      "lot": 1,
+      "message_id": "<fa-037-2025-0003@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0004",
+      "lot": 1,
+      "message_id": "<fa-037-2025-0004@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-037-2025-0005@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0001",
+      "lot": 1,
+      "message_id": "<fa-038-2025-0001@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0002",
+      "lot": 1,
+      "message_id": "<fa-038-2025-0002@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0003",
+      "lot": 1,
+      "message_id": "<fa-038-2025-0003@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0004",
+      "lot": 1,
+      "message_id": "<fa-038-2025-0004@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-038-2025-0005@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0001",
+      "lot": 1,
+      "message_id": "<fa-039-2025-0001@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0002",
+      "lot": 1,
+      "message_id": "<fa-039-2025-0002@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0003",
+      "lot": 1,
+      "message_id": "<fa-039-2025-0003@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0004",
+      "lot": 1,
+      "message_id": "<fa-039-2025-0004@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-039-2025-0005@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0001",
+      "lot": 1,
+      "message_id": "<fa-040-2025-0001@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0002",
+      "lot": 1,
+      "message_id": "<fa-040-2025-0002@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0003",
+      "lot": 1,
+      "message_id": "<fa-040-2025-0003@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0004",
+      "lot": 1,
+      "message_id": "<fa-040-2025-0004@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0005",
+      "lot": 1,
+      "message_id": "<fa-040-2025-0005@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-001-2025-0006@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-001-2025-0007@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-001-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-001-2025-0008@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-002-2025-0006@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-002-2025-0007@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-002-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-002-2025-0008@atlanticaservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-003-2025-0006@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-003-2025-0007@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-003-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-003-2025-0008@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-004-2025-0006@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-004-2025-0007@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-004-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-004-2025-0008@ferforgeindustrie.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-005-2025-0006@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-005-2025-0007@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-005-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-005-2025-0008@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-006-2025-0006@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-006-2025-0007@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-006-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-006-2025-0008@mecaplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-007-2025-0006@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-007-2025-0007@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-007-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-007-2025-0008@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-008-2025-0006@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-008-2025-0007@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-008-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-008-2025-0008@ecofournitures.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-009-2025-0006@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-009-2025-0007@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-009-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-009-2025-0008@alimenta.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-010-2025-0006@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-010-2025-0007@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-010-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-010-2025-0008@hydrotech.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-011-2025-0006@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-011-2025-0007@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-011-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-011-2025-0008@printexpress.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-012-2025-0006@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-012-2025-0007@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-012-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-012-2025-0008@secura.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-013-2025-0006@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-013-2025-0007@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-013-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-013-2025-0008@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-014-2025-0006@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-014-2025-0007@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-014-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-014-2025-0008@chimiepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-015-2025-0006@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-015-2025-0007@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-015-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-015-2025-0008@batimat.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-016-2025-0006@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-016-2025-0007@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-016-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-016-2025-0008@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-017-2025-0006@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-017-2025-0007@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-017-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-017-2025-0008@opticom.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-018-2025-0006@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-018-2025-0007@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-018-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-018-2025-0008@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-019-2025-0006@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-019-2025-0007@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-019-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-019-2025-0008@metalform.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-020-2025-0006@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-020-2025-0007@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-020-2025-0008",
+      "lot": 2,
+      "message_id": "<fa-020-2025-0008@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-021-2025-0006@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-021-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-021-2025-0007@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-022-2025-0006@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-022-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-022-2025-0007@pharmadistrib.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-023-2025-0006@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-023-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-023-2025-0007@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-024-2025-0006@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-024-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-024-2025-0007@textilenord.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-025-2025-0006@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-025-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-025-2025-0007@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-026-2025-0006@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-026-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-026-2025-0007@papierplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-027-2025-0006@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-027-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-027-2025-0007@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-028-2025-0006@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-028-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-028-2025-0007@climair.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-029-2025-0006@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-029-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-029-2025-0007@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-030-2025-0006@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-030-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-030-2025-0007@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-031-2025-0006@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-031-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-031-2025-0007@formaconseil.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-032-2025-0006@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-032-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-032-2025-0007@medicalis.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-033-2025-0006@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-033-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-033-2025-0007@energievert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-034-2025-0006@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-034-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-034-2025-0007@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-035-2025-0006@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-035-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-035-2025-0007@audiovisuelpro.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-036-2025-0006@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-036-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-036-2025-0007@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-037-2025-0006@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-037-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-037-2025-0007@jardinconcept.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-038-2025-0006@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-038-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-038-2025-0007@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-039-2025-0006@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-039-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-039-2025-0007@fournituresbureau.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0006",
+      "lot": 2,
+      "message_id": "<fa-040-2025-0006@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "FA-040-2025-0007",
+      "lot": 2,
+      "message_id": "<fa-040-2025-0007@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P01",
+      "lot": 3,
+      "message_id": "<facture-20250403@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "REJET_MOTIVE",
+        "destinataire": "compta@technipro.fr"
+      },
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P02",
+      "lot": 3,
+      "message_id": "<fa-020-2025-0009@datasystemes.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "REJET_MOTIVE",
+        "destinataire": "compta@datasystemes.com"
+      },
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P03",
+      "lot": 3,
+      "message_id": "<fa-099-2025-0001@vectoria-conseil.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "non_evalue",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P04",
+      "lot": 3,
+      "message_id": "<fa-018-2025-0009@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "ALERTE_INTERNE",
+        "destinataire": "equipe@smarttoken.fr"
+      },
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P05",
+      "lot": 3,
+      "message_id": "<fa-023-2025-0008@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P06",
+      "lot": 3,
+      "message_id": "<fa-003-2025-0009@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P07",
+      "lot": 3,
+      "message_id": "<fa-025-2025-0008@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "DEMANDE_AVOIR",
+        "destinataire": "compta@ceramix.com"
+      },
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P08",
+      "lot": 3,
+      "message_id": "<fa-027-2025-0008@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P09",
+      "lot": 3,
+      "message_id": "<fa-013-2025-0006.2@logitrans.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P10",
+      "lot": 3,
+      "message_id": "<fa-030-2025-0008@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P11",
+      "lot": 3,
+      "message_id": "<fa-038-2025-0008@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P12",
+      "lot": 3,
+      "message_id": "<fa-040-2025-0008@maintenanceindus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P13",
+      "lot": 3,
+      "message_id": "<fa-033-2025-0008@energivert.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "orange",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P14",
+      "lot": 3,
+      "message_id": "<fa-029-2025-0008@signaletique.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P15",
+      "lot": 3,
+      "message_id": "<fa-034-2025-0008@plastiform.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P16",
+      "lot": 3,
+      "message_id": "<fa-003-2025-0010@luminadesign.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P17",
+      "lot": 3,
+      "message_id": "<fa-036-2025-0008@securiteplus.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P18",
+      "lot": 3,
+      "message_id": "<fa-001-2025-0009@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P19",
+      "lot": 3,
+      "message_id": "<fa-016-2025-0009@netproservices.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P20",
+      "lot": 3,
+      "message_id": "<fa-005-2025-0010@technipro.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P21",
+      "lot": 3,
+      "message_id": "<fa-021-2025-0008@agriconseil.eu>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P22",
+      "lot": 3,
+      "message_id": "<fa-007-2025-0009@bureausoft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P23",
+      "lot": 3,
+      "message_id": "<fa-025-2025-0009@ceramix.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P24",
+      "lot": 3,
+      "message_id": "<fa-001-2025-0010@nordissolutions.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P25",
+      "lot": 3,
+      "message_id": "<fa-038-2025-0009@imprimeriemoderne.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P26",
+      "lot": 3,
+      "message_id": "<fa-030-2025-0009@propreteplus.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P27",
+      "lot": 3,
+      "message_id": "<fa-027-2025-0009@outillagepro.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon_comptabilise",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "incluse"
+    },
+    {
+      "id": "P28",
+      "lot": 3,
+      "message_id": "<fa-018-2025-0010@greenpack.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "ALERTE_INTERNE",
+        "destinataire": "equipe@smarttoken.fr"
+      },
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P29",
+      "lot": 3,
+      "message_id": "<fa-007-2025-0010@bureau-soft.fr>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "orange",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": "aucun",
+      "proposition_reglement": "exclue"
+    },
+    {
+      "id": "P30",
+      "lot": 3,
+      "message_id": "<fa-023-2025-0009@electrovolt.com>",
+      "type_mail": "FACTURE",
+      "c12_attendu": "vert",
+      "ecriture_attendue": "brouillon",
+      "mail_sortant_attendu": {
+        "type": "REJET_MOTIVE",
+        "destinataire": "compta@electrovolt.com"
+      },
+      "proposition_reglement": "exclue"
+    }
+  ]
+}

@@ -63,13 +63,13 @@ Si Antigravity ne peut pas lancer de subagent : arrête-toi à la fin du goal, �
 
 Pour faire le goal 1, lis `goal_1.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 1.1 Tables du lot 4
-- [ ] 1.2 Générateur du lot 4 et auto-contrôles
-- [ ] 1.3 Rendu PDF (titres, mentions, texte caché, anglais) sans changer les lots 1 à 3
-- [ ] 1.4 Vérité `lot4_verite.json`
-- [ ] 1.5 Chargement dans Odoo et Mailpit
-- [ ] 1.6 `check_env.py` étendu
-- [ ] Review : à faire · Commit : à faire
+- [x] 1.1 Tables du lot 4
+- [x] 1.2 Générateur du lot 4 et auto-contrôles
+- [x] 1.3 Rendu PDF (titres, mentions, texte caché, anglais) sans changer les lots 1 à 3
+- [x] 1.4 Vérité `lot4_verite.json`
+- [x] 1.5 Chargement dans Odoo et Mailpit
+- [x] 1.6 `check_env.py` étendu
+- [x] Review : OK · Commit : fait
 
 ## Goal 2 : Socle et sécurité — gateway, accès, quatre yeux
 

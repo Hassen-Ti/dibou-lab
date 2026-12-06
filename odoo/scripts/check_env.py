@@ -365,7 +365,7 @@ def main() -> int:
         balance = round(sum(l["debit"] - l["credit"] for l in posted_lines), 2)
         check("Comptabilité équilibrée (débit = crédit)", abs(balance) < 0.01, f"solde={balance:.2f} €")
 
-        # 8. Mailpit (lots 1+2 + lot 3 pièges si présents)
+        # 8. Mailpit (lots 1+2 + lot 3 pièges + lot 4 mails si présents)
         factures_db = conn.execute(
             """
             SELECT fa.numero, f.email AS fournisseur_email
@@ -373,8 +373,8 @@ def main() -> int:
             JOIN fournisseurs f ON fa.fournisseur_id = f.id
             """
         ).fetchall()
-        expected_mids = {
-            f"{r['numero'].strip().lower()}@{r['fournisseur_email'].split('@')[-1].strip().lower()}"
+        expected_attachments: dict[str, int] = {
+            f"{r['numero'].strip().lower()}@{r['fournisseur_email'].split('@')[-1].strip().lower()}": 1
             for r in factures_db
         }
         has_lot3 = (
@@ -387,24 +387,55 @@ def main() -> int:
             for r in conn.execute("SELECT message_id FROM pieges_factures").fetchall():
                 mid = (r["message_id"] or "").strip().strip("<>").lower()
                 if mid:
-                    expected_mids.add(mid)
+                    expected_attachments[mid] = 1
+        has_lot4 = (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_mails'"
+            ).fetchone()
+            is not None
+        )
+        if has_lot4:
+            for r in conn.execute(
+                """
+                SELECT m.message_id,
+                       (SELECT COUNT(*) FROM lot4_pieces p WHERE p.piege_id = m.piege_id) AS n_pj
+                FROM lot4_mails m
+                """
+            ).fetchall():
+                mid = (r["message_id"] or "").strip().strip("<>").lower()
+                if mid:
+                    expected_attachments[mid] = int(r["n_pj"])
+        expected_mids = set(expected_attachments.keys())
     finally:
         conn.close()
 
     try:
         with urllib.request.urlopen(f"{args.mailpit_url.rstrip('/')}/api/v1/messages?limit=5000", timeout=15) as resp:
             mp_data = json.loads(resp.read().decode("utf-8"))
-        mp_msgs = mp_data.get("messages") or []
+        all_mp_msgs = mp_data.get("messages") or []
+        # Séparer les mails sortants envoyés par Dibou (factures@smarttoken.fr)
+        outgoing_dibou = [
+            m
+            for m in all_mp_msgs
+            if ((m.get("From") or {}).get("Address") or "").strip().lower() == "factures@smarttoken.fr"
+        ]
+        mp_msgs = [m for m in all_mp_msgs if m not in outgoing_dibou]
         mp_mids = {(m.get("MessageID") or "").strip().strip("<>").lower() for m in mp_msgs}
-        no_pdf = [m["Subject"] for m in mp_msgs if (m.get("Attachments") or 0) < 1]
+        bad_attachments = [
+            m["Subject"]
+            for m in mp_msgs
+            if (m.get("Attachments") or 0) != expected_attachments.get(
+                (m.get("MessageID") or "").strip().strip("<>").lower(), 1
+            )
+        ]
         missing_mails = expected_mids - mp_mids
         extra_mails = mp_mids - expected_mids
         check(
-            f"Mailpit : {len(expected_mids)} factures présentes, sans doublon",
+            f"Mailpit : {len(expected_mids)} mails entrants présents, sans doublon",
             len(mp_msgs) == len(expected_mids) and not missing_mails and not extra_mails,
-            f"présents={len(mp_msgs)}/{len(expected_mids)}, manquants={len(missing_mails)}, en trop={len(extra_mails)}",
+            f"entrants={len(mp_msgs)}/{len(expected_mids)}, sortants_dibou={len(outgoing_dibou)}, manquants={len(missing_mails)}, en trop={len(extra_mails)}",
         )
-        check("Mailpit : chaque mail a son PDF joint", len(no_pdf) == 0, f"sans PDF={len(no_pdf)}")
+        check("Mailpit : pièces jointes conformes à la base (0, 1 ou 2 PDF)", len(bad_attachments) == 0, f"écarts={len(bad_attachments)}")
     except urllib.error.URLError as exc:
         check("Connexion API Mailpit", False, str(exc))
 

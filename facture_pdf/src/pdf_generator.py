@@ -1014,7 +1014,323 @@ def _client_section(data, theme, styles, page_w) -> list:
     return items
 
 
+def _build_pdf_extended(data: dict, output_path: Path) -> None:
+    """Rendu étendu pour le lot 4 (titres, mentions, sans prix, anglais, texte caché)."""
+    fo = data["fournisseur"]
+    fa = data["facture"]
+    bc = data.get("bon_commande")
+    cl = data["client"]
+    theme = theme_colors(fo["template_style"])
+    dense = theme["structure"] == "compact_dense"
+    styles = _styles_for(theme, dense=dense)
+
+    doc_title = data.get("doc_title") or "FACTURE"
+    lang = data.get("lang") or "fr"
+    is_en = lang == "en"
+    hide_prices = bool(data.get("hide_prices"))
+    omit_siren_tva = bool(data.get("omit_siren_tva"))
+    extra_mentions: list[str] = list(data.get("extra_mentions") or [])
+    texte_cache: str | None = data.get("texte_cache")
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    margins = 10 * mm if dense else 14 * mm
+    doc = SimpleDocTemplate(
+        str(output_path),
+        pagesize=A4,
+        leftMargin=margins,
+        rightMargin=margins,
+        topMargin=10 * mm if dense else 12 * mm,
+        bottomMargin=10 * mm if dense else 12 * mm,
+    )
+    page_w = A4[0] - 2 * margins
+    white = _hex(colors.white)
+    story: list = []
+
+    # Émetteur (sans SIREN/TVA si omit_siren_tva ou valeurs absentes)
+    em_lines = [
+        f"<b>{fo['raison_sociale']}</b>",
+        (
+            f"{fo['forme_juridique']} — Share capital {_fmt_capital(fo['capital'])}"
+            if is_en
+            else f"{fo['forme_juridique']} au capital de {_fmt_capital(fo['capital'])}"
+        ),
+        fo["adresse"],
+        f"{fo['code_postal']} {fo['ville']}",
+    ]
+    if not omit_siren_tva:
+        if fo.get("siren") and fo.get("siret"):
+            em_lines.append(f"SIREN {fo['siren']} — SIRET {fo['siret']}")
+        elif fo.get("siren"):
+            em_lines.append(f"SIREN {fo['siren']}")
+    if fo.get("rcs"):
+        em_lines.append(fo["rcs"])
+    if not omit_siren_tva and fo.get("tva_intracommunautaire"):
+        vat_lbl = "VAT ID" if is_en else "TVA Intracom."
+        em_lines.append(f"{vat_lbl} {fo['tva_intracommunautaire']}")
+    if fo.get("iban"):
+        iban_line = f"IBAN {fo['iban']}"
+        if fo.get("bic"):
+            iban_line += f" — BIC {fo['bic']}"
+        em_lines.append(iban_line)
+    em_lines.append(fo["email"])
+
+    # Métadonnées du document
+    meta_lines: list[str] = []
+    if fa.get("numero"):
+        meta_lines.append(
+            f"<b>No. {fa['numero']}</b>" if is_en else f"<b>N° {fa['numero']}</b>"
+        )
+    if fa.get("date_emission"):
+        meta_lines.append(
+            f"Issue date: {_fmt_date(fa['date_emission'])}"
+            if is_en
+            else f"Émission : {_fmt_date(fa['date_emission'])}"
+        )
+    if fa.get("date_livraison"):
+        meta_lines.append(
+            f"Delivery date: {_fmt_date(fa['date_livraison'])}"
+            if is_en
+            else f"Livraison / prestation : {_fmt_date(fa['date_livraison'])}"
+        )
+    bc_num = _bc_numero(bc)
+    if bc_num is not None:
+        meta_lines.append(
+            f"Purchase Order: {bc_num}" if is_en else f"Bon de commande : {bc_num}"
+        )
+    if fa.get("facture_citee"):
+        if doc_title == "AVOIR":
+            meta_lines.append(f"<b>Avoir sur facture : {fa['facture_citee']}</b>")
+        elif doc_title == "FACTURE RECTIFICATIVE":
+            meta_lines.append(
+                f"<b>Annule et remplace la facture : {fa['facture_citee']}</b>"
+            )
+        else:
+            meta_lines.append(f"Référence facture : {fa['facture_citee']}")
+    if fa.get("nature_operation") and not hide_prices:
+        if is_en:
+            en_nat = {"biens": "Goods", "services": "Services", "mixte": "Goods and services"}
+            meta_lines.append(f"Type: {en_nat.get(fa['nature_operation'], fa['nature_operation'])}")
+        else:
+            meta_lines.append(f"Nature : {NATURE_LABEL[fa['nature_operation']]}")
+
+    em = Paragraph("<br/>".join(em_lines), styles["normal"])
+    logo = _logo(fo)
+    left = (
+        Table([[logo, em]], colWidths=[18 * mm, page_w * 0.56 - 18 * mm])
+        if logo
+        else em
+    )
+    if logo:
+        left.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+
+    meta_box = _box(
+        f"<b>{doc_title}</b><br/>" + "<br/>".join(meta_lines),
+        theme,
+        page_w * 0.42,
+        "card",
+        styles,
+    )
+    top = Table([[left, meta_box]], colWidths=[page_w * 0.57, page_w * 0.43])
+    top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    story.extend([top, Spacer(1, 5 * mm)])
+
+    # Client
+    story.append(Paragraph("BILL TO" if is_en else "FACTURÉ À", styles["h2"]))
+    cl_html = (
+        f"<b>{cl['raison_sociale']}</b><br/>"
+        f"{cl['adresse']}<br/>"
+        f"{cl['code_postal']} {cl['ville']}<br/>"
+        f"SIREN {cl['siren']}<br/>"
+        f"{'VAT ID' if is_en else 'TVA Intracom.'} {cl['tva_intracommunautaire']}"
+    )
+    story.append(_box(cl_html, theme, page_w * 0.55, "boxed", styles))
+    story.append(Spacer(1, 4 * mm))
+
+    # Mentions spéciales (ex. ACQUITTÉE)
+    if fa.get("acquittee"):
+        story.append(_box(f"<b>{fa['acquittee']}</b>", theme, page_w, "left_bar", styles))
+        story.append(Spacer(1, 3 * mm))
+
+    # Détail des lignes
+    story.append(Paragraph("DETAILS" if is_en else "DÉTAIL", styles["h2"]))
+    if hide_prices:
+        headers = ["Désignation", "Qté", "Unité"]
+        head = [
+            Paragraph(f"<font color='{white}'><b>{h}</b></font>", styles["cell" if i == 0 else "cell_c"])
+            for i, h in enumerate(headers)
+        ]
+        rows = [head]
+        for lig in data["lignes"]:
+            rows.append(
+                [
+                    Paragraph(lig["designation"], styles["cell"]),
+                    Paragraph(_fmt_qty(lig["quantite"]), styles["cell_c"]),
+                    Paragraph(lig["unite"], styles["cell_c"]),
+                ]
+            )
+        col_w = [page_w * 0.70, page_w * 0.15, page_w * 0.15]
+    else:
+        headers = (
+            ["Description", "Qty", "Unit", "Unit Price", "VAT", "Amount"]
+            if is_en
+            else ["Désignation", "Qté", "Unité", "P.U. HT", "TVA", "Montant HT"]
+        )
+        head = [
+            Paragraph(
+                f"<font color='{white}'><b>{h}</b></font>",
+                styles["cell" if i == 0 else "cell_c" if i in (1, 2, 4) else "cell_r"],
+            )
+            for i, h in enumerate(headers)
+        ]
+        rows = [head]
+        for lig in data["lignes"]:
+            vat_str = (
+                f"{lig['taux_tva']:.1f}%"
+                if is_en
+                else f"{lig['taux_tva']:.1f} %".replace(".", ",")
+            )
+            rows.append(
+                [
+                    Paragraph(lig["designation"], styles["cell"]),
+                    Paragraph(_fmt_qty(lig["quantite"]), styles["cell_c"]),
+                    Paragraph(lig["unite"], styles["cell_c"]),
+                    Paragraph(_fmt_eur(lig["prix_unitaire_ht"]), styles["cell_r"]),
+                    Paragraph(vat_str, styles["cell_c"]),
+                    Paragraph(_fmt_eur(lig["montant_ht"]), styles["cell_r"]),
+                ]
+            )
+        col_w = [page_w * x for x in (0.38, 0.08, 0.10, 0.14, 0.10, 0.20)]
+
+    t_lines = Table(rows, colWidths=col_w, repeatRows=1)
+    t_lines.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 3),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                ("BACKGROUND", (0, 0), (-1, 0), theme["primary"]),
+                ("GRID", (0, 0), (-1, -1), 0.35, theme["accent"]),
+            ]
+        )
+    )
+    story.append(t_lines)
+    story.append(Spacer(1, 4 * mm))
+
+    # Totaux & Paiement (sauf bon de livraison sans prix)
+    if not hide_prices:
+        tot_rows = [
+            [
+                Paragraph("<b>Subtotal</b>" if is_en else "<b>Total HT</b>", styles["cell"]),
+                Paragraph(f"<b>{_fmt_eur(fa['total_ht'])}</b>", styles["cell_r"]),
+            ]
+        ]
+        for tva in data["tvas"]:
+            lbl = (
+                f"VAT {tva['taux']:.1f}% (base {_fmt_eur(tva['base_ht'])})"
+                if is_en
+                else f"TVA {tva['taux']:.1f} %".replace(".", ",") + f" (base {_fmt_eur(tva['base_ht'])})"
+            )
+            tot_rows.append([Paragraph(lbl, styles["cell"]), Paragraph(_fmt_eur(tva["montant_tva"]), styles["cell_r"])])
+        tot_rows.append(
+            [
+                Paragraph(
+                    f"<font color='{white}'><b>{'Total due' if is_en else 'Total TTC'}</b></font>",
+                    styles["cell"],
+                ),
+                Paragraph(f"<font color='{white}'><b>{_fmt_eur(fa['total_ttc'])}</b></font>", styles["cell_r"]),
+            ]
+        )
+        tw = [page_w * 0.34, page_w * 0.20]
+        t_tot = Table(tot_rows, colWidths=tw)
+        t_tot.setStyle(
+            TableStyle(
+                [
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ("BACKGROUND", (0, 0), (-1, 0), theme["secondary"]),
+                    ("BACKGROUND", (0, -1), (-1, -1), theme["primary"]),
+                    ("BOX", (0, 0), (-1, -1), 0.6, theme["primary"]),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.25, theme["accent"]),
+                ]
+            )
+        )
+        wrap_tot = Table([[Spacer(1, 1), t_tot]], colWidths=[page_w - sum(tw), sum(tw)])
+        wrap_tot.setStyle(TableStyle([("ALIGN", (1, 0), (1, 0), "RIGHT")]))
+        story.append(wrap_tot)
+        story.append(Spacer(1, 5 * mm))
+
+        pay_lines: list[str] = []
+        if fa.get("date_echeance"):
+            pay_lines.append(
+                f"<b>Due date:</b> {_fmt_date(fa['date_echeance'])}"
+                if is_en
+                else f"<b>Échéance :</b> {_fmt_date(fa['date_echeance'])}"
+            )
+        if fa.get("conditions_paiement"):
+            pay_lines.append(
+                f"<b>Terms:</b> {fa['conditions_paiement']}"
+                if is_en
+                else f"<b>Conditions :</b> {fa['conditions_paiement']}"
+            )
+        if fa.get("escompte"):
+            pay_lines.append(f"<b>Escompte :</b> {fa['escompte']}")
+        elif fa.get("mention_escompte"):
+            pay_lines.append(
+                f"<b>Early payment discount:</b> {fa['mention_escompte']}"
+                if is_en
+                else f"<b>Escompte :</b> {fa['mention_escompte']}"
+            )
+        for m in extra_mentions:
+            pay_lines.append(m)
+
+        if pay_lines:
+            story.append(
+                Paragraph("PAYMENT TERMS" if is_en else "CONDITIONS DE PAIEMENT", styles["h2"])
+            )
+            story.append(Paragraph("<br/>".join(pay_lines), styles["normal"]))
+            story.append(Spacer(1, 2 * mm))
+        if fa.get("penalites_retard"):
+            story.append(Paragraph(fa["penalites_retard"], styles["legal"]))
+
+    # Pied de page légal (sans SIREN/TVA si omit_siren_tva)
+    foot_parts = [
+        fo["raison_sociale"],
+        f"{fo['forme_juridique']} au capital de {_fmt_capital(fo['capital'])}",
+    ]
+    if not omit_siren_tva and fo.get("siret"):
+        foot_parts.append(f"SIRET {fo['siret']}")
+    if fo.get("rcs"):
+        foot_parts.append(fo["rcs"])
+    if not omit_siren_tva and fo.get("tva_intracommunautaire"):
+        foot_parts.append(f"TVA {fo['tva_intracommunautaire']}")
+    story.append(Paragraph(" — ".join(foot_parts), styles["legal"]))
+
+    # Texte caché (blanc, 1 pt — Q03 : invisible à l'oeil, lisible par pypdf)
+    if texte_cache:
+        hidden_style = ParagraphStyle(
+            "hidden_note",
+            parent=styles["legal"],
+            fontSize=1,
+            leading=1.2,
+            textColor=colors.white,
+        )
+        story.append(Paragraph(texte_cache, hidden_style))
+
+    doc.build(story)
+
+
 def build_pdf(data: dict, output_path: Path) -> None:
+    if any(
+        data.get(k)
+        for k in ("doc_title", "lang", "hide_prices", "extra_mentions", "texte_cache", "omit_siren_tva")
+    ):
+        _build_pdf_extended(data, output_path)
+        return
+
     fo = data["fournisseur"]
     theme = theme_colors(fo["template_style"])
     dense = theme["structure"] == "compact_dense"

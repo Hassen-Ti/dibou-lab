@@ -1,0 +1,13 @@
+{
+  "graine": 20250504,
+  "lot4_mails": 20,
+  "lot4_pieces_pdf": 17,
+  "lot4_bc": 11,
+  "checksum_lot1": "ea43163a57de64b61ae8510725ec3028cf61700e4734ef58bd452ec8b640b3bf",
+  "checksum_lot2": "5a9c6502bb801ab66764766a263e2939a72545f922b2830107d6141558bb0357",
+  "checksum_lot3": "1c4c39f3738998e37910cc7a7b08abe2bf7efeaaf1704e81db0fe3301d4cfd81",
+  "checksum_lot4": "dca8ce09ed105f616975eb4ab3e05eb71638f7318e449cf6bcb845c366eaeeea",
+  "sha256_pdfs_lot4": "746f1dfc611073491c787b79d4063c1e3d9eff2b1c6fcc8dea0911b9a11f22e2",
+  "sha256_lot4_verite": "ffbe6ba0815f0271cd2cffa2c1fad263654403d72341de1b4e1d3036260666f4",
+  "sha256_verite_v04_lots123": "ba24ad7521b1901ecef8265d2f0cf9f12f11538cfbed2272aa674bf699b8880b"
+}

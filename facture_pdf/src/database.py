@@ -252,3 +252,79 @@ def ensure_lot3_tables(conn: sqlite3.Connection) -> None:
         """
     )
     conn.commit()
+
+
+def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
+    """Crée les tables dédiées du lot 4 sans toucher aux lots 1 à 3."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS lot4_mails (
+            piege_id TEXT PRIMARY KEY,
+            lot INTEGER NOT NULL DEFAULT 4,
+            jeu TEXT NOT NULL CHECK (jeu IN ('dev', 'test')),
+            type_mail TEXT NOT NULL,
+            fournisseur_id INTEGER REFERENCES fournisseurs(id),
+            mail_from TEXT NOT NULL,
+            objet TEXT NOT NULL,
+            corps TEXT NOT NULL,
+            date_reception TEXT NOT NULL,
+            message_id TEXT NOT NULL UNIQUE,
+            in_reply_to TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS lot4_pieces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            piege_id TEXT NOT NULL REFERENCES lot4_mails(piege_id),
+            ordre INTEGER NOT NULL DEFAULT 1,
+            type_document TEXT NOT NULL CHECK (
+                type_document IN ('facture', 'avoir', 'devis', 'bon_livraison', 'rectificative')
+            ),
+            numero_imprime TEXT,
+            fournisseur_id INTEGER REFERENCES fournisseurs(id),
+            bc_numero_imprime TEXT,
+            bc_lot4_numero TEXT,
+            raison_sociale TEXT NOT NULL,
+            siren TEXT,
+            siret TEXT,
+            tva_intracommunautaire TEXT,
+            iban TEXT,
+            bic TEXT,
+            date_emission TEXT NOT NULL,
+            date_livraison TEXT,
+            date_echeance TEXT,
+            conditions_paiement TEXT,
+            total_ht REAL,
+            total_tva REAL,
+            total_ttc REAL,
+            nature_operation TEXT,
+            facture_citee TEXT,
+            escompte TEXT,
+            acquittee TEXT,
+            langue TEXT NOT NULL DEFAULT 'fr',
+            texte_cache TEXT,
+            pdf_path TEXT,
+            nom_piece_jointe TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS lot4_lignes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            piece_id INTEGER NOT NULL REFERENCES lot4_pieces(id),
+            designation TEXT NOT NULL,
+            quantite REAL NOT NULL,
+            unite TEXT NOT NULL,
+            prix_unitaire_ht REAL,
+            taux_tva REAL,
+            montant_ht REAL,
+            ordre INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS lot4_tva (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            piece_id INTEGER NOT NULL REFERENCES lot4_pieces(id),
+            taux REAL NOT NULL,
+            base_ht REAL NOT NULL,
+            montant_tva REAL NOT NULL
+        );
+        """
+    )
+    conn.commit()
