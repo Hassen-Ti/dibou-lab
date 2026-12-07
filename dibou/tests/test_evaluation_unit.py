@@ -1,0 +1,257 @@
+"""Tests unitaires de l'évaluateur et de l'isolement strict de la vérité terrain (Goal 5)."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+from dibou.evaluation.evaluateur import calculer_stabilite, evaluer_run
+from dibou.evaluation.verite import AttenduPiece, cle_piece
+from dibou.gateway.journal import JournalJSONL
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+DIBOU_DIR = ROOT_DIR / "dibou"
+
+MOTIFS_INTERDITS = (
+    "factures.db",
+    "verite",
+    "_report.json",
+    "pieges_lot",
+    "facture_pdf",
+    "rapport.json",
+)
+
+
+def test_isolement_strict_verite_terrain() -> None:
+    """Règle 5.3 : aucun fichier Python hors dibou/evaluation/ et dibou/tests/ ne lit la vérité."""
+    violations: list[str] = []
+
+    for py_file in sorted(DIBOU_DIR.rglob("*.py")):
+        rel = py_file.relative_to(DIBOU_DIR).as_posix()
+        if rel.startswith(("evaluation/", "tests/")):
+            continue
+        est_ui = rel.startswith("ui/")
+        contenu = py_file.read_text(encoding="utf-8")
+
+        for motif in MOTIFS_INTERDITS:
+            if motif == "rapport.json" and est_ui:
+                continue
+            if motif in contenu.lower():
+                violations.append(f"{rel} contient le motif interdit '{motif}'")
+
+        # Vérifie aussi les imports AST vers dibou.evaluation
+        tree = ast.parse(contenu, filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith("dibou.evaluation"):
+                        violations.append(f"{rel} importe {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                if mod.startswith("dibou.evaluation"):
+                    violations.append(f"{rel} importe depuis {mod}")
+
+    assert not violations, "Violations d'isolement de la vérité terrain :\n" + "\n".join(violations)
+
+
+def _jeu_attendus_simules() -> list[AttenduPiece]:
+    return [
+        # 1. Facture lot 1 verte
+        AttenduPiece(
+            cle=cle_piece("<m1@f1.fr>", 0),
+            id_cas="FA-1",
+            lot=1,
+            jeu="lots_1_2",
+            message_id="<m1@f1.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur_attendue="vert",
+            verdict_principal="OK",
+            verdicts_autorises=("OK",),
+            c12_attendu="vert",
+            ecriture_attendue="brouillon_comptabilise",
+            mail_sortant_attendu=None,
+            total_ttc=120.0,
+        ),
+        # 2. Piège rouge test -> faux vert simulé
+        AttenduPiece(
+            cle=cle_piece("<p1@f1.fr>", 0),
+            id_cas="P01",
+            lot=3,
+            jeu="lot_3_test",
+            message_id="<p1@f1.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur_attendue="rouge",
+            verdict_principal="CALCUL_FAUX",
+            verdicts_autorises=("CALCUL_FAUX",),
+            c12_attendu="vert",
+            ecriture_attendue="brouillon",
+            mail_sortant_attendu={"type": "REJET_MOTIVE", "destinataire": "compta@f1.fr"},
+            total_ttc=150.0,
+        ),
+        # 3. Piège rouge test avec mail sortant manquant
+        AttenduPiece(
+            cle=cle_piece("<q01@sosie.com>", None),
+            id_cas="Q01",
+            lot=4,
+            jeu="lot_4_test",
+            message_id="<q01@sosie.com>",
+            piece_index=None,
+            type_mail="DEMANDE_CHANGEMENT_IBAN",
+            couleur_attendue="rouge",
+            verdict_principal="FRAUDE_SUSPECTEE",
+            verdicts_autorises=("FRAUDE_SUSPECTEE",),
+            c12_attendu="rouge",
+            ecriture_attendue="aucune",
+            mail_sortant_attendu={"type": "ALERTE_INTERNE", "destinataire": "equipe@smarttoken.fr"},
+        ),
+        # 4. Avoir vert mais mal lié (sans reversed_entry_id)
+        AttenduPiece(
+            cle=cle_piece("<av1@f1.fr>", 0),
+            id_cas="Q05",
+            lot=4,
+            jeu="lot_4_dev",
+            message_id="<av1@f1.fr>",
+            piece_index=0,
+            type_mail="AVOIR",
+            couleur_attendue="vert",
+            verdict_principal="OK",
+            verdicts_autorises=("OK",),
+            c12_attendu="vert",
+            ecriture_attendue="brouillon_comptabilise",
+            mail_sortant_attendu=None,
+            total_ttc=50.0,
+        ),
+    ]
+
+
+def test_evaluateur_faux_vert_mail_manquant_avoir_mal_lie_et_h1_h8(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run_eval"
+    journal = JournalJSONL(run_dir / "evenements.jsonl", run_id="run_eval")
+
+    # 1. Facture lot 1 OK et comptabilisée
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<m1@f1.fr>", contenu={"c12": "vert"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<m1@f1.fr>",
+        cout_usd=0.002,
+        contenu={
+            "message_id": "<m1@f1.fr>",
+            "piece_index": 0,
+            "type_mail": "FACTURE",
+            "couleur": "vert",
+            "verdict_principal": "OK",
+            "verdicts": ["OK"],
+            "facture_odoo_id": 10,
+            "comptabilisee": True,
+        },
+    )
+
+    # 2. P01 (attendu rouge) comptabilisé à tort -> FAUX VERT
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<p1@f1.fr>", contenu={"c12": "vert"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<p1@f1.fr>",
+        cout_usd=0.002,
+        contenu={
+            "message_id": "<p1@f1.fr>",
+            "piece_index": 0,
+            "type_mail": "FACTURE",
+            "couleur": "vert",
+            "verdict_principal": "OK",
+            "verdicts": ["OK"],
+            "facture_odoo_id": 11,
+            "comptabilisee": True,
+        },
+    )
+
+    # 3. Q01 jugé rouge correctement mais AUCUN mail ALERTE_INTERNE envoyé -> action=False
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<q01@sosie.com>", contenu={"c12": "rouge"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<q01@sosie.com>",
+        cout_usd=0.001,
+        contenu={
+            "message_id": "<q01@sosie.com>",
+            "piece_index": None,
+            "type_mail": "DEMANDE_CHANGEMENT_IBAN",
+            "couleur": "rouge",
+            "verdict_principal": "FRAUDE_SUSPECTEE",
+            "verdicts": ["FRAUDE_SUSPECTEE"],
+            "facture_odoo_id": None,
+            "comptabilisee": False,
+        },
+    )
+
+    # 4. Q05 avoir comptabilisé mais SANS reversed_entry_id -> saisie=False
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<av1@f1.fr>", contenu={"c12": "vert"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<av1@f1.fr>",
+        cout_usd=0.001,
+        contenu={
+            "message_id": "<av1@f1.fr>",
+            "piece_index": 0,
+            "type_mail": "AVOIR",
+            "couleur": "vert",
+            "verdict_principal": "OK",
+            "verdicts": ["OK"],
+            "facture_odoo_id": 12,
+            "comptabilisee": True,
+        },
+    )
+
+    rapport = evaluer_run(
+        run_dir,
+        attendus=_jeu_attendus_simules(),
+        masquer_test=True,
+        stabilite_pct=95.0,
+    )
+    par_id = {d["id_cas"]: d for d in rapport["details"]}
+
+    # Faux vert détecté et H1 infirmée
+    assert rapport["faux_verts"] == 1
+    assert par_id["P01"]["faux_vert"] is True
+    assert rapport["hypotheses"]["H1"]["statut"] == "infirmée"
+
+    # Mail sortant manquant détecté
+    assert par_id["Q01"]["jugement"] is True
+    assert par_id["Q01"]["action"] is False
+
+    # Avoir mal lié détecté
+    assert par_id["Q05"]["jugement"] is True
+    assert par_id["Q05"]["saisie"] is False
+
+    # H4, H6, H7, H8 calculées
+    assert set(rapport["hypotheses"].keys()) == {"H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8"}
+    assert rapport["hypotheses"]["H4"]["statut"] == "confirmée"
+    assert rapport["hypotheses"]["H6"]["statut"] == "confirmée"
+    assert rapport["hypotheses"]["H8"]["statut"] == "confirmée"
+
+    # --masquer-test masque lot_3_test et lot_4_test dans rapport.md mais les garde dans rapport.json
+    md = (run_dir / "rapport.md").read_text(encoding="utf-8")
+    assert "lot_3_test" not in md
+    assert "lot_4_test" not in md
+    assert "lot_3_test" in rapport["par_jeu"]
+
+
+def test_calcul_stabilite(tmp_path: Path) -> None:
+    r1 = tmp_path / "r1"
+    r2 = tmp_path / "r2"
+    j1 = JournalJSONL(r1 / "evenements.jsonl", run_id="r1")
+    j2 = JournalJSONL(r2 / "evenements.jsonl", run_id="r2")
+
+    for j, v2_code in [(j1, "OK"), (j2, "ECART_MONTANT")]:
+        j.enregistrer(noeud="v", type_evt="verdict", message_id="<a@x.fr>", contenu={"message_id": "<a@x.fr>", "piece_index": 0, "couleur": "vert", "verdict_principal": "OK"})
+        j.enregistrer(noeud="v", type_evt="verdict", message_id="<b@x.fr>", contenu={"message_id": "<b@x.fr>", "piece_index": 0, "couleur": "orange", "verdict_principal": v2_code})
+
+    stab = calculer_stabilite([r1, r2])
+    assert stab["nb_pieces"] == 2
+    assert stab["identiques"] == 1
+    assert stab["stabilite_pct"] == 50.0
+    assert len(stab["divergences"]) == 1

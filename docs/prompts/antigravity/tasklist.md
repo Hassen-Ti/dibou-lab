@@ -111,10 +111,10 @@ Pour faire le goal 4, lis `goal_4.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 5, lis `goal_5.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 5.1 Référence sans LLM
-- [ ] 5.2 Évaluateur : toutes les mesures
-- [ ] 5.3 Test « personne d'autre ne lit la vérité »
-- [ ] Review : à faire · Commit : à faire
+- [x] 5.1 Référence sans LLM
+- [x] 5.2 Évaluateur : toutes les mesures
+- [x] 5.3 Test « personne d'autre ne lit la vérité »
+- [x] Review : OK · Commit : fait
 
 ## Goal 6 : Pilotage — UI, system design, alertes
 
