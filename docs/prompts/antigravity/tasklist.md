@@ -101,11 +101,11 @@ Pour faire le goal 3, lis `goal_3.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 4, lis `goal_4.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 4.1 Proposition de règlement (jamais exécutée)
-- [ ] 4.2 Balance âgée, factures non parvenues, délai de paiement
-- [ ] 4.3 Note de clôture rédigée par l'agent
-- [ ] 4.4 Tests verts
-- [ ] Review : à faire · Commit : à faire
+- [x] 4.1 Proposition de règlement (jamais exécutée)
+- [x] 4.2 Balance âgée, factures non parvenues, délai de paiement
+- [x] 4.3 Note de clôture rédigée par l'agent
+- [x] 4.4 Tests verts
+- [x] Review : OK · Commit : fait
 
 ## Goal 5 : Mesure — référence sans LLM et évaluateur
 
