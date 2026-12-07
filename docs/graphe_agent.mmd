@@ -1,0 +1,32 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	recevoir(recevoir)
+	garde_entree(garde_entree)
+	raisonner(raisonner)
+	garde_action(garde_action)
+	outils(outils)
+	comptabiliser(comptabiliser)
+	escalader(escalader)
+	conclure(conclure)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> recevoir;
+	comptabiliser --> conclure;
+	escalader --> conclure;
+	garde_action -.-> escalader;
+	garde_action -.-> outils;
+	garde_action -.-> raisonner;
+	garde_entree --> raisonner;
+	outils --> raisonner;
+	raisonner -.-> comptabiliser;
+	raisonner -.-> garde_action;
+	recevoir --> garde_entree;
+	conclure --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+

@@ -88,14 +88,14 @@ Pour faire le goal 2, lis `goal_2.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 3, lis `goal_3.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 3.1 Graphe `StateGraph` (tous les types de mails)
-- [ ] 3.2 Garde d'entrée (C12) et garde d'action
-- [ ] 3.3 Mémoire courte et longue
-- [ ] 3.4 Dossier de run, interrupteur, disjoncteur
-- [ ] 3.5 Traçage des événements
-- [ ] 3.6 CLI et export du graphe
-- [ ] 3.7 Tests avec LLM simulé verts
-- [ ] Review : à faire · Commit : à faire
+- [x] 3.1 Graphe `StateGraph` (tous les types de mails)
+- [x] 3.2 Garde d'entrée (C12) et garde d'action
+- [x] 3.3 Mémoire courte et longue
+- [x] 3.4 Dossier de run, interrupteur, disjoncteur
+- [x] 3.5 Traçage des événements
+- [x] 3.6 CLI et export du graphe
+- [x] 3.7 Tests avec LLM simulé verts
+- [x] Review : OK · Commit : fait
 
 ## Goal 4 : Fin de chaîne — paiement préparé et clôture
 
