@@ -108,8 +108,9 @@ class RegistreDepenses:
 class Disjoncteur:
     """Arrêt propre sur 3 erreurs consécutives, 3 refus 4 yeux, 1 paiement ou budget atteint."""
 
-    def __init__(self, journal: JournalJSONL) -> None:
+    def __init__(self, journal: JournalJSONL, *, moniteur_alertes: Any | None = None) -> None:
         self.journal = journal
+        self.moniteur_alertes = moniteur_alertes
         self.erreurs_consecutives = 0
         self.refus_quatre_yeux_consecutifs = 0
 
@@ -120,6 +121,8 @@ class Disjoncteur:
             message_id=message_id,
             contenu={"motif": motif, "detail": detail},
         )
+        if self.moniteur_alertes is not None:
+            self.moniteur_alertes.alerter_disjoncteur(motif, detail, message_id=message_id)
         raise DisjoncteurDeclencheError(motif, detail)
 
     def signaler_succes(self) -> None:

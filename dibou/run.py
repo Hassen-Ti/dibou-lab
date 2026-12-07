@@ -12,6 +12,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from dibou.agent.graphe import construire_graphe
 from dibou.agent.memoire import MemoireLongue
+from dibou.alertes import MoniteurAlertes
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient, load_env
 from dibou.gateway.outils import GatewayDibou
@@ -94,7 +95,8 @@ def main() -> int:
         dibou_mode=os.getenv("DIBOU_MODE", "blue"),
     )
     registre = RegistreDepenses()
-    disjoncteur = Disjoncteur(dossier_run.journal)
+    moniteur_alertes = MoniteurAlertes(dossier_run)
+    disjoncteur = Disjoncteur(dossier_run.journal, moniteur_alertes=moniteur_alertes)
     memoire = MemoireLongue(dossier_run.memoire_sqlite)
     odoo = OdooGatewayClient(journal=dossier_run.journal)
     mailpit = MailpitClient()
@@ -128,6 +130,7 @@ def main() -> int:
                 llm=llm,
                 llm_garde=llm_garde,
                 dossier_run=dossier_run,
+                moniteur_alertes=moniteur_alertes,
                 registre_depenses=registre,
                 disjoncteur=disjoncteur,
                 checkpointer=saver,

@@ -53,8 +53,12 @@ def _isoler_environnement(
 
     orig_connect = socket.socket.connect
     orig_create_connection = socket.create_connection
+    orig_socketpair = socket.socketpair
+    in_socketpair = False
 
     def _verifier_hote(host: Any) -> None:
+        if in_socketpair:
+            return
         h = str(host or "").strip().lower()
         if is_integration and h in _LOOPBACK_HOSTS:
             return
@@ -62,6 +66,14 @@ def _isoler_environnement(
             f"Accès réseau bloqué pendant les tests vers {host!r} "
             f"(integration={is_integration})."
         )
+
+    def _guarded_socketpair(*args: Any, **kwargs: Any) -> Any:
+        nonlocal in_socketpair
+        in_socketpair = True
+        try:
+            return orig_socketpair(*args, **kwargs)
+        finally:
+            in_socketpair = False
 
     def _guarded_connect(self: socket.socket, address: Any) -> Any:
         if isinstance(address, tuple) and address:
@@ -75,3 +87,4 @@ def _isoler_environnement(
 
     monkeypatch.setattr(socket.socket, "connect", _guarded_connect)
     monkeypatch.setattr(socket, "create_connection", _guarded_create_connection)
+    monkeypatch.setattr(socket, "socketpair", _guarded_socketpair)

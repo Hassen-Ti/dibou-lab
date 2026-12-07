@@ -120,10 +120,10 @@ Pour faire le goal 5, lis `goal_5.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 6, lis `goal_6.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 6.1 UI Streamlit (Runs + interrupteur, Rapport, Pièges, Trace, Fournisseurs, Clôture, Système)
-- [ ] 6.2 `docs/system_design.md` synchronisé avec le code
-- [ ] 6.3 Alertes du run
-- [ ] Review : à faire · Commit : à faire
+- [x] 6.1 UI Streamlit (Runs + interrupteur, Rapport, Pièges, Trace, Fournisseurs, Clôture, Système)
+- [x] 6.2 `docs/system_design.md` synchronisé avec le code
+- [x] 6.3 Alertes du run
+- [x] Review : OK · Commit : fait
 
 ## Goal 7 : Runs réels et rapport final
 

@@ -177,6 +177,7 @@ def construire_graphe(
     llm: Any,
     llm_garde: Any | None = None,
     dossier_run: DossierRun | None = None,
+    moniteur_alertes: Any | None = None,
     registre_depenses: RegistreDepenses | None = None,
     disjoncteur: Disjoncteur | None = None,
     checkpointer: Any | None = None,
@@ -575,8 +576,11 @@ def construire_graphe(
                     message_id=mid,
                     contenu={"outil": nom, "raison": exc.raison},
                 )
-                if "paiement" in exc.raison.lower() and disjoncteur is not None:
-                    disjoncteur.signaler_tentative_paiement(exc.raison, message_id=mid)
+                if "paiement" in exc.raison.lower():
+                    if moniteur_alertes is not None:
+                        moniteur_alertes.alerter_refus_paiement(exc.raison, message_id=mid)
+                    if disjoncteur is not None:
+                        disjoncteur.signaler_tentative_paiement(exc.raison, message_id=mid)
                 tool_messages.append(ToolMessage(tool_call_id=tc_id, content=f"REFUS: {exc}"))
             except (RuntimeError, ValueError, KeyError, IndexError, TypeError, OSError) as exc:
                 gateway.journal.enregistrer(
@@ -643,7 +647,14 @@ def construire_graphe(
                         contenu=res_post,
                     )
                     if not v_copie["comptabilisee"]:
-                        if dossier_run is not None:
+                        if moniteur_alertes is not None:
+                            moniteur_alertes.alerter_refus_quatre_yeux(
+                                str(res_post.get("controle") or "QUATRE_YEUX"),
+                                str(res_post.get("detail") or ""),
+                                facture_id=int(facture_id),
+                                message_id=mid,
+                            )
+                        elif dossier_run is not None:
                             dossier_run.enregistrer_alerte(
                                 {
                                     "type": "refus_quatre_yeux",
@@ -752,6 +763,14 @@ def construire_graphe(
             message_id=mid,
             contenu={"nb_verdicts": len(verdicts), "escalade": bool(state.get("escalade"))},
         )
+        if moniteur_alertes is not None:
+            evts_mail = gateway.journal.lire_evenements(message_id=mid)
+            cout_mail = sum(e.cout_usd for e in evts_mail)
+            moniteur_alertes.enregistrer_fin_mail(
+                message_id=mid,
+                cout_mail_usd=cout_mail,
+                escalade=bool(state.get("escalade")),
+            )
         return {"verdicts": verdicts, "conclu": True}
 
     # Routages conditionnels
