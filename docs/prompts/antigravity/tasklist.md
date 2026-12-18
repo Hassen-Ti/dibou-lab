@@ -129,15 +129,21 @@ Pour faire le goal 6, lis `goal_6.md`. Une fois fini, mets à jour cette task li
 
 Pour faire le goal 7, lis `goal_7.md`. Une fois fini, mets à jour cette task list et lance le subagent de review.
 
-- [ ] 7.1 Tarif officiel relevé
-- [ ] 7.2 Essai réel et projection de coût
-- [ ] 7.3 Run complet des 350 mails
-- [ ] 7.4 Clôture, évaluation, rejeux de stabilité
-- [ ] 7.5 Rapport final `docs/rapport_final.md`
-- [ ] Review : à faire · Commit : à faire
+- [x] 7.1 Tarif officiel relevé
+- [x] 7.2 Essai réel et projection de coût
+- [x] 7.3 Run complet des 350 mails
+- [x] 7.4 Clôture, évaluation, rejeux de stabilité
+- [x] 7.5 Rapport final `docs/rapport_final.md`
+- [x] Review : OK · Commit : fait
 
 ---
 
 ## Blocages et notes
 
-*(Antigravity écrit ici tout blocage, la dépense OpenAI cumulée après chaque run, et les écarts notés.)*
+- **Dépense OpenAI cumulée** : `0,8283 $` / `4,00 $` (essai 7.2 interrompu `20261207-012918` : `0,0090 $` ; essai 7.2 complet `20261207-214215` : `0,0151 $` ; run complet 350 mails + clôture `20261207-214734` : `0,7676 $` ; rejeu stabilité `20261218-182725` : `0,0367 $`).
+- **Run complet 7.3 (`runs/20261207-214734`)** : 350/350 mails conclus (`0,7676 $` run + clôture), instantané `apres_run1` sauvegardé puis restauré après le rejeu de stabilité.
+- **Évaluation 7.4** : `298/351` réussites (`84,9 %`), 2 faux verts en `lot_3_dev` (0 en `test`), H2/H3/H4/H7/H8 confirmées, H1/H5/H6 infirmées ; stabilité `12/15` (`80,0 %`, rejeu arrêté par disjoncteur `3_erreurs_consecutives` sur `type_piece invalide : FACTURE`). `check_env.py --allow-bills` : 27/27 OK, `0 paiement`.
+- **Essai réel 7.2 (`runs/20261207-214215`)** : 6 mails conclus (7 pièces), `gpt-6-luna` (`reasoning=low`), coût `0,0151 $` (`0,00252 $/mail`).
+  - **Projection 350 mails** (`0,00252 × 350 × 1,5`) = **`1,32 $`** (< plafond `2,50 $`) → **GO** pour le run complet 7.3 (`DIBOU_MAX_COST_USD=3.00`).
+  - **Bugs corrigés pendant 7.2** : schéma strict OpenAI sans champ `usage` dans `garde.py`, ajout des définitions exactes C12/action dans les prompts de garde (`garde.py`), normalisation des clés `C1_...` dans `contrat.py`, et documentation explicite des clés de `lignes` (dont `purchase_line_id`) dans la description de `creer_brouillon` (`graphe.py`).
+- **Clé OpenAI** : synchronisée depuis les variables d'environnement Windows dans `odoo/.env` ; `load_env(override_keys={"OPENAI_API_KEY", "OPENAI_MODEL"})` donne priorité à `odoo/.env`.

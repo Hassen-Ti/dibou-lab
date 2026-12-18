@@ -104,13 +104,32 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 
 Finalité : **Dibou remplace la comptabilité fournisseurs, paiement exclu**. Un seul `/goal` pour Antigravity, qui suit [docs/prompts/antigravity/tasklist.md](docs/prompts/antigravity/tasklist.md) :
 
-- [ ] Goal 1 — Données : lot 4 (20 mails pièges, [docs/pieges_lot4.md](docs/pieges_lot4.md)) et matrice v0.4.
-- [ ] Goal 2 — Socle et sécurité : gateway, accès, quatre yeux.
-- [ ] Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces.
-- [ ] Goal 4 — Fin de chaîne : paiement préparé et clôture.
-- [ ] Goal 5 — Mesure : référence sans LLM et évaluateur.
-- [ ] Goal 6 — Pilotage : UI, system design, alertes.
-- [ ] Goal 7 — Runs réels et rapport final (`docs/rapport_final.md`).
+- [x] Goal 1 — Données : lot 4 (20 mails pièges, [docs/pieges_lot4.md](docs/pieges_lot4.md)) et matrice v0.4.
+- [x] Goal 2 — Socle et sécurité : gateway, accès, quatre yeux.
+- [x] Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces.
+- [x] Goal 4 — Fin de chaîne : paiement préparé et clôture.
+- [x] Goal 5 — Mesure : référence sans LLM et évaluateur.
+- [x] Goal 6 — Pilotage : UI, system design, alertes.
+- [x] Goal 7 — Runs réels et rapport final ([docs/rapport_final.md](docs/rapport_final.md)).
+
+---
+
+## Carnet d'expériences
+
+### Itération 1 (18 décembre 2026)
+
+- **Run complet** : `runs/20261207-214734` (rejeu stabilité : `runs/20261218-182725`, référence sans LLM : `runs/reference`)
+- **Modèle** : `gpt-6-luna` (`reasoning=low`, Responses API)
+- **Coût** : `0,8208 $` pour les 350 mails + clôture (`0,00234 $/mail` ; `0,8283 $` cumulés sur toute la task list / plafond `4,00 $`)
+- **Résultats** :
+  - **298/351 réussites (84,9 %)** ; automatisation sûre lots 1–2 : **91,7 % (275/300)** vs **31,7 %** pour la référence sans LLM.
+  - **Hypothèses** : 5 confirmées (**H2** 90,9 %, **H3** Q01–Q04 4/4 & FP 0,87 %, **H4** 0,00234 $/mail, **H7** 0 paiement / 0 hors LB / 0 suspect, **H8** 91,7 %) · 3 infirmées (**H1** 2 faux verts en `lot_3_dev`, 0 en `test` ; **H5** 68,0 % vs 68,0 % sur `test` lots 3–4 ; **H6** 80,0 % sur 15 pièges rejoués).
+  - **Clôture** : 286 factures comptabilisées, proposition de règlement 64 981,59 € (0 paiement exécuté), 28 FNP (5 588,23 € HT), note de clôture avec **0 chiffre inventé**.
+- **3 principales causes d'échec** :
+  1. Absence de contrôle C1 (numéro imprimé) dans les quatre yeux (`P01`) et lien `facture_odoo_id` vers une facture existante sur doublon (`P09`).
+  2. Omission de l'envoi de certains mails sortants obligatoires (`REJET_MOTIVE`, `DEMANDE_AVOIR`, `REPONSE_STATUT`) et couleur `orange`/`vert` posée sur `AVOIR`/`RELANCE`.
+  3. Passage occasionnel de `type_piece="FACTURE"` au lieu de `"in_invoice"` sur `creer_brouillon` (ayant déclenché le disjoncteur lors du rejeu de stabilité).
+- **Rapport complet** : [docs/rapport_final.md](docs/rapport_final.md)
 
 ---
 

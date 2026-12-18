@@ -1,0 +1,14 @@
+{
+  "url": "https://developers.openai.com/api/docs/pricing",
+  "date_releve": "2026-12-07",
+  "unite": "USD par million de tokens",
+  "modeles": {
+    "gpt-6-luna": {
+      "input_per_1m": 0.10,
+      "cached_input_per_1m": 0.01,
+      "output_per_1m": 0.50,
+      "contexte_max_tokens": 1050000,
+      "seuil_tarif_standard_tokens": 272000
+    }
+  }
+}

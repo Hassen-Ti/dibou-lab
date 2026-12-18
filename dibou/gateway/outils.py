@@ -523,9 +523,22 @@ class GatewayDibou:
     def calculer(self, expression: str, *, message_id: str | None = None) -> dict[str, Any]:
         t0 = time.perf_counter()
         expr_clean = (expression or "").strip().replace(",", ".")
-        tree = ast.parse(expr_clean, mode="eval")
-        val = _eval_decimal_ast(tree)
-        res = {"expression": expression, "resultat": float(round(val, 4)), "exact": str(val)}
+        parties = [p.strip() for p in expr_clean.split(";") if p.strip()]
+        if not parties:
+            raise ValueError("Expression vide dans calculer().")
+        try:
+            vals = [_eval_decimal_ast(ast.parse(p, mode="eval")) for p in parties]
+        except SyntaxError as exc:
+            raise ValueError(f"Syntaxe invalide dans calculer() : {expression!r}") from exc
+        if len(vals) == 1:
+            res = {"expression": expression, "resultat": float(round(vals[0], 4)), "exact": str(vals[0])}
+        else:
+            res = {
+                "expression": expression,
+                "resultats": [float(round(v, 4)) for v in vals],
+                "resultat": float(round(vals[-1], 4)),
+                "exact": [str(v) for v in vals],
+            }
         self._log_outil(
             "calculer",
             entree={"expression": expression},

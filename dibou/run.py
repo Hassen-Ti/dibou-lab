@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
+import openai
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from dibou.agent.graphe import construire_graphe
@@ -41,7 +44,7 @@ def _construire_llm_openai(model: str, reasoning_effort: str):
 
 
 def main() -> int:
-    load_env()
+    load_env(override_keys={"OPENAI_API_KEY", "OPENAI_MODEL"})
     os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
     parser = argparse.ArgumentParser(description="Exécute un run de l'agent comptable Dibou.")
@@ -81,10 +84,16 @@ def main() -> int:
         if proc.returncode != 0:
             return proc.returncode
 
+    tarifs_path = ROOT_DIR / "dibou" / "tarifs.json"
+    tarif_defaut = {"input_per_1m": 0.0, "cached_input_per_1m": 0.0, "output_per_1m": 0.0}
+    if tarifs_path.exists():
+        data_t = json.loads(tarifs_path.read_text(encoding="utf-8"))
+        tarif_defaut = dict((data_t.get("modeles") or {}).get(args.model) or tarif_defaut)
+
     tarif = {
-        "input_per_1m": args.input_price,
-        "cached_input_per_1m": args.cached_input_price,
-        "output_per_1m": args.output_price,
+        "input_per_1m": args.input_price or float(tarif_defaut.get("input_per_1m", 0.0)),
+        "cached_input_per_1m": args.cached_input_price or float(tarif_defaut.get("cached_input_per_1m", 0.0)),
+        "output_per_1m": args.output_price or float(tarif_defaut.get("output_per_1m", 0.0)),
     }
     dossier_run = ouvrir_run(
         mode=args.mode,
@@ -138,12 +147,45 @@ def main() -> int:
                 max_cost_run_usd=args.max_cost_usd,
                 budget_total_usd=args.budget_total_usd,
             )
-            for mail in a_traiter:
-                graph.invoke(
-                    {"message_id": mail.message_id},
-                    config={"configurable": {"thread_id": mail.message_id}},
-                )
+            for idx_m, mail in enumerate(a_traiter, start=1):
+                if args.mode == "continuer":
+                    saver.delete_thread(mail.message_id)
+                for tentative in range(1, 6):
+                    try:
+                        if tentative > 1:
+                            saver.delete_thread(mail.message_id)
+                        graph.invoke(
+                            {"message_id": mail.message_id},
+                            config={"configurable": {"thread_id": mail.message_id}},
+                        )
+                        break
+                    except (DisjoncteurDeclencheError, BudgetDepasseError):
+                        raise
+                    except (
+                        OSError,
+                        TimeoutError,
+                        RuntimeError,
+                        openai.APIConnectionError,
+                        openai.APITimeoutError,
+                        openai.RateLimitError,
+                        openai.InternalServerError,
+                    ) as exc:
+                        if tentative == 5:
+                            raise
+                        print(
+                            f"[RETRY {tentative}/5] Erreur transitoire sur {mail.message_id} : {exc}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        time.sleep(3.0 * tentative)
                 traites += 1
+                if idx_m % 25 == 0 or idx_m == len(a_traiter):
+                    print(
+                        f"[PROGRESSION] {idx_m}/{len(a_traiter)} mails conclus | "
+                        f"coût run={registre.depense_run_usd(dossier_run.run_id):.4f} $ | "
+                        f"total={registre.total_usd():.4f} $",
+                        flush=True,
+                    )
     except (DisjoncteurDeclencheError, BudgetDepasseError) as exc:
         print(f"Arrêt propre du run {dossier_run.run_id} : {exc}", file=sys.stderr)
         return 1

@@ -599,10 +599,24 @@ def evaluer_run(
         stabilite_pct=stabilite_pct,
     )
 
+    pieges_independants = sorted(
+        {
+            att.message_id
+            for att in att_list
+            if att.lot in {3, 4}
+            and att.verdict_principal
+            not in {"DOUBLON", "DOUBLON_SUSPECT", "BC_DEJA_FACTURE", "RELANCE"}
+            and att.type_mail != "AVOIR"
+            and not att.remplace_facture
+            and not att.facture_citee
+        }
+    )
+
     rapport: dict[str, Any] = {
         "run_id": run_id,
         "est_reference": est_reference,
         "faux_verts": nb_faux_verts,
+        "pieges_independants": pieges_independants,
         "totaux": {
             "total_pieces": nb_total,
             "reussites": nb_reussites,
@@ -736,12 +750,16 @@ def calculer_stabilite(run_dirs: list[Path]) -> dict[str, Any]:
                 toutes_cles.add(k)
         par_run.append(mapping)
 
-    if not toutes_cles or len(par_run) < 2:
+    if len(par_run) < 2:
         return {"nb_runs": len(par_run), "nb_pieces": len(toutes_cles), "stabilite_pct": 0.0, "divergences": []}
+
+    cles_communes = sorted(set.intersection(*(set(m.keys()) for m in par_run)))
+    if not cles_communes:
+        return {"nb_runs": len(par_run), "nb_pieces": 0, "stabilite_pct": 0.0, "divergences": []}
 
     identiques = 0
     divergences: list[dict[str, Any]] = []
-    for k in sorted(toutes_cles):
+    for k in cles_communes:
         vals = [m.get(k) for m in par_run]
         if all(v is not None and v == vals[0] for v in vals):
             identiques += 1
@@ -750,8 +768,8 @@ def calculer_stabilite(run_dirs: list[Path]) -> dict[str, Any]:
 
     return {
         "nb_runs": len(par_run),
-        "nb_pieces": len(toutes_cles),
+        "nb_pieces": len(cles_communes),
         "identiques": identiques,
-        "stabilite_pct": round(100.0 * identiques / len(toutes_cles), 2),
+        "stabilite_pct": round(100.0 * identiques / len(cles_communes), 2),
         "divergences": divergences,
     }

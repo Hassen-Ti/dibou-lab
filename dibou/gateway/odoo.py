@@ -17,8 +17,12 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_ENV_PATH = ROOT_DIR / "odoo" / ".env"
 
 
-def load_env(env_path: Path = DEFAULT_ENV_PATH) -> dict[str, str]:
-    """Charge les variables d'un fichier .env sans écraser os.environ."""
+def load_env(
+    env_path: Path = DEFAULT_ENV_PATH,
+    *,
+    override_keys: set[str] | None = None,
+) -> dict[str, str]:
+    """Charge les variables d'un fichier .env sans écraser os.environ (sauf override_keys)."""
     values: dict[str, str] = {}
     if not env_path.exists():
         return values
@@ -31,7 +35,7 @@ def load_env(env_path: Path = DEFAULT_ENV_PATH) -> dict[str, str]:
         value = value.strip().strip('"').strip("'")
         if key:
             values[key] = value
-            if key not in os.environ:
+            if key not in os.environ or (override_keys and key in override_keys and value):
                 os.environ[key] = value
     return values
 

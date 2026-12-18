@@ -103,7 +103,7 @@ def executer_cloture(
 
 
 def main() -> int:
-    load_env()
+    load_env(override_keys={"OPENAI_API_KEY", "OPENAI_MODEL"})
     parser = argparse.ArgumentParser(description="Produit la proposition de règlement et la clôture d'un run.")
     parser.add_argument("run_dir", help="Chemin du dossier de run (ex. runs/20261207-010000).")
     parser.add_argument("--date", default=DIBOU_TODAY)

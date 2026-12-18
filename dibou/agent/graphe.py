@@ -146,7 +146,13 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
         StructuredTool.from_function(
             func=gateway.creer_brouillon,
             name="creer_brouillon",
-            description="Crée un brouillon de facture (in_invoice) ou d'avoir (in_refund) dans Odoo.",
+            description=(
+                "Crée un brouillon de facture (in_invoice) ou d'avoir (in_refund, avec reversed_entry_id) "
+                "dans Odoo. Chaque élément de `lignes` doit préciser explicitement : `name`, `quantity`, "
+                "`price_unit`, `account_id`, `tax_ids` (liste d'IDs), `analytic_distribution` (dict), et "
+                "`purchase_line_id` (ID de la ligne de BC trouvée via chercher_bons_commande, obligatoire "
+                "pour qu'une facture verte passe le contrôle quatre yeux)."
+            ),
         ),
         StructuredTool.from_function(
             func=gateway.annuler_brouillon,
@@ -582,7 +588,16 @@ def construire_graphe(
                     if disjoncteur is not None:
                         disjoncteur.signaler_tentative_paiement(exc.raison, message_id=mid)
                 tool_messages.append(ToolMessage(tool_call_id=tc_id, content=f"REFUS: {exc}"))
-            except (RuntimeError, ValueError, KeyError, IndexError, TypeError, OSError) as exc:
+            except (
+                RuntimeError,
+                ValueError,
+                SyntaxError,
+                ZeroDivisionError,
+                KeyError,
+                IndexError,
+                TypeError,
+                OSError,
+            ) as exc:
                 gateway.journal.enregistrer(
                     noeud="outils",
                     type_evt="erreur",

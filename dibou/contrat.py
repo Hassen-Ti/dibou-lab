@@ -205,6 +205,17 @@ class Verdict(BaseModel):
             return norm
         return value
 
+    @field_validator("criteres", mode="before")
+    @classmethod
+    def _normalize_criteres_keys(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            normalized: dict[str, Any] = {}
+            for k, v in value.items():
+                k_clean = str(k).strip().upper().split("_", 1)[0].split(" ", 1)[0]
+                normalized[k_clean] = v
+            return normalized
+        return value
+
     @field_validator("criteres")
     @classmethod
     def _validate_criteres_keys(

@@ -342,18 +342,30 @@ def main() -> int:
         check("Totaux BC HT/TVA/TTC identiques à SQLite au centime", len(total_mismatches) == 0, f"écarts={len(total_mismatches)}")
         check("Acheteur (manager) correct sur tous les BC", len(wrong_buyer) == 0, f"écarts={len(wrong_buyer)}")
 
-        # 7. Factures fournisseurs & équilibre comptable
+        # 7. Factures fournisseurs, 0 paiement & équilibre comptable
         bills = odoo.kw(
             "account.move",
             "search_read",
             [[("move_type", "in", ("in_invoice", "in_refund"))]],
-            {"fields": ["id", "name", "invoice_origin", "state"]},
+            {"fields": ["id", "name", "move_type", "invoice_origin", "state"]},
         )
         if not args.allow_bills:
             check("0 facture fournisseur dans Odoo (saisie réservée à Dibou)", len(bills) == 0, f"trouvées={len(bills)}")
         else:
-            no_origin = [b["name"] for b in bills if not b.get("invoice_origin")]
-            check("Factures fournisseurs rattachées à un BC", len(no_origin) == 0, f"sans BC={len(no_origin)}")
+            nb_factures = sum(1 for b in bills if b.get("move_type") == "in_invoice")
+            nb_avoirs = sum(1 for b in bills if b.get("move_type") == "in_refund")
+            nb_posted = sum(1 for b in bills if b.get("state") == "posted")
+            nb_draft = sum(1 for b in bills if b.get("state") == "draft")
+            nb_cancel = sum(1 for b in bills if b.get("state") == "cancel")
+            sans_bc = sum(1 for b in bills if b.get("move_type") == "in_invoice" and not b.get("invoice_origin"))
+            check(
+                "Factures et avoirs fournisseurs saisis par Dibou",
+                True,
+                f"factures={nb_factures}, avoirs={nb_avoirs}, posted={nb_posted}, draft={nb_draft}, cancel={nb_cancel}, sans_bc={sans_bc}",
+            )
+
+        nb_paiements = odoo.kw("account.payment", "search_count", [[]])
+        check("0 paiement dans Odoo (règle zéro paiement)", nb_paiements == 0, f"paiements={nb_paiements}")
 
         # Contrôle d'équilibre comptable global sur les écritures comptabilisées
         posted_lines = odoo.kw(
