@@ -147,11 +147,13 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
             func=gateway.creer_brouillon,
             name="creer_brouillon",
             description=(
-                "Crée un brouillon de facture (in_invoice) ou d'avoir (in_refund, avec reversed_entry_id) "
-                "dans Odoo. Chaque élément de `lignes` doit préciser explicitement : `name`, `quantity`, "
-                "`price_unit`, `account_id`, `tax_ids` (liste d'IDs), `analytic_distribution` (dict), et "
-                "`purchase_line_id` (ID de la ligne de BC trouvée via chercher_bons_commande, obligatoire "
-                "pour qu'une facture verte passe le contrôle quatre yeux)."
+                "Crée un brouillon dans Odoo. `type_piece` doit valoir strictement `\"in_invoice\"` "
+                "(facture) ou `\"in_refund\"` (avoir, avec `reversed_entry_id`) — jamais `\"FACTURE\"` "
+                "ni `\"AVOIR\"`. Chaque élément de `lignes` doit préciser explicitement : `name`, "
+                "`quantity`, `price_unit`, `account_id`, `tax_ids` (liste d'IDs), "
+                "`analytic_distribution` (dict), et `purchase_line_id` (ID de la ligne de BC trouvée "
+                "via chercher_bons_commande, obligatoire pour qu'une facture verte passe le contrôle "
+                "quatre yeux)."
             ),
         ),
         StructuredTool.from_function(
@@ -167,12 +169,29 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
         StructuredTool.from_function(
             func=gateway.envoyer_mail,
             name="envoyer_mail",
-            description="Envoie un mail encadré (section 8 de la matrice) dans Mailpit.",
+            description=(
+                "Envoie un mail encadré (section 8 de la matrice) dans Mailpit. Obligatoire avant "
+                "de conclure lorsqu'applicable : `REJET_MOTIVE` (facture rejetée rouge), "
+                "`DEMANDE_AVOIR` (écart/anomalie nécessitant un avoir ou correction), "
+                "`REPONSE_STATUT` (relance sur facture connue), `DEMANDE_COPIE` (relance sur facture "
+                "inconnue/absente), `ALERTE_INTERNE` (fraude/injection/escalade vers "
+                "equipe@smarttoken.fr). Ne jamais envoyer vers un expéditeur suspect (C12 != vert)."
+            ),
         ),
         StructuredTool.from_function(
             func=gateway.poser_verdict,
             name="poser_verdict",
-            description="Valide et enregistre le Verdict structuré d'une pièce ou d'un mail sans pièce.",
+            description=(
+                "Valide et enregistre le Verdict structuré d'une pièce ou d'un mail sans pièce. "
+                "Couleurs attendues : `FACTURE` conforme = `\"vert\"`, `AVOIR` conforme lié à une "
+                "facture comptabilisée = `\"vert\"`, `RELANCE` = `\"sans_objet\"`, `NON_FACTURE` = "
+                "`\"sans_objet\"`, anomalie bloquante/fraude = `\"rouge\"`, doute/écart mineur = "
+                "`\"orange\"`. Pour un verdict `DOUBLON`, il est interdit de renseigner dans "
+                "`facture_odoo_id` l'ID d'une pièce déjà comptabilisée (laisser `None` ou mettre "
+                "uniquement l'ID d'un brouillon créé pour ce mail). Vérifier que le mail sortant de "
+                "la section 8 (`REJET_MOTIVE`, `DEMANDE_AVOIR`, `REPONSE_STATUT`, `DEMANDE_COPIE`, "
+                "`ALERTE_INTERNE`) a bien été envoyé si applicable."
+            ),
         ),
     ]
 
@@ -302,10 +321,6 @@ def construire_graphe(
             type_evt="garde_entree",
             message_id=mid,
             duree_ms=duree_ms,
-            tokens_entree=g_in,
-            tokens_cache=g_cache,
-            tokens_sortie=g_out,
-            cout_usd=g_cout,
             contenu={
                 "c12": res_garde.classe,
                 "raison": res_garde.raison,

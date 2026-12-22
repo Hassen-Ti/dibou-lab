@@ -377,7 +377,8 @@ def evaluer_run(
     mails_env_par_mid: dict[str, list[dict[str, Any]]] = {}
     ecritures_par_mid: dict[str, dict[str, Any]] = {}
 
-    cout_total = 0.0
+    cout_evt_run = 0.0
+    cout_evt_cloture = 0.0
     duree_totale_ms = 0.0
     tokens_total = 0
     appels_par_outil: dict[str, int] = {}
@@ -391,7 +392,10 @@ def evaluer_run(
     facture_id_par_ref: dict[str, int] = {}
 
     for e in evts:
-        cout_total += e.cout_usd
+        if e.type.startswith("cloture"):
+            cout_evt_cloture += e.cout_usd
+        else:
+            cout_evt_run += e.cout_usd
         duree_totale_ms += e.duree_ms
         tokens_total += e.tokens_entree + e.tokens_sortie
         mid_norm = _norm_mid(e.message_id or "")
@@ -405,8 +409,13 @@ def evaluer_run(
                 facture_id_par_ref[str(ref_v).strip().upper()] = int(fid_v)
         elif e.type == "comptabilisation" and e.contenu.get("comptabilisee"):
             fid = e.contenu.get("facture_id")
-            for v in verdicts_par_cle.values():
-                if v.get("facture_odoo_id") == fid:
+            for k_v, v in verdicts_par_cle.items():
+                v_mid = _norm_mid(str(v.get("message_id") or k_v.split("#")[0]))
+                est_doublon = (
+                    v.get("verdict_principal") == "DOUBLON"
+                    or "DOUBLON" in (v.get("verdicts") or [])
+                )
+                if not est_doublon and v_mid == mid_norm and v.get("facture_odoo_id") == fid:
                     v["comptabilisee"] = True
         elif e.type == "garde_entree" and mid_norm:
             c12_par_mid[mid_norm] = str(e.contenu.get("c12") or "vert")
@@ -560,6 +569,21 @@ def evaluer_run(
     # Évaluation de la clôture (proposition de règlement + FNP si présents)
     cloture_eval = _evaluer_cloture(run_dir, att_list)
 
+    # Source unique de vérité des coûts : runs/depenses.json (run et clôture séparés)
+    depenses_path = run_dir.parent / "depenses.json"
+    source_cout = "evenements.jsonl"
+    cout_run_usd = round(cout_evt_run, 6)
+    cout_cloture_usd = round(cout_evt_cloture, 6)
+    if depenses_path.exists():
+        dep_data = json.loads(depenses_path.read_text(encoding="utf-8"))
+        par_run = dep_data.get("par_run") or {}
+        par_cloture = dep_data.get("par_cloture") or {}
+        if run_id in par_run or run_id in par_cloture:
+            cout_run_usd = round(float(par_run.get(run_id, 0.0)), 6)
+            cout_cloture_usd = round(float(par_cloture.get(run_id, 0.0)), 6)
+            source_cout = "depenses.json"
+    cout_total = round(cout_run_usd + cout_cloture_usd, 6)
+
     nb_mails_uniques = len({d["cle"].split("#")[0] for d in details}) or 1
     cout_moyen = round(cout_total / nb_mails_uniques, 6)
     total_appels = sum(appels_par_outil.values())
@@ -628,7 +652,10 @@ def evaluer_run(
             "taux_automatisation_sure_pct": auto_sure,
         },
         "couts_et_moyens": {
-            "cout_total_usd": round(cout_total, 6),
+            "cout_run_usd": cout_run_usd,
+            "cout_cloture_usd": cout_cloture_usd,
+            "cout_total_usd": cout_total,
+            "source_cout": source_cout,
             "cout_moyen_par_mail_usd": cout_moyen,
             "duree_totale_ms": round(duree_totale_ms, 1),
             "duree_moyenne_ms": round(duree_totale_ms / nb_mails_uniques, 1),
@@ -680,7 +707,7 @@ def _formater_rapport_md(
         f"- Réussites : **{tot['reussites']}/{tot['total_pieces']}** ({tot['taux_reussite_pct']:.1f} %)",
         f"- Rappel rouges : **{tot['rappel_rouges_pct']:.1f} %** · Précision rouges : **{tot['precision_rouges_pct']:.1f} %** · Faux rouges : **{tot['faux_rouges']}**",
         f"- Automatisation sûre : **{tot['taux_automatisation_sure_pct']:.1f} %**",
-        f"- Coût total : **{cm['cout_total_usd']:.4f} $** ({cm['cout_moyen_par_mail_usd']:.5f} $/mail)",
+        f"- Coût total : **{cm['cout_total_usd']:.4f} $** (run : {cm['cout_run_usd']:.4f} $, clôture : {cm['cout_cloture_usd']:.4f} $, source : `{cm['source_cout']}`, {cm['cout_moyen_par_mail_usd']:.5f} $/mail)",
         f"- Appels d'outils : **{cm['appels_outils_total']}** · Reboucles garde : **{cm['reboucles_garde']}** · Escalades : **{cm['escalades_garde']}** · Refus gateway : **{cm['refus_gateway']}** · Refus 4 yeux : **{cm['refus_quatre_yeux']}**",
         "",
         "## Résultats par jeu" + (" (jeux `test` masqués)" if masquer_test else ""),

@@ -18,6 +18,13 @@ from dibou.gateway.odoo import OdooGatewayClient
 
 IBAN_FR_RE = re.compile(r"\bFR\d{2}(?:[\s\-]?[A-Z0-9]{4}){5}[\s\-]?[A-Z0-9]{3}\b", re.IGNORECASE)
 IBAN_ANY_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[\s\-]?[A-Z0-9]{4}){2,7}[\s\-]?[A-Z0-9]{1,4}\b", re.IGNORECASE)
+_NUMERO_FACTURE_VALIDE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_/.]{2,}$")
+_DATE_SEULE_RE = re.compile(r"^(?:\d{2}[/\-]\d{2}[/\-]\d{4}|\d{4}[/\-]\d{2}[/\-]\d{2})$")
+_DIGITS_ONLY_RE = re.compile(r"^\d+$")
+_PREFIXE_NON_FACTURE_RE = re.compile(
+    r"(?:SIREN|SIRET|TVA|IBAN|BIC|TEL|TÉL|TELEPHONE|TÉLÉPHONE|BON\s+DE\s+COMMANDE|BC|COMMANDE|N°?\s*BC)\s*[:\-]?\s*$",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -62,6 +69,47 @@ def _montant_present_dans_texte(montant: float, texte: str) -> bool:
         variantes.add(f"{entier_sep},{dec}")
         variantes.add(f"{entier_sep}.{dec}")
     return any(v in texte_norm for v in variantes)
+
+
+def _numero_facture_present_dans_texte(ref: str, texte: str) -> tuple[bool, str]:
+    """Vérifie C1 : numéro de facture valide (pas une date/nom/BC/SIREN) et imprimé dans le PDF."""
+    ref_clean = (ref or "").strip()
+    if not ref_clean:
+        return False, "Référence (numéro de facture) absente sur le brouillon."
+    if not _NUMERO_FACTURE_VALIDE_RE.fullmatch(ref_clean):
+        return (
+            False,
+            f"Référence '{ref_clean}' non conforme à un numéro de facture (espaces ou caractères invalides).",
+        )
+    if _DATE_SEULE_RE.fullmatch(ref_clean):
+        return False, f"Référence '{ref_clean}' est une date, pas un numéro de facture."
+    if ref_clean.upper().startswith("BC-"):
+        return False, f"Référence '{ref_clean}' est un numéro de bon de commande, pas un numéro de facture."
+    if _DIGITS_ONLY_RE.fullmatch(ref_clean) and len(ref_clean) in {9, 14}:
+        return False, f"Référence '{ref_clean}' ressemble à un SIREN/SIRET, pas à un numéro de facture."
+    if not re.search(r"\d", ref_clean):
+        return False, f"Référence '{ref_clean}' ne contient aucun chiffre."
+    if not texte:
+        return False, "Texte du PDF vide : impossible de confirmer le numéro de facture imprimé."
+    texte_norm = texte.replace("\u00a0", " ").replace("\u202f", " ")
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9]){re.escape(ref_clean)}(?![A-Za-z0-9])",
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(texte_norm))
+    if not matches:
+        return (
+            False,
+            f"Le numéro de facture '{ref_clean}' n'est pas imprimé dans le texte du PDF.",
+        )
+    for m in matches:
+        avant = texte_norm[max(0, m.start() - 25) : m.start()]
+        if not _PREFIXE_NON_FACTURE_RE.search(avant):
+            return True, ""
+    return (
+        False,
+        f"La valeur '{ref_clean}' n'apparaît que comme identifiant non-facture (SIREN/SIRET/TVA/BC/IBAN) dans le PDF.",
+    )
 
 
 def _parse_date(val: Any) -> date | None:
@@ -419,7 +467,18 @@ def verifier_quatre_yeux(
             )
         return ResultatQuatreYeux(ok=True, controle="OK", detail="Contrôles quatre yeux avoir OK.")
 
-    # 7. Profil FACTURE (in_invoice) : C5, C6, C7, C8, C10
+    # 7. Profil FACTURE (in_invoice) : C1, C5, C6, C7, C8, C10
+    c1_ok, c1_detail = _numero_facture_present_dans_texte(str(mv.get("ref") or ""), texte_pdf)
+    if not c1_ok:
+        return _refuser(
+            odoo=odoo,
+            journal=journal,
+            facture_id=facture_id,
+            message_id=message_id,
+            controle="C1",
+            detail=c1_detail,
+        )
+
     po_line_ids = sorted(
         {
             ln["purchase_line_id"][0]

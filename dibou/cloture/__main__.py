@@ -149,6 +149,7 @@ def main() -> int:
     print(f"En-tête : {ENTETE_PROPOSITION}")
     print(f"Proposition : {res['proposition']['csv']} / {res['proposition']['md']}")
     print(f"Note : {res['note']['note_path']} (chiffres inventés={len(res['note']['chiffres_inventes'])})")
+    print(f"Coût clôture : {res['note']['cout_usd']:.6f} $ (enregistré séparément dans par_cloture)")
     return 0
 
 

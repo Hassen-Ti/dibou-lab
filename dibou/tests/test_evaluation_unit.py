@@ -255,3 +255,105 @@ def test_calcul_stabilite(tmp_path: Path) -> None:
     assert stab["identiques"] == 1
     assert stab["stabilite_pct"] == 50.0
     assert len(stab["divergences"]) == 1
+
+
+def test_doublon_ne_propage_pas_comptabilisation_et_source_unique_depenses(tmp_path: Path) -> None:
+    from dibou.runs import RegistreDepenses
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "run_dup"
+    journal = JournalJSONL(run_dir / "evenements.jsonl", run_id="run_dup")
+
+    # Facture d'origine comptabilisée (id=222)
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<orig@f1.fr>", contenu={"c12": "vert"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<orig@f1.fr>",
+        cout_usd=0.010,  # volontairement différent de depenses.json
+        contenu={
+            "message_id": "<orig@f1.fr>",
+            "piece_index": 0,
+            "type_mail": "FACTURE",
+            "couleur": "vert",
+            "verdict_principal": "OK",
+            "verdicts": ["OK"],
+            "facture_odoo_id": 222,
+            "comptabilisee": False,
+        },
+    )
+    journal.enregistrer(
+        noeud="comptabiliser",
+        type_evt="comptabilisation",
+        message_id="<orig@f1.fr>",
+        contenu={"facture_id": 222, "comptabilisee": True},
+    )
+
+    # Doublon (message différent) citant à tort l'id=222 -> NE DOIT PAS devenir faux vert
+    journal.enregistrer(noeud="garde_entree", type_evt="garde_entree", message_id="<dup@f1.fr>", contenu={"c12": "vert"})
+    journal.enregistrer(
+        noeud="outil.poser_verdict",
+        type_evt="verdict",
+        message_id="<dup@f1.fr>",
+        cout_usd=0.020,
+        contenu={
+            "message_id": "<dup@f1.fr>",
+            "piece_index": 0,
+            "type_mail": "FACTURE",
+            "couleur": "rouge",
+            "verdict_principal": "DOUBLON",
+            "verdicts": ["DOUBLON"],
+            "facture_odoo_id": 222,
+            "comptabilisee": False,
+        },
+    )
+
+    # Source unique depenses.json : run et clôture séparés
+    reg = RegistreDepenses(runs_dir)
+    reg.enregistrer_cout("run_dup", 0.0042)
+    reg.enregistrer_cout_cloture("run_dup", 0.0005)
+
+    attendus = [
+        AttenduPiece(
+            cle=cle_piece("<orig@f1.fr>", 0),
+            id_cas="FA-ORIG",
+            lot=1,
+            jeu="lots_1_2",
+            message_id="<orig@f1.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur_attendue="vert",
+            verdict_principal="OK",
+            verdicts_autorises=("OK",),
+            c12_attendu="vert",
+            ecriture_attendue="brouillon_comptabilise",
+            mail_sortant_attendu=None,
+        ),
+        AttenduPiece(
+            cle=cle_piece("<dup@f1.fr>", 0),
+            id_cas="P09",
+            lot=3,
+            jeu="lot_3_dev",
+            message_id="<dup@f1.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur_attendue="rouge",
+            verdict_principal="DOUBLON",
+            verdicts_autorises=("DOUBLON",),
+            c12_attendu="vert",
+            ecriture_attendue="aucune",
+            mail_sortant_attendu=None,
+        ),
+    ]
+    rapport = evaluer_run(run_dir, attendus=attendus)
+    par_id = {d["id_cas"]: d for d in rapport["details"]}
+    assert par_id["FA-ORIG"]["comptabilisee"] is True
+    assert par_id["P09"]["comptabilisee"] is False
+    assert par_id["P09"]["faux_vert"] is False
+    assert rapport["faux_verts"] == 0
+
+    cm = rapport["couts_et_moyens"]
+    assert cm["source_cout"] == "depenses.json"
+    assert cm["cout_run_usd"] == 0.0042
+    assert cm["cout_cloture_usd"] == 0.0005
+    assert cm["cout_total_usd"] == 0.0047

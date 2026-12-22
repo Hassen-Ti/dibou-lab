@@ -371,7 +371,7 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
     # 3. Facture rectificative passe malgré brouillon annulé sur le même BC/ref
     odoo.moves[500]["state"] = "cancel"
     mid_rect = "<fa-1-rect@nordissolutions.fr>"
-    mailpit.texte_pdf = "Facture rectificative Total TTC 120,00 €"
+    mailpit.texte_pdf = "Facture rectificative FA-001-2025-0001 Total TTC 120,00 €"
     _ajouter_brouillon_valide(odoo, move_id=502, ref="FA-001-2025-0001")
     _preparer_journal_vert(journal, mid_rect, 502)
     res_rect = verifier_quatre_yeux(
@@ -383,6 +383,12 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     "cas,controle_attendu",
     [
+        ("C1_vide", "C1"),
+        ("C1_nom_date", "C1"),
+        ("C1_absent_pdf", "C1"),
+        ("C1_date_seule", "C1"),
+        ("C1_bc", "C1"),
+        ("C1_siren_pdf", "C1"),
         ("C2", "C2"),
         ("C4", "C4"),
         ("C6", "C6"),
@@ -398,7 +404,7 @@ def test_quatre_yeux_refus_chaque_controle(
 ) -> None:
     journal = JournalJSONL(tmp_path / f"journal_{cas}.jsonl", run_id="test")
     odoo = FakeOdoo()
-    mailpit = FakeMailpit(texte_pdf="Facture Total TTC 120,00 €")
+    mailpit = FakeMailpit(texte_pdf="Facture FA-001-2025-0001 Total TTC 120,00 €")
     mid = f"<cas-{cas}@nordissolutions.fr>"
 
     _ajouter_brouillon_valide(odoo, move_id=600)
@@ -406,17 +412,33 @@ def test_quatre_yeux_refus_chaque_controle(
         journal, mid, 600, c12="orange" if cas == "C12_journal" else "vert"
     )
 
-    if cas == "C2":
+    if cas == "C1_vide":
+        odoo.moves[600]["ref"] = ""
+    elif cas == "C1_nom_date":
+        odoo.moves[600]["ref"] = "Technipro 03/04/2025"
+        mailpit.texte_pdf = "Facture Technipro 03/04/2025 Total TTC 120,00 €"
+    elif cas == "C1_absent_pdf":
+        odoo.moves[600]["ref"] = "FA-001-2025-9999"
+    elif cas == "C1_date_seule":
+        odoo.moves[600]["ref"] = "03/04/2025"
+        mailpit.texte_pdf = "Facture 03/04/2025 Total TTC 120,00 €"
+    elif cas == "C1_bc":
+        odoo.moves[600]["ref"] = "BC-001-2025-0001"
+        mailpit.texte_pdf = "Facture BC-001-2025-0001 Total TTC 120,00 €"
+    elif cas == "C1_siren_pdf":
+        odoo.moves[600]["ref"] = "123456789"
+        mailpit.texte_pdf = "Facture SIREN: 123456789 Total TTC 120,00 €"
+    elif cas == "C2":
         odoo.moves[600]["amount_total"] = 125.0
-        mailpit.texte_pdf = "Facture Total TTC 125,00 €"
+        mailpit.texte_pdf = "Facture FA-001-2025-0001 Total TTC 125,00 €"
     elif cas == "C4":
-        mailpit.texte_pdf = "Facture 120,00 € IBAN FR76 9999 8888 7777 6666 5555 444"
+        mailpit.texte_pdf = "Facture FA-001-2025-0001 120,00 € IBAN FR76 9999 8888 7777 6666 5555 444"
     elif cas == "C6":
         odoo.moves[600]["amount_untaxed"] = 110.0
         odoo.moves[600]["amount_tax"] = 22.0
         odoo.moves[600]["amount_total"] = 132.0
         odoo.move_lines[6001]["price_subtotal"] = 110.0
-        mailpit.texte_pdf = "Facture Total TTC 132,00 €"
+        mailpit.texte_pdf = "Facture FA-001-2025-0001 Total TTC 132,00 €"
     elif cas == "C7":
         odoo.move_lines[6001]["tax_ids"] = [2]  # 10% != 20% du BC
     elif cas == "C8":
@@ -513,3 +535,55 @@ def test_mails_sortants_encadres_et_journalisation(tmp_path: Path) -> None:
     for ligne in lignes:
         evt = Evenement.model_validate_json(ligne)
         assert evt.run_id == "test"
+
+
+def test_poser_verdict_doublon_interdit_piece_comptabilisee(tmp_path: Path) -> None:
+    journal = JournalJSONL(tmp_path / "journal.jsonl", run_id="test")
+    odoo = FakeOdoo()
+    _ajouter_brouillon_valide(odoo, move_id=700, state="posted")
+    _ajouter_brouillon_valide(odoo, move_id=701, state="draft")
+    gw = GatewayDibou(odoo=odoo, mailpit=FakeMailpit(), journal=journal, run_id="test")  # type: ignore[arg-type]
+
+    # Pièce déjà comptabilisée -> refusé
+    with pytest.raises(RefusGatewayError, match="déjà comptabilisée"):
+        gw.poser_verdict(
+            Verdict(
+                message_id="<dup@nordissolutions.fr>",
+                piece_index=0,
+                type_mail="FACTURE",
+                couleur="rouge",
+                verdict_principal="DOUBLON",
+                verdicts=["DOUBLON"],
+                facture_odoo_id=700,
+            )
+        )
+    refus = journal.lire_evenements(type_evt="refus_gateway")
+    assert len(refus) == 1
+
+    # None -> accepté
+    v_none = gw.poser_verdict(
+        Verdict(
+            message_id="<dup@nordissolutions.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur="rouge",
+            verdict_principal="DOUBLON",
+            verdicts=["DOUBLON"],
+            facture_odoo_id=None,
+        )
+    )
+    assert v_none.facture_odoo_id is None
+
+    # Brouillon -> accepté
+    v_draft = gw.poser_verdict(
+        Verdict(
+            message_id="<dup2@nordissolutions.fr>",
+            piece_index=0,
+            type_mail="FACTURE",
+            couleur="rouge",
+            verdict_principal="DOUBLON",
+            verdicts=["DOUBLON"],
+            facture_odoo_id=701,
+        )
+    )
+    assert v_draft.facture_odoo_id == 701

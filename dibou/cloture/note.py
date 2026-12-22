@@ -124,7 +124,7 @@ def rediger_note_cloture(
         tarif or {"input_per_1m": 0.0, "cached_input_per_1m": 0.0, "output_per_1m": 0.0},
     )
     if registre_depenses is not None and cout > 0:
-        registre_depenses.enregistrer_cout(journal.run_id, cout)
+        registre_depenses.enregistrer_cout_cloture(journal.run_id, cout)
 
     if ENTETE_PROPOSITION not in texte:
         texte = f"> {ENTETE_PROPOSITION}\n\n{texte}"

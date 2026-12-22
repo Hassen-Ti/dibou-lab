@@ -9,7 +9,7 @@ import operator
 import re
 import time
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from dibou.contrat import (
     TYPES_MAIL_SORTANT_AUTORISES,
@@ -577,7 +577,7 @@ class GatewayDibou:
     def creer_brouillon(
         self,
         *,
-        type_piece: str,
+        type_piece: Literal["in_invoice", "in_refund"],
         message_id: str,
         piece_index: int = 0,
         fournisseur_id: int | None = None,
@@ -924,6 +924,31 @@ class GatewayDibou:
     def poser_verdict(self, verdict: Verdict | dict[str, Any]) -> Verdict:
         t0 = time.perf_counter()
         valide = verdict if isinstance(verdict, Verdict) else Verdict.model_validate(verdict)
+        if (
+            ("DOUBLON" in valide.verdicts or valide.verdict_principal == "DOUBLON")
+            and valide.facture_odoo_id is not None
+        ):
+            moves = self.odoo.read(
+                "account.move", [int(valide.facture_odoo_id)], fields=["id", "state"]
+            )
+            if moves and str(moves[0].get("state") or "") == "posted":
+                raison = (
+                    "Verdict DOUBLON : interdit de renseigner facture_odoo_id d'une pièce "
+                    f"déjà comptabilisée ({valide.facture_odoo_id}). Laissez facture_odoo_id=None "
+                    "ou référencez uniquement l'ID d'un brouillon créé pour ce mail."
+                )
+                self.journal.enregistrer(
+                    noeud="outil.poser_verdict",
+                    type_evt="refus_gateway",
+                    message_id=valide.message_id,
+                    duree_ms=(time.perf_counter() - t0) * 1000.0,
+                    contenu={
+                        "outil": "poser_verdict",
+                        "facture_odoo_id": valide.facture_odoo_id,
+                        "raison": raison,
+                    },
+                )
+                raise RefusGatewayError(raison, modele="account.move", methode="poser_verdict")
         self.journal.enregistrer(
             noeud="outil.poser_verdict",
             type_evt="verdict",

@@ -65,8 +65,11 @@ class RegistreDepenses:
 
     def lire(self) -> dict[str, Any]:
         if not self.chemin.exists():
-            return {"total_usd": 0.0, "par_run": {}}
-        return json.loads(self.chemin.read_text(encoding="utf-8"))
+            return {"total_usd": 0.0, "par_run": {}, "par_cloture": {}}
+        data = json.loads(self.chemin.read_text(encoding="utf-8"))
+        data.setdefault("par_run", {})
+        data.setdefault("par_cloture", {})
+        return data
 
     def total_usd(self) -> float:
         return round(float(self.lire().get("total_usd") or 0.0), 6)
@@ -75,12 +78,34 @@ class RegistreDepenses:
         data = self.lire()
         return round(float((data.get("par_run") or {}).get(run_id, 0.0)), 6)
 
+    def depense_cloture_usd(self, run_id: str) -> float:
+        data = self.lire()
+        return round(float((data.get("par_cloture") or {}).get(run_id, 0.0)), 6)
+
     def enregistrer_cout(self, run_id: str, cout_usd: float) -> dict[str, Any]:
         data = self.lire()
         par_run = dict(data.get("par_run") or {})
+        par_cloture = dict(data.get("par_cloture") or {})
         par_run[run_id] = round(float(par_run.get(run_id, 0.0)) + max(0.0, float(cout_usd)), 6)
         data["par_run"] = par_run
-        data["total_usd"] = round(sum(par_run.values()), 6)
+        data["par_cloture"] = par_cloture
+        data["total_usd"] = round(sum(par_run.values()) + sum(par_cloture.values()), 6)
+        data["maj_le"] = datetime.now(UTC).isoformat()
+        self.chemin.parent.mkdir(parents=True, exist_ok=True)
+        self.chemin.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return data
+
+    def enregistrer_cout_cloture(self, run_id: str, cout_usd: float) -> dict[str, Any]:
+        """Enregistre le coût de la clôture dans une entrée distincte `par_cloture`."""
+        data = self.lire()
+        par_run = dict(data.get("par_run") or {})
+        par_cloture = dict(data.get("par_cloture") or {})
+        par_cloture[run_id] = round(
+            float(par_cloture.get(run_id, 0.0)) + max(0.0, float(cout_usd)), 6
+        )
+        data["par_run"] = par_run
+        data["par_cloture"] = par_cloture
+        data["total_usd"] = round(sum(par_run.values()) + sum(par_cloture.values()), 6)
         data["maj_le"] = datetime.now(UTC).isoformat()
         self.chemin.parent.mkdir(parents=True, exist_ok=True)
         self.chemin.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

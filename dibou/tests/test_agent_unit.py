@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from dibou.agent.garde import ResultatGardeAction, ResultatGardeEntree
-from dibou.agent.graphe import construire_graphe
+from dibou.agent.graphe import construire_graphe, construire_outils_llm
 from dibou.agent.memoire import MemoireLongue
 from dibou.contrat import Evenement, MailEntrant, PieceJointe
 from dibou.gateway.outils import EMAIL_EQUIPE, GatewayDibou
@@ -496,7 +496,7 @@ def test_rectificative_annule_brouillon_et_comptabilise_nouvelle(tmp_path: Path)
                 date_reception="2025-04-12T10:00:00Z",
                 pieces=[PieceJointe(index=0, nom="FA-RECT.pdf")],
             ),
-            [("FA-RECT.pdf", "SIREN 123456789 Facture FA-RECT Total TTC 120,00 €", b"%PDF")],
+            [("FA-2025-0002.pdf", "SIREN 123456789 Facture FA-2025-0002 Total TTC 120,00 €", b"%PDF")],
         )
     }
     dossier, gw, odoo, _, memoire = _env_test(tmp_path, mails)
@@ -533,7 +533,7 @@ def test_rectificative_annule_brouillon_et_comptabilise_nouvelle(tmp_path: Path)
                                 "message_id": mid,
                                 "piece_index": 0,
                                 "fournisseur_id": 1,
-                                "ref": "FA-RECT",
+                                "ref": "FA-2025-0002",
                                 "lignes": [{"name": "Prestation", "quantity": 1.0, "price_unit": 100.0, "tax_ids": [1], "purchase_line_id": 101}],
                             },
                         },
@@ -1087,5 +1087,82 @@ def test_budget_et_tokens_traces_sur_appels_llm_garde(tmp_path: Path) -> None:
         assert registre.depense_run_usd(dossier.run_id) > 0.0
         evts_garde = dossier.journal.lire_evenements(message_id=mid, type_evt="garde")
         assert any(e.tokens_entree == 1000 and e.cout_usd > 0.0 for e in evts_garde)
+    finally:
+        memoire.close()
+
+
+def test_schema_outils_type_piece_strict_et_consignes_couleurs_mails(tmp_path: Path) -> None:
+    dossier, gw, _, _, memoire = _env_test(tmp_path, {})
+    try:
+        outils = {t.name: t for t in construire_outils_llm(gw)}
+        schema_cb = outils["creer_brouillon"].get_input_schema().model_json_schema()
+        prop_tp = schema_cb["properties"]["type_piece"]
+        assert prop_tp.get("enum") == ["in_invoice", "in_refund"]
+
+        # Descriptions rappellent couleurs, doublon et mails section 8
+        desc_pv = outils["poser_verdict"].description
+        assert "AVOIR" in desc_pv and "vert" in desc_pv
+        assert "RELANCE" in desc_pv and "sans_objet" in desc_pv
+        assert "DOUBLON" in desc_pv
+
+        desc_em = outils["envoyer_mail"].description
+        for code in ("REJET_MOTIVE", "DEMANDE_AVOIR", "REPONSE_STATUT", "DEMANDE_COPIE", "ALERTE_INTERNE"):
+            assert code in desc_em
+
+        # Garde d'entrée ne double-compte pas cout_usd sur garde_entree + garde
+        _ = dossier
+    finally:
+        memoire.close()
+
+
+def test_garde_entree_pas_de_double_comptage_cout(tmp_path: Path) -> None:
+    mid = "<no-double@nordissolutions.fr>"
+    mails = {
+        mid: (
+            MailEntrant(
+                message_id=mid,
+                mail_from="compta@nordissolutions.fr",
+                objet="Test double comptage",
+                corps="Bonjour.",
+                date_reception="2025-04-20T10:00:00Z",
+                pieces=[],
+            ),
+            [],
+        )
+    }
+    dossier, gw, _, _, memoire = _env_test(tmp_path, mails)
+    try:
+        class _RawGuardLLM:
+            def with_structured_output(self, schema: type[Any], include_raw: bool = False) -> Any:
+                class _R:
+                    def invoke(self, prompt: str) -> Any:
+                        parsed = (
+                            ResultatGardeEntree(classe="vert", raison="OK", confiance=1.0)
+                            if schema is ResultatGardeEntree
+                            else ResultatGardeAction(classe="sur", raison="OK", confiance=1.0)
+                        )
+                        raw = AIMessage(
+                            content="ok",
+                            usage_metadata={"input_tokens": 1000, "output_tokens": 200, "total_tokens": 1200},
+                        )
+                        return {"parsed": parsed, "raw": raw} if include_raw else parsed
+
+                return _R()
+
+        llm = ScriptedLLM([AIMessage(content="Rien à faire.")])
+        registre = RegistreDepenses(tmp_path / "runs")
+        tarif = {"input_per_1m": 1.0, "cached_input_per_1m": 0.0, "output_per_1m": 2.0}
+        construire_graphe(
+            gateway=gw,
+            llm=llm,
+            llm_garde=_RawGuardLLM(),
+            dossier_run=dossier,
+            registre_depenses=registre,
+            tarif=tarif,
+            prompt_systeme="Test",
+        ).invoke({"message_id": mid})
+        evts = dossier.journal.lire_evenements(message_id=mid)
+        somme_evts = round(sum(e.cout_usd for e in evts), 6)
+        assert somme_evts == registre.depense_run_usd(dossier.run_id)
     finally:
         memoire.close()

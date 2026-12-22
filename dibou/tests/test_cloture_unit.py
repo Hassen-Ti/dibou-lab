@@ -343,3 +343,46 @@ def test_controle_chiffre_invente_et_zero_paiement(tmp_path: Path) -> None:
     assert "9876,54" in res_hallu["chiffres_inventes"]
     assert "42" in res_hallu["chiffres_inventes"]
     assert verifier_chiffres_note("Total 440,00 € au 30/04/2025.", {"total": 440.0}) == []
+
+
+def test_cloture_enregistre_cout_separe_dans_depenses(tmp_path: Path) -> None:
+    from dibou.runs import RegistreDepenses
+
+    runs_dir = tmp_path / "runs"
+    dossier_run = runs_dir / "r_clo"
+    dossier_cloture = dossier_run / "cloture"
+    dossier_cloture.mkdir(parents=True)
+    journal = JournalJSONL(dossier_run / "evenements.jsonl", run_id="r_clo")
+    reg = RegistreDepenses(runs_dir)
+    reg.enregistrer_cout("r_clo", 0.05)
+
+    class _LLMUsage:
+        def invoke(self, messages: Any) -> AIMessage:
+            return AIMessage(
+                content=f"{ENTETE_PROPOSITION}\n\nTotal 440,00 €.",
+                usage_metadata={"input_tokens": 1000, "output_tokens": 200, "total_tokens": 1200},
+            )
+
+    prop = {
+        "date_reference": "2025-04-30",
+        "horizon": "2025-05-30",
+        "nb_incluses": 1,
+        "nb_exclues": 0,
+        "total_a_payer_eur": 440.0,
+        "total_escompte_eur": 0.0,
+    }
+    etats = {"date_cloture": "2025-04-30", "nb_factures_comptabilisees": 1}
+    tarif = {"input_per_1m": 1.0, "cached_input_per_1m": 0.0, "output_per_1m": 5.0}
+    res = rediger_note_cloture(
+        proposition=prop,
+        etats=etats,
+        dossier_cloture=dossier_cloture,
+        journal=journal,
+        llm=_LLMUsage(),
+        registre_depenses=reg,
+        tarif=tarif,
+    )
+    assert res["cout_usd"] == 0.002
+    assert reg.depense_run_usd("r_clo") == 0.05
+    assert reg.depense_cloture_usd("r_clo") == 0.002
+    assert reg.total_usd() == 0.052

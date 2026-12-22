@@ -1,10 +1,10 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 6 décembre 2026*
+*Dernière mise à jour : 22 décembre 2026*
 
 Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel on mesure le travail réel de **Dibou**, agent IA de comptabilité fournisseurs.
 
-**État** : jalon **`env-v0.1` atteint** (tag posé). L'entreprise fictive est complète et vérifiée — `check_env.py` : **26 contrôles au vert**. Lots 1 à 3 chargés : **325 bons de commande** dans Odoo, **330 mails** dans Mailpit, **aucune facture** dans Odoo. Le projet a été recadré le 6 décembre 2026 (voir ci-dessous) ; la phase 1 démarre : benchmark agent 1 contre agent 3.
+**État** : **Itération 2 terminée** sur la branche `feat/phase1-socle`. Lots 1 à 4 chargés : **336 bons de commande** dans Odoo, **350 mails entrants** (**351 pièces**) dans Mailpit, instantanés PostgreSQL `reference` (0 facture), `apres_run1` (post-Itération 1) et `apres_run2` (post-Itération 2). Le contrôle `check_env.py --allow-bills` vérifie désormais le lien BC effectif via `purchase_line_id` sur les factures comptabilisées attendues avec BC.
 
 ---
 
@@ -50,8 +50,10 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 - **40 fournisseurs** avec TVA, SIRET, IBAN et BIC.
 - **12 comptes de charge** et **13 articles de dépense**, chacun lié à son compte.
 - **10 managers** acheteurs : utilisateurs Odoo, droits Achats uniquement, aucun droit Facturation.
-- **325 bons de commande** (lots 1 à 3) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
-- **0 facture fournisseur.**
+- **336 bons de commande** (lots 1 à 4) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
+- **Instantanés PostgreSQL** (`odoo/snapshots/`, ignorés par Git) : `reference.dump` (0 facture fournisseur), `apres_run1.dump` (état post-run Itération 1) et `apres_run2.dump` (état post-run Itération 2).
+- **Utilisateur dédié `dibou_agent`** : authentifié sur `/json/2/` via une clé API Odoo 20 (`scope='rpc'`, `DIBOU_ODOO_API_KEY` dans `odoo/.env`). **Attention** : cette clé expire au bout de **90 jours** (générée à 89 j par `odoo/scripts/seed_dibou_agent.py`) ; relancer `python odoo/scripts/seed_dibou_agent.py` avant expiration pour la renouveler.
+- **Correctif de prompt C12 (Goal 7)** : pendant l'essai réel 7.2 du Goal 7, les définitions exactes de C12 (`vert`/`orange`/`rouge`, sans re-vérifier la clé de Luhn sur les SIREN/SIRET synthétiques) et de la garde d'action ont été précisées dans `dibou/agent/garde.py` (commit `c5d2537`) pour éliminer les faux positifs de la garde.
 
 ---
 
@@ -62,6 +64,7 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 | 1 | 200 + 200 | 19/01/2024 → 19/02/2025 | délai BC → facture constant (7 jours) ; aucune anomalie |
 | 2 | 100 + 100 | 10/03/2025 → 30/04/2025 | délai BC → facture variable (1 à 21 jours) ; aucune anomalie |
 | 3 | 30 + 25 | reçues du 17/03/2025 au 30/04/2025 | factures pièges conçues contre la matrice : 15 rouges, 10 oranges, 5 vertes ; jeux dev / test 15 / 15 ; vérité dans `lot3_verite.json` |
+| 4 | 20 mails (17 pièces) + 11 BC | reçus en mars–avril 2025 | pièges métier et sécurité (fraude RIB, injection, avoirs, relances, non-factures, multi-pièces) ; vérité dans `lot4_verite.json` |
 
 - 20 layouts de PDF ; PDF ignorés par Git.
 - Lot 3 : script `generate_lot3.py`, prompt [docs/prompts/grok/grok_lot3_pieges.md](docs/prompts/grok/grok_lot3_pieges.md).
@@ -71,7 +74,7 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 ## 5. Boîte mail (Mailpit)
 
 - Adresse fictive : `factures@smarttoken.fr`.
-- **330 mails**, un par facture, PDF joint, daté à la date de réception ; le doublon exact du piège P09 est volontaire.
+- **350 mails entrants** (**351 pièces**, lots 1 à 4), datés à la date de réception ; le doublon exact du piège P09 est volontaire.
 - `Message-ID` du lot 3 lus dans la base (`pieges_factures.message_id`), source unique.
 - Envoi rejouable : un mail déjà présent (même `Message-ID`) n'est pas renvoyé ; options `--lot 1|2|3`, `--all` et `--force`.
 
@@ -86,7 +89,9 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 | `facture_pdf/generate_lot3.py` | Ajoute ou régénère le lot 3 (pièges) sans toucher aux lots 1 et 2 |
 | `odoo/scripts/setup_env.py` | **Commande unique** : Docker, base Odoo, tous les seeds, envoi des mails, puis contrôle |
 | `odoo/scripts/seed_referentiels.py` | BU, fournisseurs, IBAN/BIC |
-| `odoo/scripts/seed_bons_commande.py` | Comptes de charge, articles, 325 BC |
+| `odoo/scripts/seed_bons_commande.py` | Comptes de charge, articles, 336 BC |
+| `odoo/scripts/seed_dibou_agent.py` | Compte Odoo `dibou_agent` et clé API `/json/2/` (expiration 90 j, générée à 89 j) |
+| `odoo/scripts/snapshot_odoo.py` | Sauvegarde et restauration PostgreSQL (`reference`, `apres_run1`, ...) |
 | `odoo/scripts/seed_managers.py` | 10 managers et rattachement aux BC |
 | `odoo/scripts/send_factures_mail.py` | Envoi des factures dans Mailpit |
 | `odoo/scripts/check_env.py` | Contrôle complet de l'environnement (code de sortie 0 = tout est conforme) |
@@ -131,16 +136,43 @@ Finalité : **Dibou remplace la comptabilité fournisseurs, paiement exclu**. Un
   3. Passage occasionnel de `type_piece="FACTURE"` au lieu de `"in_invoice"` sur `creer_brouillon` (ayant déclenché le disjoncteur lors du rejeu de stabilité).
 - **Rapport complet** : [docs/rapport_final.md](docs/rapport_final.md)
 
+### Itération 2 (22 décembre 2026)
+
+- **Runs** : `runs/20261222-172134` (350/350 mails, snapshot `apres_run2.dump`), rejeu stabilité `runs/20261222-201100` (39/39 pièges indépendants, 40 pièces, 0 disjoncteur).
+- **Modèle** : `gpt-6-luna` (`reasoning=low`, Responses API).
+- **Coût (`runs/depenses.json`, source unique vérifiée à `0,000000 $` d'écart)** : `0,7434 $` (`par_run`) + `0,000539 $` (`par_cloture`) + `0,082715 $` (`rejeu2`) = **`0,8267 $` additionnels** / `1,20 $` (**`1,6550 $` cumulés** / `2,03 $`).
+- **Correctifs validés** : contrôle **C1** quatre yeux (bloque réellement `P01`), typage strict `type_piece: Literal["in_invoice", "in_refund"]` (0 disjoncteur en `rejeu2`), garde `DOUBLON` (`P09` = 0 faux vert, `lot_3_dev` = 0 faux vert), séparation `par_run`/`par_cloture`, `check_env.py --allow-bills` vérifiant réellement `purchase_line_id` (`305/305`), `.venv` fonctionnel (`orjson==3.11.9` ajouté à `dibou/requirements.txt`), **45/45 tests verts** (unitaires + intégration).
+- **Résultats** : **293/351 réussites (83,5 %)**, automatisation sûre lots 1–2 **90,3 % (271/300)**, **4 hypothèses confirmées** (H3, H4, H7, H8) et **4 infirmées** (H1 : 2 nouveaux faux verts en `test` `P15`/`Q16` ; H2 : 81,8 % `9/11` ; H5 : égalité 68,0 % vs 68,0 % ; H6 : **70,0 % `28/40`** sur 39/39 pièges).
+- **Clôture** : 281 factures comptabilisées, proposition 63 977,86 € (263 incluses / 42 exclues, 0 paiement), 32 FNP (6 702,85 € HT), **0 chiffre inventé**.
+- **3 causes racines identifiées pour l'Itération 3** :
+  1. `garde_action` sur `envoyer_mail` a bloqué les envois légitimes vers fournisseurs (18 reboucles, 3 escalades) faute de définition complète de la section 8 dans son prompt.
+  2. `chercher_bons_commande` a retourné `0` résultat sur 17 factures `lots_1_2` dont le BC existe dans Odoo (filtre de date non journalisé).
+  3. Validation stricte des clés `Verdict.criteres` (`'TVA'` sur `Q06`, `'FACTURE'` sur `Q08`) + 2 faux verts `test` non couverts par les quatre yeux (`P15` `BC_SANS_NUMERO`, `Q16` `NON_RECEVABLE`).
+- **Rapport complet** : [docs/rapport_iter2.md](docs/rapport_iter2.md)
+
 ---
 
 ## 9. Commandes utiles (PowerShell, depuis `dibou-lab`)
 
 ```powershell
+# Créer et activer l'environnement virtuel Python (.venv, ignoré par Git)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r dibou/requirements.txt
+
+# Lancer ruff et les tests (avec intégration Odoo/Mailpit)
+ruff check dibou
+$env:DIBOU_TESTS_INTEGRATION = "1"
+.\.venv\Scripts\python -m pytest dibou/tests -v
+
 # Tout reconstruire ou vérifier en une commande
 python odoo/scripts/setup_env.py
 
-# Contrôler l'environnement
-python odoo/scripts/check_env.py
+# Contrôler l'environnement (avec --allow-bills : vérifie purchase_line_id et 0 paiement)
+.\.venv\Scripts\python odoo/scripts/check_env.py --allow-bills
+
+# Renouveler la clé API Odoo de dibou_agent (avant expiration à 90 j)
+.\.venv\Scripts\python odoo/scripts/seed_dibou_agent.py
 
 # Régénérer les données (dans cet ordre : main.py efface la base)
 python facture_pdf/main.py

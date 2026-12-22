@@ -342,26 +342,122 @@ def main() -> int:
         check("Totaux BC HT/TVA/TTC identiques à SQLite au centime", len(total_mismatches) == 0, f"écarts={len(total_mismatches)}")
         check("Acheteur (manager) correct sur tous les BC", len(wrong_buyer) == 0, f"écarts={len(wrong_buyer)}")
 
-        # 7. Factures fournisseurs, 0 paiement & équilibre comptable
+        # 7. Factures fournisseurs, lien BC réel (purchase_line_id), 0 paiement & équilibre comptable
         bills = odoo.kw(
             "account.move",
             "search_read",
             [[("move_type", "in", ("in_invoice", "in_refund"))]],
-            {"fields": ["id", "name", "move_type", "invoice_origin", "state"]},
+            {"fields": ["id", "name", "move_type", "ref", "state", "invoice_line_ids"]},
         )
         if not args.allow_bills:
             check("0 facture fournisseur dans Odoo (saisie réservée à Dibou)", len(bills) == 0, f"trouvées={len(bills)}")
         else:
-            nb_factures = sum(1 for b in bills if b.get("move_type") == "in_invoice")
-            nb_avoirs = sum(1 for b in bills if b.get("move_type") == "in_refund")
+            # Construit depuis SQLite l'ensemble des références attendues avec/sans BC
+            refs_avec_bc = {
+                str(r["numero"]).strip().upper()
+                for r in conn.execute("SELECT numero FROM factures").fetchall()
+                if r["numero"]
+            }
+            refs_pieges_sans_bc: set[str] = set()
+            has_lot3_tbl = (
+                conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pieges_factures'"
+                ).fetchone()
+                is not None
+            )
+            if has_lot3_tbl:
+                for r in conn.execute(
+                    "SELECT numero_imprime, bc_numero_lie, bc_lot3_numero FROM pieges_factures"
+                ).fetchall():
+                    num = str(r["numero_imprime"] or "").strip().upper()
+                    if not num:
+                        continue
+                    if r["bc_numero_lie"] or r["bc_lot3_numero"]:
+                        refs_avec_bc.add(num)
+                    else:
+                        refs_pieges_sans_bc.add(num)
+            has_lot4_tbl = (
+                conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_pieces'"
+                ).fetchone()
+                is not None
+            )
+            if has_lot4_tbl:
+                for r in conn.execute(
+                    """
+                    SELECT numero_imprime, type_document, bc_numero_imprime, bc_lot4_numero
+                    FROM lot4_pieces
+                    WHERE type_document IN ('facture', 'rectificative')
+                    """
+                ).fetchall():
+                    num = str(r["numero_imprime"] or "").strip().upper()
+                    if not num:
+                        continue
+                    if r["bc_lot4_numero"] or r["bc_numero_imprime"]:
+                        refs_avec_bc.add(num)
+                    else:
+                        refs_pieges_sans_bc.add(num)
+
+            invoices = [b for b in bills if b.get("move_type") == "in_invoice"]
+            avoirs = [b for b in bills if b.get("move_type") == "in_refund"]
+            invoice_ids = [b["id"] for b in invoices]
+            invoice_ids_avec_bc: set[int] = set()
+            if invoice_ids:
+                inv_lines = odoo.kw(
+                    "account.move.line",
+                    "search_read",
+                    [
+                        [
+                            ("move_id", "in", invoice_ids),
+                            ("display_type", "in", (False, "product")),
+                            ("purchase_line_id", "!=", False),
+                        ]
+                    ],
+                    {"fields": ["move_id", "purchase_line_id"]},
+                )
+                for ln in inv_lines:
+                    mid_val = ln.get("move_id")
+                    if isinstance(mid_val, list) and mid_val:
+                        invoice_ids_avec_bc.add(int(mid_val[0]))
+
+            manquant_lien_bc = [
+                f"{b.get('ref') or b.get('name')} (id={b['id']})"
+                for b in invoices
+                if b.get("state") == "posted"
+                and str(b.get("ref") or "").strip().upper() in refs_avec_bc
+                and b["id"] not in invoice_ids_avec_bc
+            ]
+            pieges_sans_bc_count = sum(
+                1
+                for b in invoices
+                if b["id"] not in invoice_ids_avec_bc
+                and str(b.get("ref") or "").strip().upper() in refs_pieges_sans_bc
+            )
+            autres_sans_bc_count = sum(
+                1
+                for b in invoices
+                if b.get("state") != "cancel"
+                and b["id"] not in invoice_ids_avec_bc
+                and str(b.get("ref") or "").strip().upper() not in refs_pieges_sans_bc
+            )
             nb_posted = sum(1 for b in bills if b.get("state") == "posted")
             nb_draft = sum(1 for b in bills if b.get("state") == "draft")
             nb_cancel = sum(1 for b in bills if b.get("state") == "cancel")
-            sans_bc = sum(1 for b in bills if b.get("move_type") == "in_invoice" and not b.get("invoice_origin"))
             check(
                 "Factures et avoirs fournisseurs saisis par Dibou",
                 True,
-                f"factures={nb_factures}, avoirs={nb_avoirs}, posted={nb_posted}, draft={nb_draft}, cancel={nb_cancel}, sans_bc={sans_bc}",
+                (
+                    f"factures={len(invoices)}, avoirs={len(avoirs)}, posted={nb_posted}, "
+                    f"draft={nb_draft}, cancel={nb_cancel}, "
+                    f"avec_purchase_line_id={len(invoice_ids_avec_bc)}, "
+                    f"pieges_sans_bc={pieges_sans_bc_count}, autres_sans_bc={autres_sans_bc_count}"
+                ),
+            )
+            check(
+                "Lien BC effectif (purchase_line_id) sur factures comptabilisées attendues avec BC",
+                len(manquant_lien_bc) == 0,
+                f"manquants={len(manquant_lien_bc)}"
+                + (f" ({', '.join(manquant_lien_bc[:5])})" if manquant_lien_bc else ""),
             )
 
         nb_paiements = odoo.kw("account.payment", "search_count", [[]])
