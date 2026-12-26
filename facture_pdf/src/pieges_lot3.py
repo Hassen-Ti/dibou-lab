@@ -1198,7 +1198,12 @@ def _assert_names(
                 raise RuntimeError(f"indice de piège dans {item.spec.piege_id} : {blob}")
 
 
-def resolve_filenames(built: list[BuiltPiege], factures_dir: Path) -> None:
+def resolve_filenames(built: list[BuiltPiege], conn: sqlite3.Connection) -> None:
+    """Nomme les PDF. Une collision se juge sur la base, pas sur le disque.
+
+    Un PDF resté d'une génération précédente n'est pas une collision : il sera réécrit.
+    """
+    lots12 = {f"{row[0]}.pdf" for row in conn.execute("SELECT numero FROM factures")}
     for item in built:
         if item.spec.piege_id == "P01":
             item.pdf_name = "facture_technipro_20250403.pdf"
@@ -1207,7 +1212,7 @@ def resolve_filenames(built: list[BuiltPiege], factures_dir: Path) -> None:
         if not item.numero_imprime:
             raise RuntimeError(f"{item.spec.piege_id} sans numéro imprimable")
         piece = f"{item.numero_imprime}.pdf"
-        if (factures_dir / piece).exists():
+        if piece in lots12:
             if item.spec.piege_id != "P09":
                 raise RuntimeError(f"collision PDF inattendue pour {item.spec.piege_id}")
             item.pdf_name = f"{item.numero_imprime}_1.pdf"

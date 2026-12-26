@@ -85,8 +85,12 @@ def _under(base: Path, path: Path) -> bool:
         return False
 
 
-def delete_lot3(conn, factures_dir: Path, bc_dir: Path) -> int:
-    """Supprime les PDF du lot 3 uniquement sous output/ du dossier courant."""
+def delete_lot3(conn, factures_dir: Path, bc_dir: Path) -> list[Path]:
+    """Efface le lot 3 de la base, sans valider, et rend ses PDF à supprimer ensuite.
+
+    Rien n'est définitif tant que le nouveau lot 3 n'est pas construit : en cas d'erreur,
+    l'ancien reste entier, en base comme sur le disque.
+    """
     protected = _protected_names(conn)
     targets: list[Path] = []
     tables = {
@@ -103,7 +107,7 @@ def delete_lot3(conn, factures_dir: Path, bc_dir: Path) -> int:
     if "bons_commande" in tables:
         for row in conn.execute("SELECT numero FROM bons_commande WHERE lot = 3"):
             targets.append(bc_dir / f"{row['numero']}.pdf")
-    removed = 0
+    a_supprimer: list[Path] = []
     seen: set[Path] = set()
     for path in targets:
         resolved = path.resolve()
@@ -115,8 +119,7 @@ def delete_lot3(conn, factures_dir: Path, bc_dir: Path) -> int:
         if not (_under(factures_dir, path) or _under(bc_dir, path)):
             raise RuntimeError(f"refus de supprimer hors output/ courant : {path}")
         if path.exists():
-            path.unlink()
-            removed += 1
+            a_supprimer.append(path)
     if "pieges_tva_facture" in tables:
         conn.execute("DELETE FROM pieges_tva_facture")
     if "pieges_lignes_facture" in tables:
@@ -134,8 +137,7 @@ def delete_lot3(conn, factures_dir: Path, bc_dir: Path) -> int:
                 bc_ids,
             )
             conn.execute(f"DELETE FROM bons_commande WHERE id IN ({marks})", bc_ids)
-    conn.commit()
-    return removed
+    return a_supprimer
 
 
 def _pdf_text(path: Path) -> str:
@@ -239,12 +241,11 @@ def main() -> None:
     checksum_lot2_before = lot_checksum(conn, lot=2)
     lot12_paths = _lot12_pdfs(conn, factures_dir, bc_dir)
     pdf_before = _combined_hash(lot12_paths)
-    removed = delete_lot3(conn, factures_dir, bc_dir)
-    print(f"Lot 3 précédent retiré : {removed} PDF")
+    anciens_pdf = delete_lot3(conn, factures_dir, bc_dir)
 
     rng = random.Random(SEED_LOT3)
     built, unknown = build_lot3(conn, rng)
-    resolve_filenames(built, factures_dir)
+    resolve_filenames(built, conn)
 
     client_row = conn.execute("SELECT * FROM clients ORDER BY id LIMIT 1").fetchone()
     if client_row is None:
@@ -253,6 +254,9 @@ def main() -> None:
     manager_ids = [int(row["id"]) for row in conn.execute("SELECT id FROM managers ORDER BY id")]
     accounting = load_accounting_index(conn)
     persist_lot3(conn, built, unknown, int(client_row["id"]), manager_ids, accounting, factures_dir)
+    for path in anciens_pdf:
+        path.unlink()
+    print(f"Lot 3 précédent retiré : {len(anciens_pdf)} PDF")
 
     print(f"PDF factures lot 3 → {factures_dir}")
     n_fa = _render_factures(conn, built, client, factures_dir)

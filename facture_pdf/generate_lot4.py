@@ -52,6 +52,25 @@ def _lots123_pdfs(conn, factures_dir: Path, bc_dir: Path) -> tuple[list[Path], l
     return lot12, lot3
 
 
+def exiger_lot3_complet(conn, lot3_verite: dict) -> None:
+    """Refuse de construire sur un lot 3 absent, partiel ou différent de sa vérité."""
+    en_base: set[tuple[str, str]] = set()
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pieges_factures'").fetchone():
+        en_base = {
+            (r["piege_id"], r["numero_imprime"] or "")
+            for r in conn.execute("SELECT piege_id, numero_imprime FROM pieges_factures")
+        }
+    attendu = {
+        (f["piege_id"], f["numero_imprime"] or "") for f in lot3_verite.get("factures") or []
+    }
+    n_bc = conn.execute("SELECT COUNT(*) FROM bons_commande WHERE lot = 3").fetchone()[0]
+    if len(en_base) != 30 or n_bc != 25 or en_base != attendu:
+        raise SystemExit(
+            f"Lot 3 incomplet en base ({len(en_base)}/30 factures, {n_bc}/25 BC) ou différent de "
+            "lot3_verite.json. Relancer d'abord generate_lot3.py."
+        )
+
+
 def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> int:
     tables = {
         r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -114,8 +133,10 @@ def main() -> int:
     if not lot3_verite_path.exists():
         raise SystemExit(f"Vérité lot 3 absente : {lot3_verite_path}")
 
+    lot3_verite = json.loads(lot3_verite_path.read_text(encoding="utf-8"))
     conn = get_connection(db_path)
     ensure_lot_column(conn)
+    exiger_lot3_complet(conn, lot3_verite)
     ensure_lot4_tables(conn)
 
     # Checksums AVANT
@@ -156,7 +177,6 @@ def main() -> int:
         json.dumps(verite_lot4, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    lot3_verite = json.loads(lot3_verite_path.read_text(encoding="utf-8"))
     verite_v04 = build_verite_v04_lots123(conn, lot3_verite)
     verite_v04_path = data_dir / "verite_v04_lots123.json"
     verite_v04_path.write_text(
