@@ -2,7 +2,7 @@
 """
 Commande unique idempotente qui construit ou vérifie toute l'entreprise fictive
 dibou-lab (ticket #16) :
-  1. Vérifie/crée odoo/.env et odoo/config/odoo.conf depuis leurs .example
+  1. Vérifie/crée odoo/.env, puis odoo/config/odoo.conf avec les mots de passe de .env
   2. Lance Docker Compose (PostgreSQL 16.16, Odoo 20, Mailpit) et attend la disponibilité
   3. Initialise la base Odoo 'smart_token' (FR, EUR, PCG français, Facturation,
      Achats, Analytique, société What is a Smart Token SAS) si elle n'existe pas encore
@@ -52,6 +52,42 @@ def load_dotenv(env_path: Path) -> dict[str, str]:
         k, v = line.split("=", 1)
         values[k.strip()] = v.strip().strip('"').strip("'")
     return values
+
+
+# Clés de odoo.conf dont la valeur vient de .env : un mot de passe ne s'écrit qu'à un endroit.
+CONF_DEPUIS_ENV = {
+    "admin_passwd": "ODOO_MASTER_PASSWORD",
+    "db_user": "POSTGRES_USER",
+    "db_password": "POSTGRES_PASSWORD",
+}
+
+
+def rendre_conf(modele: str, env_vals: dict[str, str]) -> str:
+    """Remplit le modèle odoo.conf avec les valeurs de .env."""
+    lignes = []
+    for ligne in modele.splitlines():
+        cle = ligne.split("=", 1)[0].strip()
+        variable = CONF_DEPUIS_ENV.get(cle)
+        if variable and "=" in ligne:
+            if not env_vals.get(variable):
+                raise ValueError(f"{variable} manquant ou vide dans {ENV_PATH}")
+            ligne = f"{cle} = {env_vals[variable]}"
+        lignes.append(ligne)
+    return "\n".join(lignes) + "\n"
+
+
+def ecarts_conf(conf: str, env_vals: dict[str, str]) -> list[str]:
+    """Clés de odoo.conf différentes de .env (sans jamais afficher de valeur)."""
+    ecarts = []
+    for ligne in conf.splitlines():
+        if "=" not in ligne:
+            continue
+        cle, valeur = (part.strip() for part in ligne.split("=", 1))
+        variable = CONF_DEPUIS_ENV.get(cle)
+        # Odoo peut avoir remplacé le mot de passe maître par son empreinte : non comparable.
+        if variable and not valeur.startswith("$pbkdf2") and valeur != env_vals.get(variable, ""):
+            ecarts.append(cle)
+    return ecarts
 
 
 def run(cmd: list[str], cwd: Path | None = None, input_text: str | None = None) -> None:
@@ -195,19 +231,26 @@ def main() -> int:
         else:
             print(f"Fichier manquant : {ENV_PATH}", file=sys.stderr)
             return 1
-    if not CONF_PATH.exists() and CONF_EXAMPLE_PATH.exists():
-        shutil.copyfile(CONF_EXAMPLE_PATH, CONF_PATH)
-        print(f"[INFO] {CONF_PATH} créé depuis {CONF_EXAMPLE_PATH.name}.")
 
     env_vals = load_dotenv(ENV_PATH)
+    if not CONF_PATH.exists() and CONF_EXAMPLE_PATH.exists():
+        try:
+            conf = rendre_conf(CONF_EXAMPLE_PATH.read_text(encoding="utf-8"), env_vals)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        CONF_PATH.write_text(conf, encoding="utf-8")
+        print(f"[INFO] {CONF_PATH} créé depuis {CONF_EXAMPLE_PATH.name} et .env.")
+    ecarts = ecarts_conf(CONF_PATH.read_text(encoding="utf-8"), env_vals) if CONF_PATH.exists() else []
+    if ecarts:
+        print(f"[ATTENTION] {CONF_PATH.name} diffère de .env pour : {', '.join(ecarts)}.")
     pg_user = env_vals.get("POSTGRES_USER", "odoo")
     odoo_url = os.getenv("ODOO_URL", env_vals.get("ODOO_URL", "http://127.0.0.1:8069"))
     odoo_db = os.getenv("ODOO_DB", env_vals.get("ODOO_DB", "smart_token"))
     odoo_user = os.getenv("ODOO_USER", env_vals.get("ODOO_USER", "admin"))
     odoo_password = os.getenv("ODOO_PASSWORD", env_vals.get("ODOO_PASSWORD"))
-    odoo_master_password = os.getenv(
-        "ODOO_MASTER_PASSWORD", env_vals.get("ODOO_MASTER_PASSWORD")
-    )
+    # Lu dans .env seulement : c'est de là que vient admin_passwd dans odoo.conf.
+    odoo_master_password = env_vals.get("ODOO_MASTER_PASSWORD")
     mailpit_url = os.getenv("MAILPIT_API_URL", "http://127.0.0.1:8025")
 
     if not odoo_password:
@@ -227,6 +270,13 @@ def main() -> int:
         if not odoo_master_password:
             print(
                 f"Mot de passe maître manquant : définis ODOO_MASTER_PASSWORD dans {ENV_PATH}.",
+                file=sys.stderr,
+            )
+            return 1
+        if "admin_passwd" in ecarts:
+            print(
+                f"Odoo refuserait de créer la base : admin_passwd ({CONF_PATH}) doit être égal à "
+                f"ODOO_MASTER_PASSWORD ({ENV_PATH}). Aligne les deux puis relance.",
                 file=sys.stderr,
             )
             return 1
