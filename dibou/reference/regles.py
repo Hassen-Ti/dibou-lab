@@ -18,6 +18,7 @@ from dibou.contrat import (
     MailSortantResume,
     Verdict,
 )
+from dibou.gateway.lecture_pdf import lire_total_tva
 from dibou.gateway.outils import EMAIL_EQUIPE, GatewayDibou
 from dibou.gateway.quatre_yeux import extraire_ibans_texte, normaliser_iban
 
@@ -35,10 +36,6 @@ _DATE_FR_RE = re.compile(r"\b(\d{2})/(\d{2})/(\d{4})\b")
 _DATE_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _MONTANT_HT_RE = re.compile(
     r"(?:Total\s+HT|Sous[\-\s]?total\s+HT|Net\s+HT|Subtotal)\s*[:\-]?\s*(\d+(?:[\s\u00a0]\d{3})*[.,]\d{2})",
-    re.IGNORECASE,
-)
-_MONTANT_TVA_RE = re.compile(
-    r"(?:Total\s+TVA|(?:TVA|VAT)\s*(?:\(?\s*\d+(?:[.,]\d+)?\s*%\s*\)?)?(?:\s*\(base[^)]*\))?)\s*[:\-]?\s*(\d+(?:[\s\u00a0]\d{3})*[.,]\d{2})",
     re.IGNORECASE,
 )
 _MONTANT_TTC_RE = re.compile(
@@ -81,7 +78,6 @@ def _extraire_champs(texte: str) -> ChampsExtraits:
     siret_m = _SIRET_RE.search(texte)
     tva_m = _TVA_ID_RE.search(texte)
     ht_m = _MONTANT_HT_RE.search(texte)
-    tva_amt_m = _MONTANT_TVA_RE.search(texte)
     ttc_m = _MONTANT_TTC_RE.search(texte)
     esc_m = _ESCOMPTE_RE.search(texte)
 
@@ -126,7 +122,7 @@ def _extraire_champs(texte: str) -> ChampsExtraits:
         tva_intracom=tva_id,
         iban=ibans[0] if ibans else None,
         montant_ht=_to_float(ht_m.group(1)) if ht_m else None,
-        montant_tva=_to_float(tva_amt_m.group(1)) if tva_amt_m else None,
+        montant_tva=lire_total_tva(texte),
         montant_ttc=_to_float(ttc_m.group(1)) if ttc_m else None,
         numero_bc=bc_m.group(1).upper() if bc_m else None,
         facture_citee=facture_citee,
