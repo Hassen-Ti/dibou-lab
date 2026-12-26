@@ -53,6 +53,7 @@ graph TD;
 	raisonner -.-> garde_action;
 	recevoir --> garde_entree;
 	conclure --> __end__;
+	raisonner -.-> raisonner;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

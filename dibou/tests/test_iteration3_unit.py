@@ -135,3 +135,48 @@ def test_schema_du_verdict_annonce_les_codes_de_criteres(tmp_path: Path) -> None
             assert code in schema
     finally:
         memoire.close()
+
+
+# --- Logique et état : verdict manquant, verdict corrigé -------------------------------------
+
+
+def test_agent_relance_quand_une_piece_est_sans_verdict(tmp_path: Path) -> None:
+    dossier, gw, _, _, memoire = _env_test(tmp_path, _mails(2))
+    recus: list[Any] = []
+
+    class LLM(ScriptedLLM):
+        def invoke(self, messages: Any) -> AIMessage:
+            recus.append(list(messages))
+            return super().invoke(messages)
+
+    llm = LLM(
+        [
+            _appel("creer_brouillon", {"type_piece": "in_invoice", "message_id": MID, "piece_index": 0}),
+            _appel("poser_verdict", {"verdict": _verdict(couleur="orange", verdict_principal="EXTRACTION_DOUTEUSE")}),
+            AIMessage(content="J'ai fini."),
+            _appel("creer_brouillon", {"type_piece": "in_invoice", "message_id": MID, "piece_index": 1}),
+            _appel("poser_verdict", {"verdict": _verdict(piece_index=1, couleur="rouge", verdict_principal="SANS_BC")}),
+            AIMessage(content="Terminé."),
+        ]
+    )
+    try:
+        res = construire_graphe(gateway=gw, llm=llm, dossier_run=dossier, prompt_systeme="T").invoke({"message_id": MID})
+        assert {v["piece_index"]: v["verdict_principal"] for v in res["verdicts"]} == {
+            0: "EXTRACTION_DOUTEUSE",
+            1: "SANS_BC",
+        }
+        rappel = recus[3][-1]
+        assert isinstance(rappel, HumanMessage) and "[1]" in str(rappel.content)
+    finally:
+        memoire.close()
+
+
+def test_agent_muet_relance_bornee_puis_verdict_de_repli(tmp_path: Path) -> None:
+    dossier, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    llm = ScriptedLLM([AIMessage(content="Rien à dire.")])
+    try:
+        res = construire_graphe(gateway=gw, llm=llm, dossier_run=dossier, prompt_systeme="T").invoke({"message_id": MID})
+        assert llm.calls == 3
+        assert [v["verdict_principal"] for v in res["verdicts"]] == ["EXTRACTION_DOUTEUSE"]
+    finally:
+        memoire.close()
