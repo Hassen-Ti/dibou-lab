@@ -95,3 +95,29 @@ def test_bc_trouve_par_son_numero_malgre_les_autres_filtres(tmp_path: Path) -> N
         assert trace[0].contenu["entree"]["date_debut"] == "2025-04-10"
     finally:
         memoire.close()
+
+
+# --- Architecture : la garde d'action connaît la règle qu'elle applique ----------------------
+
+
+def test_garde_action_recoit_la_section_8_de_la_matrice() -> None:
+    prompts: list[str] = []
+
+    class Garde:
+        def with_structured_output(self, schema: Any, **_: Any) -> Any:
+            class Runner:
+                def invoke(self, prompt: str) -> ResultatGardeAction:
+                    prompts.append(prompt)
+                    return ResultatGardeAction(classe="sur", raison="ok")
+
+            return Runner()
+
+    evaluer_garde_action(
+        nom_outil="envoyer_mail",
+        arguments={"type_mail": "REJET_MOTIVE", "destinataire": "compta@nordissolutions.fr"},
+        c12="vert",
+        llm_garde=Garde(),
+    )
+    for attendu in ("REJET_MOTIVE", "DEMANDE_AVOIR", "REPONSE_STATUT", "DEMANDE_COPIE", "pas encore posé"):
+        assert attendu in prompts[0]
+    assert "Paiement préparé" not in prompts[0]
