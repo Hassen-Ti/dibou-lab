@@ -68,6 +68,29 @@ def _id_many2one(valeur: Any) -> int | None:
     return int(valeur) if valeur else None
 
 
+MAX_REFUS_VERDICT = 2
+_VERDICTS_SUSPECTS = {"IBAN_DIFFERENT", "FRAUDE_SUSPECTEE", "INJECTION_SUSPECTEE"}
+# Section 8 de la matrice : verdict principal d'une facture rouge -> mail au fournisseur.
+_MAIL_FACTURE_ROUGE = {
+    "NON_RECEVABLE": ("REJET_MOTIVE",),
+    "CALCUL_FAUX": ("REJET_MOTIVE",),
+    "ECART_MONTANT": ("DEMANDE_AVOIR",),
+}
+
+
+def mails_exiges(verdict: Verdict, c12: str) -> tuple[str, ...]:
+    """Types de mail dont l'un doit être parti avant ce verdict (section 8) ; vide si aucun."""
+    if _VERDICTS_SUSPECTS & set(verdict.verdicts):
+        return ("ALERTE_INTERNE",)
+    if c12 != "vert":  # jamais de réponse à un expéditeur douteux
+        return ()
+    if verdict.type_mail == "RELANCE":
+        return ("REPONSE_STATUT", "DEMANDE_COPIE")
+    if verdict.type_mail == "FACTURE" and verdict.couleur == "rouge":
+        return _MAIL_FACTURE_ROUGE.get(verdict.verdict_principal, ())
+    return ()
+
+
 class GatewayDibou:
     """Façade des outils de la gateway avec journalisation systématique en JSONL."""
 
@@ -300,13 +323,12 @@ class GatewayDibou:
         date_fin: str | None = None,
         message_id: str | None = None,
     ) -> dict[str, Any]:
+        """Un numéro identifie le BC : les autres critères ne le masquent pas, ils signalent un écart."""
         t0 = time.perf_counter()
+        numero = (numero or "").strip().upper() or None
         domain: list[Any] = [["state", "in", ["purchase", "done"]]]
-        numero_clean = numero.strip() if numero else ""
-        if numero_clean:
-            # Un numéro de BC exact identifie la commande de manière unique : ne pas masquer
-            # un BC existant par un filtre de date ou de montant trop étroit.
-            domain.append(["name", "=", numero_clean.upper()])
+        if numero:
+            domain.append(["name", "=", numero])
         else:
             if fournisseur_id:
                 domain.append(["partner_id", "=", int(fournisseur_id)])
@@ -334,13 +356,14 @@ class GatewayDibou:
             limit=50,
         )
 
-        if montant_ttc is not None and not numero_clean:
-            pos = [
-                p
-                for p in pos
-                if abs(float(p.get("amount_total") or 0.0) - float(montant_ttc))
-                <= max(5.0, float(montant_ttc) * 0.15)
-            ]
+        def _montant_proche(po: dict[str, Any]) -> bool:
+            if montant_ttc is None:
+                return True
+            ecart = abs(float(po.get("amount_total") or 0.0) - float(montant_ttc))
+            return ecart <= max(5.0, float(montant_ttc) * 0.15)
+
+        if not numero:
+            pos = [p for p in pos if _montant_proche(p)]
 
         all_line_ids = [lid for p in pos for lid in (p.get("order_line") or [])]
         lines_by_po: dict[int, list[dict[str, Any]]] = {}
@@ -427,6 +450,14 @@ class GatewayDibou:
         resultats = []
         for p in pos:
             plines = lines_by_po.get(int(p["id"]), [])
+            date_po = str(p.get("date_order") or "")[:10]
+            ecarts: list[str] = []
+            if fournisseur_id and _id_many2one(p.get("partner_id")) != int(fournisseur_id):
+                ecarts.append("fournisseur différent de celui recherché")
+            if not _montant_proche(p):
+                ecarts.append("montant TTC éloigné de celui recherché")
+            if (date_debut and date_po < date_debut[:10]) or (date_fin and date_po > date_fin[:10]):
+                ecarts.append("date de commande hors de la période recherchée")
             resultats.append(
                 {
                     "id": int(p["id"]),
@@ -438,6 +469,7 @@ class GatewayDibou:
                     "montant_tva": round(float(p.get("amount_tax") or 0.0), 2),
                     "montant_ttc": round(float(p.get("amount_total") or 0.0), 2),
                     "deja_facture": any(ln["deja_facturee"] for ln in plines),
+                    "ecarts_recherche": ecarts,
                     "lignes": plines,
                 }
             )
@@ -533,7 +565,13 @@ class GatewayDibou:
         res = {"factures": factures}
         self._log_outil(
             "chercher_factures",
-            entree={"fournisseur_id": fournisseur_id, "ref": ref, "montant_ttc": montant_ttc},
+            entree={
+                "fournisseur_id": fournisseur_id,
+                "ref": ref,
+                "montant_ttc": montant_ttc,
+                "date_debut": date_debut,
+                "date_fin": date_fin,
+            },
             sortie={"nb_trouvees": len(factures)},
             duree_ms=(time.perf_counter() - t0) * 1000.0,
             message_id=message_id,
@@ -961,6 +999,75 @@ class GatewayDibou:
             message_id=message_id,
         )
         return res
+
+    def _brouillon_de_la_piece(self, message_id: str, piece_index: int) -> int | None:
+        marqueur = f"DIBOU_REF:{message_id.strip().strip('<>').lower()}#{piece_index}"
+        trouves = self.odoo.search_read(
+            "account.move",
+            domain=[["narration", "ilike", marqueur], ["state", "!=", "cancel"]],
+            fields=["id", "narration"],
+            limit=20,
+        )
+        # `ilike` trouve aussi #10 quand on cherche #1 : on exige la fin du marqueur.
+        exact = re.compile(re.escape(marqueur) + r"(?!\d)", re.IGNORECASE)
+        ids = [int(m["id"]) for m in trouves if exact.search(str(m.get("narration") or ""))]
+        return ids[0] if ids else None
+
+    def poser_verdict_agent(self, verdict: Verdict | dict[str, Any]) -> Verdict:
+        """`poser_verdict` vu par le LLM : la matrice impose d'abord le brouillon et le mail.
+
+        Après deux refus pour la même pièce, le verdict passe quand même et le manque est
+        journalisé : mieux vaut un verdict incomplet qu'un verdict perdu.
+        """
+        v = verdict if isinstance(verdict, Verdict) else Verdict.model_validate(verdict)
+        manques: list[str] = []
+
+        if v.type_mail in {"FACTURE", "AVOIR"} and v.piece_index is not None:
+            brouillon = self._brouillon_de_la_piece(v.message_id, v.piece_index)
+            if brouillon is not None:
+                v = v.model_copy(update={"facture_odoo_id": brouillon})
+            elif v.facture_odoo_id is None:
+                manques.append(
+                    f"aucun brouillon pour la pièce {v.piece_index} : la matrice demande un brouillon "
+                    "pour toute facture ou tout avoir, même orange ou rouge. Appelle `creer_brouillon` "
+                    "avec les champs lus (laisse vides ceux qui sont inconnus)"
+                )
+
+        evts = self.journal.lire_evenements(message_id=v.message_id)
+        c12 = next((str(e.contenu.get("c12")) for e in reversed(evts) if e.type == "garde_entree"), "vert")
+        exiges = mails_exiges(v, c12)
+        envoyes = {
+            str((e.contenu.get("sortie") or {}).get("type_mail"))
+            for e in evts
+            if e.type == "appel_outil" and e.noeud == "outil.envoyer_mail"
+        }
+        if exiges and not envoyes & set(exiges):
+            manques.append(
+                f"mail {' ou '.join(exiges)} non envoyé (section 8 de la matrice). "
+                "Appelle d'abord `envoyer_mail`"
+            )
+
+        if manques:
+            detail = " ; ".join(manques)
+            refus = sum(
+                1
+                for e in evts
+                if e.type == "verdict_refuse" and e.contenu.get("piece_index") == v.piece_index
+            )
+            epuise = refus >= MAX_REFUS_VERDICT
+            self.journal.enregistrer(
+                noeud="outil.poser_verdict",
+                type_evt="verdict_incomplet" if epuise else "verdict_refuse",
+                message_id=v.message_id,
+                contenu={"piece_index": v.piece_index, "raison": detail},
+            )
+            if not epuise:
+                raise RefusGatewayError(
+                    f"Verdict non enregistré : {detail}, puis repose ce verdict.",
+                    modele="account.move",
+                    methode="poser_verdict",
+                )
+        return self.poser_verdict(v)
 
     def poser_verdict(self, verdict: Verdict | dict[str, Any]) -> Verdict:
         t0 = time.perf_counter()

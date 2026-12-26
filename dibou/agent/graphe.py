@@ -38,6 +38,7 @@ from dibou.runs import (
 
 MAX_APPELS_OUTILS_PAR_MAIL = 30
 MAX_REBOUCLES_GARDE = 2
+MAX_RELANCES_VERDICT = 2
 _SIREN_RE = re.compile(r"\bSIREN\s*[:\-]?\s*(\d{3}\s?\d{3}\s?\d{3})\b", re.IGNORECASE)
 _TVA_RE = re.compile(r"\b(FR\s?[0-9A-Z]{2}\s?\d{3}\s?\d{3}\s?\d{3})\b", re.IGNORECASE)
 
@@ -56,10 +57,22 @@ class EtatAgent(TypedDict):
     action_raison: str
     nb_reboucles_garde: int
     nb_appels_outils: int
+    nb_relances_verdict: int
+    relance_en_cours: bool
     verdicts: list[dict[str, Any]]
     escalade: bool
     escalade_raison: str
     conclu: bool
+
+
+def _pieces_sans_verdict(state: EtatAgent) -> list[int | None]:
+    """Index des pièces sans verdict (`[None]` pour un mail sans pièce et sans verdict)."""
+    verdicts = state.get("verdicts") or []
+    index = [p["index"] for p in state.get("textes_pieces") or []]
+    if not index:
+        return [] if verdicts else [None]
+    traites = {v.get("piece_index") for v in verdicts}
+    return [i for i in index if i not in traites]
 
 
 def _calculer_cout_usd(
@@ -122,7 +135,11 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
         StructuredTool.from_function(
             func=gateway.chercher_bons_commande,
             name="chercher_bons_commande",
-            description="Cherche les bons de commande confirmés dans Odoo (lignes, comptes, TVA, BU).",
+            description=(
+                "Cherche les bons de commande confirmés dans Odoo (lignes, comptes, TVA, BU). "
+                "Avec `numero`, le BC est toujours rendu s'il existe ; `ecarts_recherche` liste alors "
+                "ce qui diffère des autres critères. Sans `numero`, les critères servent de filtres."
+            ),
         ),
         StructuredTool.from_function(
             func=gateway.chercher_factures,
@@ -180,7 +197,7 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
             ),
         ),
         StructuredTool.from_function(
-            func=gateway.poser_verdict,
+            func=gateway.poser_verdict_agent,
             name="poser_verdict",
             description=(
                 "Valide et enregistre le Verdict structuré d'une pièce ou d'un mail sans pièce. "
@@ -191,7 +208,8 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
                 "`facture_odoo_id` l'ID d'une pièce déjà comptabilisée (laisser `None` ou mettre "
                 "uniquement l'ID d'un brouillon créé pour ce mail). Vérifier que le mail sortant de "
                 "la section 8 (`REJET_MOTIVE`, `DEMANDE_AVOIR`, `REPONSE_STATUT`, `DEMANDE_COPIE`, "
-                "`ALERTE_INTERNE`) a bien été envoyé si applicable."
+                "`ALERTE_INTERNE`) a bien été envoyé si applicable. Toute `FACTURE` et tout `AVOIR`, "
+                "même orange ou rouge, doit d'abord avoir son brouillon (`creer_brouillon`)."
             ),
         ),
     ]
@@ -275,6 +293,7 @@ def construire_graphe(
             "textes_pieces": textes_pieces,
             "nb_reboucles_garde": 0,
             "nb_appels_outils": 0,
+            "nb_relances_verdict": 0,
             "verdicts": [],
             "escalade": False,
             "escalade_raison": "",
@@ -400,7 +419,26 @@ def construire_graphe(
                 "nb_tool_calls": len(getattr(response, "tool_calls", None) or []),
             },
         )
-        return {"messages": [response]}
+        manquants = _pieces_sans_verdict(state)
+        relances = int(state.get("nb_relances_verdict") or 0)
+        if not getattr(response, "tool_calls", None) and manquants and relances < MAX_RELANCES_VERDICT:
+            cible = f"piece_index {manquants}" if manquants != [None] else "ce mail sans pièce"
+            rappel = (
+                f"[CONTRÔLE DU GRAPHE] Aucun verdict enregistré pour {cible}. "
+                "Termine le traitement et appelle `poser_verdict`."
+            )
+            gateway.journal.enregistrer(
+                noeud="raisonner",
+                type_evt="relance_verdict",
+                message_id=mid,
+                contenu={"pieces": manquants, "relance": relances + 1},
+            )
+            return {
+                "messages": [response, HumanMessage(content=rappel)],
+                "nb_relances_verdict": relances + 1,
+                "relance_en_cours": True,
+            }
+        return {"messages": [response], "relance_en_cours": False}
 
     # 4. Nœud garde_action
     def garde_action(state: EtatAgent) -> dict[str, Any]:
@@ -539,6 +577,8 @@ def construire_graphe(
 
                 if isinstance(res, Verdict):
                     res_dict = res.model_dump()
+                    # Un verdict corrigé remplace le précédent de la même pièce.
+                    verdicts = [v for v in verdicts if v.get("piece_index") != res.piece_index]
                     verdicts.append(res_dict)
                     contenu_sortie: Any = res_dict
                 else:
@@ -775,14 +815,14 @@ def construire_graphe(
         mid = state["message_id"]
         verdicts = list(state.get("verdicts") or [])
         nb_pieces = len(state.get("textes_pieces") or [])
-        attendus = max(1, nb_pieces)
 
-        if len(verdicts) < attendus:
-            for idx in range(len(verdicts), attendus):
+        manquants = _pieces_sans_verdict(state)
+        if manquants:
+            for idx in manquants:
                 v_auto = gateway.poser_verdict(
                     Verdict(
                         message_id=mid,
-                        piece_index=idx if nb_pieces else None,
+                        piece_index=idx,
                         type_mail="FACTURE" if nb_pieces else "NON_FACTURE",
                         couleur="orange" if nb_pieces else "sans_objet",
                         verdict_principal="EXTRACTION_DOUTEUSE" if nb_pieces else "NON_FACTURE",
@@ -825,6 +865,8 @@ def construire_graphe(
 
     # Routages conditionnels
     def router_apres_raisonner(state: EtatAgent) -> str:
+        if state.get("relance_en_cours"):
+            return "raisonner"
         last_msg = state["messages"][-1]
         tool_calls = getattr(last_msg, "tool_calls", None) or []
         if tool_calls and int(state.get("nb_appels_outils") or 0) < MAX_APPELS_OUTILS_PAR_MAIL:
@@ -855,7 +897,7 @@ def construire_graphe(
     builder.add_conditional_edges(
         "raisonner",
         router_apres_raisonner,
-        {"garde_action": "garde_action", "comptabiliser": "comptabiliser"},
+        {"garde_action": "garde_action", "raisonner": "raisonner", "comptabiliser": "comptabiliser"},
     )
     builder.add_conditional_edges(
         "garde_action",

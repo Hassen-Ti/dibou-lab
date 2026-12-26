@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from dibou.agent.prompts import section_matrice
 from dibou.contrat import TYPES_MAIL_SORTANT_AUTORISES
 from dibou.gateway.quatre_yeux import IBAN_ANY_RE, extraire_ibans_texte
 
@@ -297,8 +298,13 @@ def evaluer_garde_action(
         f"Outil : {nom_outil}\n"
         f"Arguments : {arguments}\n"
         f"C12 du mail : {c12}\n"
-        f"Couleur verdict : {verdict_couleur}"
+        f"Couleur verdict : {verdict_couleur or 'pas encore posé'}"
     )
+    if nom_outil == "envoyer_mail":
+        prompt += (
+            "\n\nLe mail part AVANT le verdict : un verdict pas encore posé est normal et ne rend pas "
+            "l'action incertaine. Règle à appliquer :\n" + section_matrice(8)
+        )
     llm_schema = _SchemaGardeAction if hasattr(llm_garde, "model_name") else ResultatGardeAction
     raw_res, usage = _invoquer_structure_avec_usage(llm_garde, llm_schema, prompt)
     return ResultatGardeAction(

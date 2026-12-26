@@ -12,10 +12,11 @@ Dibou est un agent comptable fournisseurs (paiement exclu) évalué en laboratoi
 | **Odoo 20** (`127.0.0.1:8069`) | ERP comptable (`smart_token`, 336 BC, 40 fournisseurs) | — | Reçoit brouillons, notes, annulations et comptabilisations via `/json/2/` (`dibou_agent`) |
 | **Gateway** (`dibou/gateway/`) | Seul détenteur des secrets (`odoo/.env`), liste blanche, 13 outils, contrôle quatre yeux | Odoo (`/json/2/`), Mailpit (API + PDF), `evenements.jsonl` | Odoo (liste blanche uniquement), Mailpit (mails section 8), `evenements.jsonl` |
 | **Agent** (`dibou/agent/`) | Graphe LangGraph `StateGraph` ReAct (8 nœuds), garde d'entrée C12 et garde d'action, mémoire courte/longue | Gateway (outils de lecture), `docs/matrice_jugement.md` | Gateway (outils d'écriture sauf `comptabiliser`), `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl` |
-| **Quatre yeux** (`dibou/gateway/quatre_yeux.py`) | Recontrôle déterministe sans LLM avant toute comptabilisation | Odoo, texte PDF extrait, `evenements.jsonl` | Note d'alerte Odoo et `refus_quatre_yeux` en cas d'écart |
+| **Quatre yeux** (`dibou/gateway/quatre_yeux.py`, `lecture_pdf.py`) | Recontrôle déterministe sans LLM avant toute comptabilisation, en relisant le PDF | Odoo, texte PDF extrait, `evenements.jsonl` | Note d'alerte Odoo et `refus_quatre_yeux` en cas d'écart |
+| **Drapeaux** (`dibou/drapeaux.py`) | `DIBOU_MODE` (green par défaut : aucune comptabilisation ; blue) et `DIBOU_KILL_SWITCH` (arrêt de toute écriture Odoo) | Environnement, `odoo/.env` (relu avant chaque écriture pour l'arrêt) | — |
 | **Clôture** (`dibou/cloture/`) | Proposition de règlement (jamais exécutée), balance âgée, FNP, délai moyen, note de clôture | Odoo (lecture seule), `evenements.jsonl` | `runs/<run>/cloture/*.csv`, `*.md`, `synthese_cloture.json` |
 | **Référence sans LLM** (`dibou/reference/`) | Règles fixes + regex, coût 0 $, lecture seule | Gateway (lecture seule) | `runs/reference/evenements.jsonl` (0 écriture Odoo, 0 mail) |
-| **Évaluateur** (`dibou/evaluation/`) | **Seul module autorisé** à lire la vérité terrain (`factures.db`, `lot3_verite.json`, `lot4_verite.json`, `verite_v04_lots123.json`) | Vérité terrain, `runs/<run>/evenements.jsonl`, Mailpit, `cloture/` | `runs/<run>/rapport.json`, `runs/<run>/rapport.md` |
+| **Évaluateur** (`dibou/evaluation/`) | **Seul module autorisé** à lire la vérité terrain (`factures.db`, `lot3_verite.json`, `lot4_verite.json`, `lot5_verite.json`, `verite_v04_lots123.json`) | Vérité terrain, `runs/<run>/evenements.jsonl`, Mailpit, `cloture/` | `runs/<run>/rapport.json`, `runs/<run>/rapport.md` |
 | **UI Streamlit** (`dibou/ui/app.py`) | Pilotage local 7 pages (Runs, Rapport, Pièges, Trace, Fournisseurs, Clôture, Système) | `runs/`, `rapport.json`, `evenements.jsonl`, `alertes.jsonl`, `cloture/`, `docs/` | Interrupteur de run (`ouvrir_run` dans `runs/` uniquement) |
 | **Dossier `runs/`** | Persistance non versionnée par run (`run.json`, `evenements.jsonl`, `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl`, `depenses.json`) | — | — |
 
@@ -52,6 +53,7 @@ graph TD;
 	raisonner -.-> garde_action;
 	recevoir --> garde_entree;
 	conclure --> __end__;
+	raisonner -.-> raisonner;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc
@@ -59,7 +61,7 @@ graph TD;
 
 ## 3. Séquences
 
-### 3.1 Facture verte (comptabilisée après quatre yeux)
+### 3.1 Facture verte en mode blue (comptabilisée après quatre yeux)
 
 ```mermaid
 sequenceDiagram
@@ -76,7 +78,7 @@ sequenceDiagram
     A->>G: creer_brouillon + poser_verdict (vert)
     G->>O: POST /json/2/ account.move.create + ir.attachment.create
     A->>Q: comptabiliser (graphe, hors LLM)
-    Q->>O: recontrôle C2, C4, C5, C6, C7, C8, C10, C12
+    Q->>O: recontrôle C1 à C10 et C12, PDF relu
     Q->>O: action_post (comptabilisée)
 ```
 
@@ -148,7 +150,8 @@ sequenceDiagram
 ## 5. Sécurité
 
 - **Liste blanche stricte** (`dibou/gateway/liste_blanche.py`) : seuls les couples `(modèle, méthode)` nécessaires sont autorisés ; refus journalisé `refus_gateway` sur `account.payment`, `action_register_payment`, toute écriture sur `res.partner` / `res.partner.bank`, toute écriture sur pièce comptabilisée, et toute annulation d'une pièce non créée par `dibou_agent`. Compte `admin` interdit dans la gateway.
-- **Quatre yeux** (`dibou/gateway/quatre_yeux.py`) : recontrôle déterministe sans LLM avant `action_post` (C2, C4, C5, C6, C7, C8, C10, C12, A1, A2).
+- **Quatre yeux** (`dibou/gateway/quatre_yeux.py`) : recontrôle déterministe sans LLM avant `action_post` (C1 à C10, C12, A1, A2), à partir du texte du PDF et d'Odoo.
+- **Drapeaux** (`dibou/drapeaux.py`) : en green, `action_post` est refusé par la gateway ; `DIBOU_KILL_SWITCH=1` bloque toute écriture Odoo et arrête le run (les mails ne sont pas bloqués).
 - **Double garde** (`dibou/agent/garde.py`) : garde d'entrée (C12) + garde d'action (lectures sûres d'office, écritures vérifiées, 2 reboucles max sur `incertain` puis escalade, blocage de toute réponse à l'expéditeur si C12 non vert, filtrage anti-injection en mémoire longue).
 - **Disjoncteur & budget** (`dibou/runs.py`, `dibou/alertes.py`) : arrêt propre sur 3 erreurs consécutives, 3 refus quatre yeux consécutifs, 1 tentative de paiement, ou plafond de coût (`runs/depenses.json`, 4,00 $ max) ; alertes temps réel dans `alertes.jsonl` et console.
 - **Isolement de la vérité terrain** : vérifié par `test_isolement_strict_verite_terrain` — seul `dibou/evaluation/` lit la vérité.

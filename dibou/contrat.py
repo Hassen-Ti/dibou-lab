@@ -215,7 +215,13 @@ class Verdict(BaseModel):
     couleur: Couleur
     verdict_principal: VerdictCode
     verdicts: list[VerdictCode] = Field(min_length=1)
-    criteres: dict[str, CritereResultat] = Field(default_factory=dict)
+    criteres: dict[str, CritereResultat] = Field(
+        default_factory=dict,
+        description=(
+            "Une entrée par critère de la matrice. Clés autorisées, et aucune autre : "
+            + ", ".join(sorted(CRITERES_AUTORISES, key=lambda c: (c[0], int(c[1:]))))
+        ),
+    )
     champs_extraits: ChampsExtraits = Field(default_factory=ChampsExtraits)
     facture_odoo_id: int | None = None
     comptabilisee: bool = False

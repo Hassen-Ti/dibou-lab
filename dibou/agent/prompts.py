@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from dibou.contrat import (
@@ -21,6 +22,14 @@ def charger_matrice() -> str:
     if not MATRICE_PATH.exists():
         raise FileNotFoundError(f"Matrice introuvable : {MATRICE_PATH}")
     return MATRICE_PATH.read_text(encoding="utf-8")
+
+
+def section_matrice(numero: int) -> str:
+    """Texte d'une section numérotée de la matrice, seule source des règles métier."""
+    m = re.search(rf"^## {numero}\. .*?(?=^## |\Z)", charger_matrice(), re.MULTILINE | re.DOTALL)
+    if m is None:
+        raise ValueError(f"Section {numero} introuvable dans {MATRICE_PATH}")
+    return m.group(0).strip()
 
 
 _MODES = {

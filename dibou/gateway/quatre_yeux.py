@@ -270,23 +270,24 @@ def verifier_quatre_yeux(
 
     # 1. Verdict vert journalisé + garde d'action = sûr
     evts_mail = journal.lire_evenements(message_id=message_id)
-    verdict_vert_ok = any(
-        e.type == "verdict"
-        and e.contenu.get("couleur") == "vert"
+    verdicts_piece = [
+        e.contenu.get("couleur")
+        for e in evts_mail
+        if e.type == "verdict"
         and (
             e.contenu.get("piece_index") in (None, piece_index)
             or e.contenu.get("facture_odoo_id") == facture_id
         )
-        for e in evts_mail
-    )
-    if not verdict_vert_ok:
+    ]
+    # Seul le dernier compte : un vert corrigé en orange ou rouge ne vaut plus.
+    if not verdicts_piece or verdicts_piece[-1] != "vert":
         return _refuser(
             odoo=odoo,
             journal=journal,
             facture_id=facture_id,
             message_id=message_id,
             controle="VERDICT",
-            detail="Aucun verdict vert journalisé pour cette pièce.",
+            detail="Le dernier verdict journalisé pour cette pièce n'est pas vert.",
         )
 
     garde_action_ok = any(
