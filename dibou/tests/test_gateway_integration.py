@@ -232,7 +232,7 @@ def test_integ_alerte_interne_mailpit(gateway: GatewayDibou) -> None:
 
     # La relève Mailpit ignore bien les mails sortants de Dibou
     mails, stats = gateway.mailpit.relever_mails(complet=False)
-    assert stats["entrants"] == 350
+    assert stats["entrants"] in {350, 370}  # 370 si le lot 5 est chargé
     assert stats["doublons"] == 0
     assert stats["ignores_dibou"] >= 1
-    assert len(mails) == 350
+    assert len(mails) == stats["entrants"]

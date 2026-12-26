@@ -1,6 +1,6 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 22 décembre 2026*
+*Dernière mise à jour : 26 décembre 2026*
 
 Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel on mesure le travail réel de **Dibou**, agent IA de comptabilité fournisseurs.
 
@@ -150,6 +150,18 @@ Finalité : **Dibou remplace la comptabilité fournisseurs, paiement exclu**. Un
   3. Validation stricte des clés `Verdict.criteres` (`'TVA'` sur `Q06`, `'FACTURE'` sur `Q08`) + 2 faux verts `test` non couverts par les quatre yeux (`P15` `BC_SANS_NUMERO`, `Q16` `NON_RECEVABLE`).
 - **Rapport complet** : [docs/rapport_iter2.md](docs/rapport_iter2.md)
 
+### Corrections après revue de code (26 décembre 2026)
+
+Aucun run de l'agent n'a été relancé. Les chiffres ci-dessous sont mesurés sans LLM, avec le vrai code sur les PDF des lots 1 à 4 ; Odoo et Mailpit y sont remplacés par la base SQLite.
+
+- **Référence sans LLM** : elle ne lisait que la première ligne de TVA. Corrigée, elle passe de **134 à 341 jugements justes sur 351** (lots 1–2 : 31,7 % → 100 % ; `test` lots 3–4 : 68 % → **76 %**, 19/25). **La conclusion « l'agent domine la référence » ne tient plus** : l'agent était à 68 % sur ces mêmes jeux `test`. À remesurer.
+- **Quatre yeux** : ils relisent maintenant le PDF (mentions, montants, TVA, dates, numéro de BC). Avec un LLM simulé qui répond toujours « vert » : 8 faux verts avant, 2 après (`Q03`, `Q04`, des injections que la garde d'entrée doit arrêter). Les 313 pièces vertes restent acceptées.
+- **Drapeaux** : `DIBOU_MODE` (green par défaut) et `DIBOU_KILL_SWITCH` sont branchés. Un run de mesure demande `DIBOU_MODE=blue`.
+- **Évaluateur** : `P03`, `Q05` et `Q06` étaient notés faux à tort. H7 se calcule sur les écritures réellement exécutées ; pour les runs plus anciens, non tracés, elle devient `non_evaluable`.
+- **Données** : IBAN valides, `verify.py` contrôle tous les PDF et sort en erreur, générateurs relançables sans perte, mot de passe maître lu dans `.env` seulement.
+- **Lot 5** : 20 mails de test jamais regardés ([docs/jeu_test_lot5.md](docs/jeu_test_lot5.md)). Les jeux `test` des lots 3 et 4 ont servi à corriger Dibou, ils ne mesurent plus la généralisation.
+- **Conséquence** : données régénérées et évaluateur corrigé, donc les runs des itérations 1 et 2 ne sont **plus comparables** aux prochains.
+
 ---
 
 ## 9. Commandes utiles (PowerShell, depuis `dibou-lab`)
@@ -178,6 +190,8 @@ python odoo/scripts/setup_env.py
 python facture_pdf/main.py
 python facture_pdf/generate_lot2.py
 python facture_pdf/generate_lot3.py
+python facture_pdf/generate_lot4.py
+python facture_pdf/generate_lot5.py   # jeu à ne pas regarder : docs/jeu_test_lot5.md
 
 # Démarrer / arrêter les conteneurs (données conservées)
 cd odoo; docker compose up -d
