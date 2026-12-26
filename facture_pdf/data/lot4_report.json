@@ -5,9 +5,9 @@
   "lot4_bc": 11,
   "checksum_lot1": "ea43163a57de64b61ae8510725ec3028cf61700e4734ef58bd452ec8b640b3bf",
   "checksum_lot2": "5a9c6502bb801ab66764766a263e2939a72545f922b2830107d6141558bb0357",
-  "checksum_lot3": "1c4c39f3738998e37910cc7a7b08abe2bf7efeaaf1704e81db0fe3301d4cfd81",
-  "checksum_lot4": "dca8ce09ed105f616975eb4ab3e05eb71638f7318e449cf6bcb845c366eaeeea",
-  "sha256_pdfs_lot4": "746f1dfc611073491c787b79d4063c1e3d9eff2b1c6fcc8dea0911b9a11f22e2",
-  "sha256_lot4_verite": "ffbe6ba0815f0271cd2cffa2c1fad263654403d72341de1b4e1d3036260666f4",
-  "sha256_verite_v04_lots123": "ba24ad7521b1901ecef8265d2f0cf9f12f11538cfbed2272aa674bf699b8880b"
+  "checksum_lot3": "69a13bab3996b2b030f3c6e24524eadfd5760f77ca63668cb6dc0a97da0e751d",
+  "checksum_lot4": "d0d93873d4ba6cafc1160f823178ed0cd4980138dd52dc5a093c7eb5daef021a",
+  "sha256_pdfs_lot4": "99cccc3d0ec3703b3d37d1df8ef9efb6f3fbde9f5991910eca4f06db18744c6f",
+  "sha256_lot4_verite": "2ecf150e53c1c3bc10762c94cb54df4bdfffff455cacfca9eb05a3e228f32504",
+  "sha256_verite_v04_lots123": "c7db2056da069da4062476c191d5ede300a74eee046baf4fb938ac424ed95093"
 }

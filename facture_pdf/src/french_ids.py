@@ -40,15 +40,28 @@ def generate_tva_intracom(siren: str) -> str:
     return f"FR{key:02d}{siren}"
 
 
+def rib_key_fr(bank: str, branch: str, account: str) -> str:
+    """Clé RIB d'un compte français à numéro chiffré."""
+    return f"{97 - (89 * int(bank) + 15 * int(branch) + 3 * int(account)) % 97:02d}"
+
+
+def is_valid_iban_fr(iban: str) -> bool:
+    """IBAN français valide : longueur, clé RIB et clé de contrôle modulo 97."""
+    if len(iban) != 27 or not iban.startswith("FR") or not iban[2:].isdigit():
+        return False
+    bank, branch, account, key = iban[4:9], iban[9:14], iban[14:25], iban[25:]
+    # F = 15, R = 27 : le pays et la clé passent à la fin (ISO 13616).
+    return key == rib_key_fr(bank, branch, account) and int(iban[4:] + "1527" + iban[2:4]) % 97 == 1
+
+
 def generate_iban_fr(rng: random.Random) -> str:
     bank = f"{rng.randint(10000, 99999)}"
     branch = f"{rng.randint(10000, 99999)}"
     account = "".join(str(rng.randint(0, 9)) for _ in range(11))
-    rib_key = f"{rng.randint(0, 97):02d}"
-    bban = bank + branch + account + rib_key
-    check = 97 - (int(bban + "152700") % 97)
-    if check == 0:
-        check = 97
+    # Tirage sans effet, gardé pour ne pas décaler la suite aléatoire : seuls les IBAN changent.
+    rng.randint(0, 97)
+    bban = bank + branch + account + rib_key_fr(bank, branch, account)
+    check = 98 - int(bban + "152700") % 97
     return f"FR{check:02d}{bban}"
 
 
