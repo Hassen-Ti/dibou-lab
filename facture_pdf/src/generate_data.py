@@ -649,21 +649,15 @@ def delete_lot(conn: sqlite3.Connection, lot: int, factures_dir: Path, bc_dir: P
     bc_ids = [int(r["id"]) for r in bc_rows]
 
     for row in fa_rows:
-        for candidate in (
-            Path(row["pdf_path"]) if row["pdf_path"] else None,
-            factures_dir / f"{row['numero']}.pdf",
-        ):
-            if candidate and candidate.exists():
-                candidate.unlink()
-                break
+        # Ne jamais suivre un chemin absolu hors du dossier courant :
+        # on supprime uniquement dans factures_dir / bc_dir courants.
+        candidate = factures_dir / f"{row['numero']}.pdf"
+        if candidate.exists():
+            candidate.unlink()
     for row in bc_rows:
-        for candidate in (
-            Path(row["pdf_path"]) if row["pdf_path"] else None,
-            bc_dir / f"{row['numero']}.pdf",
-        ):
-            if candidate and candidate.exists():
-                candidate.unlink()
-                break
+        candidate = bc_dir / f"{row['numero']}.pdf"
+        if candidate.exists():
+            candidate.unlink()
 
     if fa_ids:
         placeholders = ",".join("?" * len(fa_ids))

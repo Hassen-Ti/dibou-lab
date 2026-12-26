@@ -6,6 +6,7 @@ dossier temporaire, les données du dépôt ne sont pas touchées).
 
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import random
 import shutil
@@ -37,7 +38,7 @@ def _verites(dossier: Path) -> dict[str, str]:
 
 def _contenu(dossier: Path) -> dict[str, list[tuple]]:
     """Contenu des tables, hors identifiants techniques et chemins."""
-    with sqlite3.connect(dossier / "data" / "factures.db") as conn:
+    with closing(sqlite3.connect(dossier / "data" / "factures.db")) as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
         ignorees = {"id", "piece_id", "bon_commande_id", "pdf_path", "logo_path"}
         contenu = {}
@@ -101,7 +102,7 @@ def test_lot_5_equilibre_et_sans_collision(generee: Path) -> None:
     couleurs = [m["couleur_attendue"] for m in mails]
     assert {m["jeu"] for m in mails} == {"test"}
     assert min(couleurs.count(c) for c in ("vert", "orange", "rouge", None)) >= 3
-    with sqlite3.connect(generee / "data" / "factures.db") as conn:
+    with closing(sqlite3.connect(generee / "data" / "factures.db")) as conn:
         mids = [
             r[0].strip("<>").lower()
             for table in ("pieges_factures", "lot4_mails", "lot5_mails")
@@ -116,8 +117,9 @@ def test_lot_5_equilibre_et_sans_collision(generee: Path) -> None:
 
 
 def test_lot_5_refuse_un_lot_4_incomplet(copie: Path) -> None:
-    with sqlite3.connect(copie / "data" / "factures.db") as conn:
-        conn.execute("DELETE FROM lot4_mails WHERE piege_id = 'Q11'")
+    with closing(sqlite3.connect(copie / "data" / "factures.db")) as conn:
+        with conn:
+            conn.execute("DELETE FROM lot4_mails WHERE piege_id = 'Q11'")
     proc = subprocess.run(
         [sys.executable, "generate_lot5.py"], cwd=copie, capture_output=True, text=True, check=False
     )
@@ -139,8 +141,9 @@ def test_panne_du_lot_3_ne_detruit_rien(copie: Path) -> None:
 
 
 def test_lot_4_refuse_un_lot_3_incomplet(copie: Path) -> None:
-    with sqlite3.connect(copie / "data" / "factures.db") as conn:
-        conn.execute("DELETE FROM pieges_factures WHERE piege_id = 'P07'")
+    with closing(sqlite3.connect(copie / "data" / "factures.db")) as conn:
+        with conn:
+            conn.execute("DELETE FROM pieges_factures WHERE piege_id = 'P07'")
     proc = subprocess.run(
         [sys.executable, "generate_lot4.py"], cwd=copie, capture_output=True, text=True, check=False
     )
@@ -151,15 +154,16 @@ def test_lot_4_refuse_un_lot_3_incomplet(copie: Path) -> None:
 @pytest.mark.parametrize("degat", ["aucun", "pdf_absent", "pdf_faux", "iban", "ligne"])
 def test_verify_sort_en_erreur_si_une_seule_donnee_est_fausse(copie: Path, degat: str) -> None:
     pdfs = sorted((copie / "output" / "factures").glob("FA-*-2024-*.pdf"))
-    with sqlite3.connect(copie / "data" / "factures.db") as conn:
-        if degat == "pdf_absent":
-            pdfs[-1].unlink()
-        elif degat == "pdf_faux":
-            shutil.copy(pdfs[0], pdfs[-1])
-        elif degat == "iban":
-            conn.execute("UPDATE fournisseurs SET iban = 'FR0012345678901234567890123' WHERE id = 40")
-        elif degat == "ligne":
-            conn.execute("UPDATE lignes_facture SET quantite = quantite + 1 WHERE id = 150")
+    with closing(sqlite3.connect(copie / "data" / "factures.db")) as conn:
+        with conn:
+            if degat == "pdf_absent":
+                pdfs[-1].unlink()
+            elif degat == "pdf_faux":
+                shutil.copy(pdfs[0], pdfs[-1])
+            elif degat == "iban":
+                conn.execute("UPDATE fournisseurs SET iban = 'FR0012345678901234567890123' WHERE id = 40")
+            elif degat == "ligne":
+                conn.execute("UPDATE lignes_facture SET quantite = quantite + 1 WHERE id = 150")
     proc = subprocess.run(
         [sys.executable, "verify.py"], cwd=copie, capture_output=True, text=True, check=False
     )

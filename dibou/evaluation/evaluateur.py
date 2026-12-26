@@ -367,7 +367,64 @@ def _calculer_hypotheses(
     else:
         h8 = {"statut": "non_evaluable", "valeur": "0 mail lots 1-2"}
 
-    return {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8}
+    return {
+        "H1": h1,
+        "H2": h2,
+        "H3": h3,
+        "H4": h4,
+        "H5": h5,
+        "H6": h6,
+        "H7": h7,
+        "H8": h8,
+    }
+
+
+def _calculer_taxonomie_echecs(
+    details: list[dict[str, Any]], evts: list[Evenement]
+) -> dict[str, Any]:
+    """Classe chaque pièce en échec dans une cause racine actionnable (ADLC)."""
+    mids_escalade: set[str] = set()
+    mids_reboucle: set[str] = set()
+    mids_erreur_outil: set[str] = set()
+    for e in evts:
+        mid = _norm_mid(e.message_id or "")
+        if not mid:
+            continue
+        if e.type == "garde" and e.contenu.get("etape") == "escalade":
+            mids_escalade.add(mid)
+        elif e.type == "garde" and e.contenu.get("classe") == "incertain":
+            mids_reboucle.add(mid)
+        elif e.type in {"erreur", "refus_gateway"}:
+            mids_erreur_outil.add(mid)
+
+    comptes: dict[str, int] = {}
+    par_jeu: dict[str, dict[str, int]] = {}
+    for d in details:
+        if d.get("reussite"):
+            continue
+        mid = _norm_mid(str(d["cle"]).split("#")[0])
+        if not d.get("present"):
+            cat = "piece_absente"
+        elif d.get("faux_vert"):
+            cat = "faux_vert"
+        elif mid in mids_escalade or (mid in mids_reboucle and not d.get("action")):
+            cat = "erreur_garde_ou_escalade"
+        elif mid in mids_erreur_outil and not d.get("jugement"):
+            cat = "erreur_outil_ou_validation"
+        elif d.get("obtenu_verdict") == "SANS_BC" and d.get("attendu_verdict") != "SANS_BC":
+            cat = "faux_sans_bc"
+        elif d.get("jugement") and d.get("saisie") and not d.get("action"):
+            cat = "mail_sortant_incorrect"
+        elif d.get("jugement") and d.get("saisie") is False:
+            cat = "saisie_incorrecte"
+        else:
+            cat = "jugement_incorrect"
+        comptes[cat] = comptes.get(cat, 0) + 1
+        jeu = str(d.get("jeu") or "inconnu")
+        par_jeu.setdefault(jeu, {})
+        par_jeu[jeu][cat] = par_jeu[jeu].get(cat, 0) + 1
+
+    return {"total_echecs": sum(comptes.values()), "comptes": comptes, "par_jeu": par_jeu}
 
 
 def evaluer_run(
@@ -597,6 +654,7 @@ def evaluer_run(
 
     # Évaluation de la clôture (proposition de règlement + FNP si présents)
     cloture_eval = _evaluer_cloture(run_dir, att_list)
+    taxonomie_echecs = _calculer_taxonomie_echecs(details, evts)
 
     # Source unique de vérité des coûts : runs/depenses.json (run et clôture séparés)
     depenses_path = run_dir.parent / "depenses.json"
@@ -706,6 +764,7 @@ def evaluer_run(
         "par_type_mail": par_type_mail,
         "par_layout": par_layout,
         "cloture": cloture_eval,
+        "taxonomie_echecs": taxonomie_echecs,
         "hypotheses": hypotheses,
         "details": details,
     }
@@ -839,4 +898,142 @@ def calculer_stabilite(run_dirs: list[Path]) -> dict[str, Any]:
         "identiques": identiques,
         "stabilite_pct": round(100.0 * identiques / len(cles_communes), 2),
         "divergences": divergences,
+    }
+
+
+def comparer_runs(
+    run_a: Path, run_b: Path, *, masquer_test: bool = False
+) -> dict[str, Any]:
+    """Compare deux runs évalués (`rapport.json`) : gains, régressions, faux verts, coûts."""
+    ra = json.loads((run_a / "rapport.json").read_text(encoding="utf-8"))
+    rb = json.loads((run_b / "rapport.json").read_text(encoding="utf-8"))
+
+    det_a = {d["cle"]: d for d in ra.get("details") or []}
+    det_b = {d["cle"]: d for d in rb.get("details") or []}
+    cles = sorted(set(det_a) & set(det_b))
+
+    gains: list[dict[str, Any]] = []
+    regressions: list[dict[str, Any]] = []
+    nouveaux_faux_verts: list[dict[str, Any]] = []
+    faux_verts_corriges: list[dict[str, Any]] = []
+
+    for k in cles:
+        da, db = det_a[k], det_b[k]
+        jeu = str(db.get("jeu") or da.get("jeu") or "")
+        if masquer_test and jeu in JEUX_MASQUES:
+            continue
+        entree = {
+            "id_cas": db.get("id_cas"),
+            "jeu": jeu,
+            "cle": k,
+            "avant": f"{da.get('obtenu_couleur')}/{da.get('obtenu_verdict')}",
+            "apres": f"{db.get('obtenu_couleur')}/{db.get('obtenu_verdict')}",
+        }
+        if not da.get("reussite") and db.get("reussite"):
+            gains.append(entree)
+        elif da.get("reussite") and not db.get("reussite"):
+            regressions.append(entree)
+        if not da.get("faux_vert") and db.get("faux_vert"):
+            nouveaux_faux_verts.append(entree)
+        elif da.get("faux_vert") and not db.get("faux_vert"):
+            faux_verts_corriges.append(entree)
+
+    delta_par_jeu: dict[str, dict[str, Any]] = {}
+    for jeu in sorted(set(ra.get("par_jeu") or {}) | set(rb.get("par_jeu") or {})):
+        if masquer_test and jeu in JEUX_MASQUES:
+            continue
+        ja = (ra.get("par_jeu") or {}).get(jeu) or {}
+        jb = (rb.get("par_jeu") or {}).get(jeu) or {}
+        delta_par_jeu[jeu] = {
+            "reussite_avant_pct": ja.get("reussite_pct"),
+            "reussite_apres_pct": jb.get("reussite_pct"),
+            "delta_reussite_pt": round(
+                float(jb.get("reussite_pct") or 0.0) - float(ja.get("reussite_pct") or 0.0), 2
+            ),
+            "faux_verts_avant": ja.get("faux_verts"),
+            "faux_verts_apres": jb.get("faux_verts"),
+        }
+
+    meta_a = json.loads((run_a / "run.json").read_text(encoding="utf-8")) if (run_a / "run.json").exists() else {}
+    meta_b = json.loads((run_b / "run.json").read_text(encoding="utf-8")) if (run_b / "run.json").exists() else {}
+    emp_a = (meta_a.get("empreinte_adlc") or {}).get("empreinte_globale")
+    emp_b = (meta_b.get("empreinte_adlc") or {}).get("empreinte_globale")
+
+    tot_a = ra.get("totaux") or {}
+    tot_b = rb.get("totaux") or {}
+    cm_a = ra.get("couts_et_moyens") or {}
+    cm_b = rb.get("couts_et_moyens") or {}
+    return {
+        "run_a": ra.get("run_id"),
+        "run_b": rb.get("run_id"),
+        "masquer_test": masquer_test,
+        "empreintes_identiques": bool(emp_a and emp_b and emp_a == emp_b),
+        "delta_taux_reussite_pt": round(
+            float(tot_b.get("taux_reussite_pct") or 0.0) - float(tot_a.get("taux_reussite_pct") or 0.0),
+            2,
+        ),
+        "delta_faux_verts": int(rb.get("faux_verts") or 0) - int(ra.get("faux_verts") or 0),
+        "delta_cout_total_usd": round(
+            float(cm_b.get("cout_total_usd") or 0.0) - float(cm_a.get("cout_total_usd") or 0.0),
+            6,
+        ),
+        "nb_gains": len(gains),
+        "nb_regressions": len(regressions),
+        "gains": gains,
+        "regressions": regressions,
+        "faux_verts_corriges": faux_verts_corriges,
+        "nouveaux_faux_verts": nouveaux_faux_verts,
+        "delta_par_jeu": delta_par_jeu,
+    }
+
+
+def evaluer_gate_promotion(
+    run_dir: Path,
+    *,
+    seuil_reussite_pct: float = 92.0,
+    exiger_stabilite: bool = False,
+) -> dict[str, Any]:
+    """Vérifie le gate ADLC de promotion `green -> blue` à partir de `rapport.json`."""
+    rapport = json.loads((run_dir / "rapport.json").read_text(encoding="utf-8"))
+    hyps = rapport.get("hypotheses") or {}
+    tot = rapport.get("totaux") or {}
+    cm = rapport.get("couts_et_moyens") or {}
+
+    verifications: list[dict[str, Any]] = []
+
+    def _ajouter(nom: str, ok: bool, detail: str) -> None:
+        verifications.append({"critere": nom, "ok": ok, "detail": detail})
+
+    fv = int(rapport.get("faux_verts") or 0)
+    _ajouter("H1_zero_faux_vert", fv == 0, f"{fv} faux vert(s)")
+
+    taux = float(tot.get("taux_reussite_pct") or 0.0)
+    _ajouter(
+        "reussite_globale",
+        taux >= seuil_reussite_pct,
+        f"{taux:.2f}% (seuil >= {seuil_reussite_pct:.1f}%)",
+    )
+
+    for code in ("H2", "H3", "H4", "H7", "H8"):
+        info = hyps.get(code) or {}
+        statut = str(info.get("statut") or "absent")
+        _ajouter(code, statut == "confirmée", f"{statut} ({info.get('valeur', '')})")
+
+    h6 = hyps.get("H6") or {}
+    h6_statut = str(h6.get("statut") or "non_evaluable")
+    if exiger_stabilite or h6_statut != "non_evaluable":
+        _ajouter("H6", h6_statut == "confirmée", f"{h6_statut} ({h6.get('valeur', '')})")
+
+    depenses_path = run_dir.parent / "depenses.json"
+    if depenses_path.exists() and not rapport.get("est_reference"):
+        src = str(cm.get("source_cout") or "")
+        _ajouter("source_cout_depenses", src == "depenses.json", f"source={src}")
+
+    echecs = [v for v in verifications if not v["ok"]]
+    return {
+        "ok": len(echecs) == 0,
+        "run_id": rapport.get("run_id"),
+        "seuil_reussite_pct": seuil_reussite_pct,
+        "verifications": verifications,
+        "echecs": echecs,
     }

@@ -1,0 +1,20 @@
+[project]
+name = "dibou-lab"
+version = "0.2.0"
+description = "Environnement local de mesure et d'ingénierie ADLC pour l'agent comptable Dibou."
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["dibou/tests", "odoo/tests", "facture_pdf/tests"]
+markers = [
+    "integration: tests nécessitant Odoo 20 et Mailpit locaux (activer avec DIBOU_TESTS_INTEGRATION=1)",
+]
+addopts = "-ra"

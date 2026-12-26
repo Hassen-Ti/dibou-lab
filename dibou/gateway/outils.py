@@ -302,14 +302,18 @@ class GatewayDibou:
     ) -> dict[str, Any]:
         t0 = time.perf_counter()
         domain: list[Any] = [["state", "in", ["purchase", "done"]]]
-        if numero:
-            domain.append(["name", "=", numero.strip()])
-        if fournisseur_id:
-            domain.append(["partner_id", "=", int(fournisseur_id)])
-        if date_debut:
-            domain.append(["date_order", ">=", f"{date_debut[:10]} 00:00:00"])
-        if date_fin:
-            domain.append(["date_order", "<=", f"{date_fin[:10]} 23:59:59"])
+        numero_clean = numero.strip() if numero else ""
+        if numero_clean:
+            # Un numéro de BC exact identifie la commande de manière unique : ne pas masquer
+            # un BC existant par un filtre de date ou de montant trop étroit.
+            domain.append(["name", "=", numero_clean.upper()])
+        else:
+            if fournisseur_id:
+                domain.append(["partner_id", "=", int(fournisseur_id)])
+            if date_debut:
+                domain.append(["date_order", ">=", f"{date_debut[:10]} 00:00:00"])
+            if date_fin:
+                domain.append(["date_order", "<=", f"{date_fin[:10]} 23:59:59"])
 
         pos = self.odoo.search_read(
             "purchase.order",
@@ -330,7 +334,7 @@ class GatewayDibou:
             limit=50,
         )
 
-        if montant_ttc is not None:
+        if montant_ttc is not None and not numero_clean:
             pos = [
                 p
                 for p in pos
@@ -441,7 +445,13 @@ class GatewayDibou:
         res = {"bons_commande": resultats}
         self._log_outil(
             "chercher_bons_commande",
-            entree={"numero": numero, "fournisseur_id": fournisseur_id, "montant_ttc": montant_ttc},
+            entree={
+                "numero": numero,
+                "fournisseur_id": fournisseur_id,
+                "montant_ttc": montant_ttc,
+                "date_debut": date_debut,
+                "date_fin": date_fin,
+            },
             sortie={"nb_trouves": len(resultats)},
             duree_ms=(time.perf_counter() - t0) * 1000.0,
             message_id=message_id,

@@ -84,7 +84,11 @@ python odoo/scripts/check_env.py
 python facture_pdf/verify.py
 
 # Tests rapides, sans Docker (environ 40 s)
-python -m pytest dibou/tests facture_pdf/tests odoo/tests
+python -m pytest dibou/tests facture_pdf/tests odoo/tests -m "not integration"
+
+# Comparer deux runs (sans exposer les jeux test) et vérifier le gate ADLC green -> blue
+python -m dibou.evaluation --diff runs/<run_a> runs/<run_b> --masquer-test
+python -m dibou.evaluation --gate runs/<run>
 ```
 
 ### Lancer un run de mesure
@@ -107,10 +111,11 @@ python odoo/scripts/snapshot_odoo.py save --nom reference
 
 - [backlog.md](backlog.md) — tickets par phase (phase 1 : benchmark agent 1 contre agent 3)
 - [what_we_have_done.md](what_we_have_done.md) — journal détaillé de ce qui est en place
+- [docs/adlc.md](docs/adlc.md) — cycle de vie ADLC, gates offline/online et protocole de promotion `green → blue`
 - [docs/matrice_jugement.md](docs/matrice_jugement.md) — matrice de jugement v0.4 (critères C1–C12, avoirs, réponses aux fournisseurs, clôture)
 - [docs/pieges_lot4.md](docs/pieges_lot4.md) — les 20 mails pièges du lot 4
 - [docs/jeu_test_lot5.md](docs/jeu_test_lot5.md) — mode d'emploi du lot 5, le jeu de test jamais regardé
 - [docs/circuit_achats.md](docs/circuit_achats.md) — circuit achats → facture → paiement
 - [docs/prompts/](docs/prompts/) — prompts et `/goal` envoyés à Grok Build et Antigravity
-- [feature_flags.md](feature_flags.md) — feature flags de Dibou (reportés après la phase 1)
+- [feature_flags.md](feature_flags.md) — feature flags de Dibou (`DIBOU_MODE` et `DIBOU_KILL_SWITCH` branchés)
 - [facture_pdf/data/persona_entreprise.md](facture_pdf/data/persona_entreprise.md) — persona de l'entreprise et périmètre métier

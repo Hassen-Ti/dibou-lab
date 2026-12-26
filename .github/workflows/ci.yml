@@ -1,0 +1,44 @@
+name: ADLC Offline Gates
+
+on:
+  push:
+    branches: ["main", "feat/**", "fix/**", "claude/**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  offline-gates:
+    name: Lint, Tests unitaires, Isolement vérité & Générateurs (0 $ OpenAI)
+    runs-on: ubuntu-latest
+    env:
+      DIBOU_MODE: green
+      DIBOU_KILL_SWITCH: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            dibou/requirements.txt
+            facture_pdf/requirements.txt
+
+      - name: Installer les dépendances figées
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r dibou/requirements.txt -r facture_pdf/requirements.txt
+
+      - name: Gate 1 — Qualité statique (ruff)
+        run: ruff check dibou
+
+      - name: Gate 2 — Tests unitaires Dibou (agent, gateway, quatre yeux, drapeaux, clôture, évaluation, isolement vérité, sync Mermaid)
+        run: pytest dibou/tests -m "not integration" -v
+
+      - name: Gate 3 — Tests scripts Odoo (setup_env, lot 5 isolé)
+        run: pytest odoo/tests -v
+
+      - name: Gate 4 — Générateurs PDF, déterminisme & verify.py
+        run: pytest facture_pdf/tests -v

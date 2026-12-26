@@ -24,6 +24,8 @@ MOTIFS_INTERDITS = (
     "verite",
     "_report.json",
     "pieges_lot",
+    "lot5",
+    "lot_5",
     "facture_pdf",
     "rapport.json",
 )

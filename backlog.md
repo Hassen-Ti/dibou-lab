@@ -1,6 +1,6 @@
 # Backlog — dibou-lab
 
-*Mis à jour le 6 décembre 2026 — recadrage après l'audit produit*
+*Mis à jour le 26 décembre 2026 — Phase 1 terminée (Itérations 1 & 2), socle ADLC en place (`docs/adlc.md`, CI offline, Lot 5 holdout).*
 
 **Objectif** : dibou-lab est un **labo / portfolio** qui **mesure le travail réel d'un agent** de comptabilité fournisseurs : justesse, coût, temps, appels d'outils, stabilité.
 **Règle** : l'architecture ne grandit pas plus vite que la preuve. Tout ajout répond à un besoin de mesure.
@@ -9,9 +9,9 @@
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 37 |
+| ✅ Fait | Terminé et vérifié | 45 |
 | 🔄 En cours | Quelqu'un travaille dessus | 0 |
-| ⬜ Pas encore fait | Pas démarré | 21 |
+| ⬜ Pas encore fait | Pas démarré | 13 |
 | ❌ Erreur | Cassé, à corriger | 0 |
 | ➖ Écarté | Retiré ou fusionné dans un autre ticket | 18 |
 
@@ -34,13 +34,13 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
-| 72 | ⬜ Pas encore fait | Goal 1 — Données : lot 4 (20 mails pièges) et matrice v0.4 | Avoirs, relances, non-factures, fraude, injections, rectificative, escompte, acquittée, anglais ; vérité `lot4_verite.json` ; chargés dans Odoo et Mailpit ; lots 1 à 3 inchangés. [goal_1.md](docs/prompts/antigravity/goal_1.md), [pieges_lot4.md](docs/pieges_lot4.md) | Antigravity |
-| 73 | ⬜ Pas encore fait | Goal 2 — Socle et sécurité : gateway, accès, quatre yeux | Compte `dibou_agent`, instantané Odoo, contrat, outils, liste blanche (paiement refusé), quatre yeux avant comptabilisation, mails sortants encadrés, journal. [goal_2.md](docs/prompts/antigravity/goal_2.md) | Antigravity |
-| 74 | ⬜ Pas encore fait | Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces | `StateGraph` pour tous les types de mails, garde d'entrée (C12) et d'action, mémoire, interrupteur, disjoncteur, événements ; tests avec LLM simulé. [goal_3.md](docs/prompts/antigravity/goal_3.md) | Antigravity |
-| 75 | ⬜ Pas encore fait | Goal 4 — Fin de chaîne : paiement préparé et clôture | Proposition de règlement (jamais exécutée), balance âgée, factures non parvenues, note de clôture. [goal_4.md](docs/prompts/antigravity/goal_4.md) | Antigravity |
-| 76 | ⬜ Pas encore fait | Goal 5 — Mesure : référence sans LLM et évaluateur | Référence à règles fixes ; évaluateur (jugement, saisie, action, faux verts, coût, tokens par tâche réussie, H1 à H8, stabilité). [goal_5.md](docs/prompts/antigravity/goal_5.md) | Antigravity |
-| 78 | ⬜ Pas encore fait | Goal 6 — Pilotage : UI, system design, alertes | UI Streamlit en 7 pages avec interrupteur ; `docs/system_design.md` synchronisé avec le code ; alertes du run. [goal_6.md](docs/prompts/antigravity/goal_6.md) | Antigravity |
-| 79 | ⬜ Pas encore fait | Goal 7 — Runs réels et rapport final | Essai et projection, run complet des 350 mails sous 3,00 $, clôture, évaluation, stabilité, `docs/rapport_final.md`. [goal_7.md](docs/prompts/antigravity/goal_7.md) | Antigravity |
+| 72 | ✅ Fait | Goal 1 — Données : lot 4 (20 mails pièges) et matrice v0.4 | Avoirs, relances, non-factures, fraude, injections, rectificative, escompte, acquittée, anglais ; vérité `lot4_verite.json` ; chargés dans Odoo et Mailpit ; lots 1 à 3 inchangés. [goal_1.md](docs/prompts/antigravity/goal_1.md), [pieges_lot4.md](docs/pieges_lot4.md) | Antigravity |
+| 73 | ✅ Fait | Goal 2 — Socle et sécurité : gateway, accès, quatre yeux | Compte `dibou_agent`, instantané Odoo, contrat, outils, liste blanche (paiement refusé), quatre yeux avant comptabilisation, mails sortants encadrés, journal. [goal_2.md](docs/prompts/antigravity/goal_2.md) | Antigravity |
+| 74 | ✅ Fait | Goal 3 — Agent comptable : LangGraph ReAct, garde, mémoire, traces | `StateGraph` pour tous les types de mails, garde d'entrée (C12) et d'action, mémoire, interrupteur, disjoncteur, événements ; tests avec LLM simulé. [goal_3.md](docs/prompts/antigravity/goal_3.md) | Antigravity |
+| 75 | ✅ Fait | Goal 4 — Fin de chaîne : paiement préparé et clôture | Proposition de règlement (jamais exécutée), balance âgée, factures non parvenues, note de clôture. [goal_4.md](docs/prompts/antigravity/goal_4.md) | Antigravity |
+| 76 | ✅ Fait | Goal 5 — Mesure : référence sans LLM et évaluateur | Référence à règles fixes ; évaluateur (jugement, saisie, action, faux verts, coût, tokens par tâche réussie, H1 à H8, stabilité). [goal_5.md](docs/prompts/antigravity/goal_5.md) | Antigravity |
+| 78 | ✅ Fait | Goal 6 — Pilotage : UI, system design, alertes | UI Streamlit en 7 pages avec interrupteur ; `docs/system_design.md` synchronisé avec le code ; alertes du run. [goal_6.md](docs/prompts/antigravity/goal_6.md) | Antigravity |
+| 79 | ✅ Fait | Goal 7 — Runs réels et rapport final | Essai et projection, run complet des 350 mails sous 3,00 $, clôture, évaluation, stabilité, `docs/rapport_final.md` (+ Itération 2 `docs/rapport_iter2.md`). [goal_7.md](docs/prompts/antigravity/goal_7.md) | Antigravity |
 
 ---
 
@@ -64,7 +64,7 @@
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
 | 70 | ⬜ Pas encore fait | Agents 2 (un appel LLM) et 4 (multi-agents) | Mêmes outils et même contrat ; comparés à l'agent ReAct et à l'agent 1 sur le même jeu | Grok Build |
-| 48 | ⬜ Pas encore fait | Socle des feature flags (`DIBOU_MODE`, `DIBOU_WRITE_LEVEL`, `DIBOU_KILL_SWITCH`) | Lus depuis l'environnement ; valeur absente ou invalide = valeur sûre (testé) ; chaque décision enregistre leurs valeurs | Grok Build |
+| 48 | ✅ Fait | Socle des feature flags (`DIBOU_MODE`, `DIBOU_KILL_SWITCH`) | Lus depuis l'environnement / `odoo/.env` ; valeur absente ou invalide = valeur sûre (testé dans `test_drapeaux_unit.py`). *Reste : `DIBOU_WRITE_LEVEL` et identifiants Odoo distincts.* | Claude |
 | 60 | ⬜ Pas encore fait | Plateforme agréée simulée (Docker) | Un service local met les Factur-X à disposition et reçoit les statuts du cycle de vie ; seulement si la lecture depuis un dossier ne suffit plus | Antigravity |
 | 55 | ⬜ Pas encore fait | Interface des feature flags | Commande `dibou flags list/set` ; mode blue et coupe-circuit avec confirmation et trace au journal ; Dibou ne peut pas les modifier | Grok Build |
 | 49 | ⬜ Pas encore fait | Déclencheur d'événements (`DIBOU_TRIGGER`) | Dibou se réveille à l'arrivée d'un nouveau mail ; chaque mail traité une seule fois ; plafond par heure ; rattrapage au démarrage | Grok Build |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -38,6 +39,59 @@ def get_runs_dir() -> Path:
         p = ROOT_DIR / "runs"
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+_FICHIERS_EMPREINTE_ADLC: tuple[tuple[str, str], ...] = (
+    ("prompts", "dibou/agent/prompts.py"),
+    ("garde", "dibou/agent/garde.py"),
+    ("graphe", "dibou/agent/graphe.py"),
+    ("outils", "dibou/gateway/outils.py"),
+    ("quatre_yeux", "dibou/gateway/quatre_yeux.py"),
+    ("contrat", "dibou/contrat.py"),
+    ("drapeaux", "dibou/drapeaux.py"),
+    ("matrice", "docs/matrice_jugement.md"),
+)
+
+
+def _sha256_court(path: Path) -> str:
+    if not path.exists():
+        return "absent"
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+def _git_dirty() -> bool | None:
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(ROOT_DIR), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+        if proc.returncode == 0:
+            lignes = [
+                ln
+                for ln in proc.stdout.splitlines()
+                if ln.strip() and not ln.strip().endswith("docs/architecture_globale.svg")
+            ]
+            return len(lignes) > 0
+    except OSError:
+        pass
+    return None
+
+
+def calculer_empreinte_adlc(root_dir: Path | None = None) -> dict[str, Any]:
+    """Calcule une empreinte SHA-256 reproductible des composants critiques de l'agent."""
+    racine = root_dir or ROOT_DIR
+    hashes = {cle: _sha256_court(racine / rel) for cle, rel in _FICHIERS_EMPREINTE_ADLC}
+    glob = hashlib.sha256(
+        json.dumps(hashes, sort_keys=True, ensure_ascii=True).encode("ascii")
+    ).hexdigest()[:16]
+    return {
+        "empreinte_globale": glob,
+        "git_dirty": _git_dirty() if root_dir is None else None,
+        "composants": hashes,
+    }
 
 
 def _git_commit_court() -> str:
@@ -241,6 +295,7 @@ def ouvrir_run(
         "tarif": tarif or {"input_per_1m": 0.0, "cached_input_per_1m": 0.0, "output_per_1m": 0.0},
         "matrice_version": MATRICE_VERSION,
         "commit_git": _git_commit_court(),
+        "empreinte_adlc": calculer_empreinte_adlc(),
         "DIBOU_RUN_MODE": mode,
         "DIBOU_MODE": dibou_mode,
         "DIBOU_MAX_COST_USD": max_cost_usd,

@@ -162,6 +162,16 @@ Aucun run de l'agent n'a été relancé. Les chiffres ci-dessous sont mesurés s
 - **Lot 5** : 20 mails de test jamais regardés ([docs/jeu_test_lot5.md](docs/jeu_test_lot5.md)). Les jeux `test` des lots 3 et 4 ont servi à corriger Dibou, ils ne mesurent plus la généralisation.
 - **Conséquence** : données régénérées et évaluateur corrigé, donc les runs des itérations 1 et 2 ne sont **plus comparables** aux prochains.
 
+### Rigorisation ADLC & correctifs pré-Itération 3 (26 décembre 2026 — 0 $ OpenAI)
+
+- **Gouvernance & CI offline** : charte [docs/adlc.md](docs/adlc.md), `pyproject.toml`, workflow CI [.github/workflows/ci.yml](.github/workflows/ci.yml) (`ruff` + `dibou/tests` + `odoo/tests` + `facture_pdf/tests`), protection AST renforcée contre toute référence `lot5`/`lot_5` hors `dibou/evaluation/` et `dibou/tests/`.
+- **Traçabilité & pilotage des runs** : empreinte SHA-256 automatique `empreinte_adlc` dans `run.json` (`dibou/runs.py`), taxonomie automatique des causes d'échec dans `rapport.json`, commandes CLI `python -m dibou.evaluation --diff` (compatible `--masquer-test`) et `--gate` (contrôle de promotion `green → blue`, code retour 0/1).
+- **Correctifs des 3 défauts de l'Itération 2** (sans toucher aux jeux `test` ni au Lot 5) :
+  1. `dibou/agent/garde.py` : règles complètes de la section 8 dans le prompt de `garde_action` + invariants déterministes (type de mail autorisé, destinataire `ALERTE_INTERNE`, zéro IBAN).
+  2. `dibou/gateway/outils.py` : recherche par `numero` exact de BC non masquée par `date_debut`/`date_fin`/`montant_ttc`, et journalisation complète des filtres de date.
+  3. `dibou/contrat.py` : normalisation des alias de critères (`TVA` → `C7`, `FACTURE` → `C1`, etc.) sans écraser les clés canoniques, tout en rejetant les clés inconnues.
+- **Tests de non-régression** : [dibou/tests/test_adlc_unit.py](dibou/tests/test_adlc_unit.py) couvrant l'ensemble (0 $ OpenAI).
+
 ---
 
 ## 9. Commandes utiles (PowerShell, depuis `dibou-lab`)

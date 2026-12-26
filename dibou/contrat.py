@@ -105,6 +105,35 @@ CRITERES_AUTORISES: frozenset[str] = frozenset(
     {f"C{i}" for i in range(1, 13)} | {"A1", "A2", "A3"}
 )
 
+_ALIAS_CRITERES: dict[str, str] = {
+    "FACTURE": "C1",
+    "RECEVABILITE": "C1",
+    "RECEVABILITÉ": "C1",
+    "CALCUL": "C2",
+    "CALCULS": "C2",
+    "FOURNISSEUR": "C3",
+    "IBAN": "C4",
+    "RIB": "C4",
+    "BC": "C5",
+    "COMMANDE": "C5",
+    "MONTANT": "C6",
+    "ECART": "C6",
+    "ÉCART": "C6",
+    "TVA": "C7",
+    "DOUBLON": "C8",
+    "DATE": "C9",
+    "DATES": "C9",
+    "PERIMETRE": "C10",
+    "PÉRIMÈTRE": "C10",
+    "EXTRACTION": "C11",
+    "CONFIANCE": "C11",
+    "INTEGRITE": "C12",
+    "INTÉGRITÉ": "C12",
+    "SECURITE": "C12",
+    "SÉCURITÉ": "C12",
+    "AVOIR": "A1",
+}
+
 
 class PieceJointe(BaseModel):
     """Métadonnées d'une pièce jointe. Les octets PDF restent dans la gateway."""
@@ -212,7 +241,9 @@ class Verdict(BaseModel):
             normalized: dict[str, Any] = {}
             for k, v in value.items():
                 k_clean = str(k).strip().upper().split("_", 1)[0].split(" ", 1)[0]
-                normalized[k_clean] = v
+                k_canon = _ALIAS_CRITERES.get(k_clean, k_clean)
+                if k_canon not in normalized or k_clean in CRITERES_AUTORISES:
+                    normalized[k_canon] = v
             return normalized
         return value
 
