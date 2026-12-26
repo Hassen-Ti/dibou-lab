@@ -121,3 +121,17 @@ def test_garde_action_recoit_la_section_8_de_la_matrice() -> None:
     for attendu in ("REJET_MOTIVE", "DEMANDE_AVOIR", "REPONSE_STATUT", "DEMANDE_COPIE", "pas encore posé"):
         assert attendu in prompts[0]
     assert "Paiement préparé" not in prompts[0]
+
+
+# --- Outils : schéma du verdict ------------------------------------------------------------
+
+
+def test_schema_du_verdict_annonce_les_codes_de_criteres(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    try:
+        outil = next(t for t in construire_outils_llm(gw) if t.name == "poser_verdict")
+        schema = str(outil.args_schema.model_json_schema())
+        for code in CRITERES_AUTORISES:
+            assert code in schema
+    finally:
+        memoire.close()
