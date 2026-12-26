@@ -197,7 +197,7 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
             ),
         ),
         StructuredTool.from_function(
-            func=gateway.poser_verdict,
+            func=gateway.poser_verdict_agent,
             name="poser_verdict",
             description=(
                 "Valide et enregistre le Verdict structuré d'une pièce ou d'un mail sans pièce. "
@@ -208,7 +208,8 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
                 "`facture_odoo_id` l'ID d'une pièce déjà comptabilisée (laisser `None` ou mettre "
                 "uniquement l'ID d'un brouillon créé pour ce mail). Vérifier que le mail sortant de "
                 "la section 8 (`REJET_MOTIVE`, `DEMANDE_AVOIR`, `REPONSE_STATUT`, `DEMANDE_COPIE`, "
-                "`ALERTE_INTERNE`) a bien été envoyé si applicable."
+                "`ALERTE_INTERNE`) a bien été envoyé si applicable. Toute `FACTURE` et tout `AVOIR`, "
+                "même orange ou rouge, doit d'abord avoir son brouillon (`creer_brouillon`)."
             ),
         ),
     ]

@@ -223,3 +223,54 @@ def test_verdict_corrige_en_rouge_annule_le_vert_precedent(tmp_path: Path, monke
         assert gw.comptabiliser(facture_id=100, message_id=MID)["controle"] == "VERDICT"
     finally:
         memoire.close()
+
+
+# --- Outils : la matrice impose un brouillon et parfois un mail -------------------------------
+
+
+def test_verdict_refuse_tant_que_le_brouillon_ou_le_mail_manque(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    verdict = _verdict(couleur="rouge", verdict_principal="CALCUL_FAUX", verdicts=["CALCUL_FAUX"])
+    try:
+        with pytest.raises(RefusGatewayError, match="creer_brouillon"):
+            gw.poser_verdict_agent(verdict)
+        fid = gw.creer_brouillon(type_piece="in_invoice", message_id=MID)["facture_id"]
+        with pytest.raises(RefusGatewayError, match="REJET_MOTIVE"):
+            gw.poser_verdict_agent(verdict)
+        gw.envoyer_mail(
+            type_mail="REJET_MOTIVE",
+            destinataire="compta@nordissolutions.fr",
+            objet="Facture à corriger",
+            corps="Le total ne correspond pas à la somme des lignes.",
+            ref_message_id=MID,
+        )
+        # L'ID du brouillon est retrouvé par la gateway, même si le LLM ne le recopie pas.
+        assert gw.poser_verdict_agent(verdict).facture_odoo_id == fid
+    finally:
+        memoire.close()
+
+
+def test_verdict_incomplet_accepte_apres_deux_refus_et_journalise(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    try:
+        for _ in range(2):
+            with pytest.raises(RefusGatewayError):
+                gw.poser_verdict_agent(_verdict(couleur="rouge", verdict_principal="SANS_BC"))
+        assert gw.poser_verdict_agent(_verdict(couleur="rouge", verdict_principal="SANS_BC")).couleur == "rouge"
+        assert any(e.type == "verdict_incomplet" for e in gw.journal.lire_evenements(message_id=MID))
+    finally:
+        memoire.close()
+
+
+@pytest.mark.parametrize("type_mail", ["RELANCE", "NON_FACTURE"])
+def test_sans_ecriture_ni_brouillon_pour_relance_et_non_facture(tmp_path: Path, type_mail: str) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    v = _verdict(type_mail=type_mail, couleur="sans_objet", verdict_principal=type_mail, verdicts=[type_mail])
+    try:
+        if type_mail == "RELANCE":
+            with pytest.raises(RefusGatewayError, match="REPONSE_STATUT"):
+                gw.poser_verdict_agent(v)
+        else:
+            assert gw.poser_verdict_agent(v).facture_odoo_id is None
+    finally:
+        memoire.close()
