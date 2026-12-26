@@ -1,6 +1,6 @@
 # Feature flags de Dibou
 
-*Mis à jour le 6 décembre 2026 — aucun flag n'est implémenté. Ils sont reportés après la phase 1 ([backlog.md](backlog.md), section 4) : le benchmark 1 n'écrit rien dans Odoo.*
+*Mis à jour le 26 décembre 2026 — `DIBOU_MODE` et `DIBOU_KILL_SWITCH` sont implémentés (`dibou/drapeaux.py`). Les autres sont reportés après la phase 1 ([backlog.md](backlog.md), section 4) : le benchmark 1 n'écrit rien dans Odoo.*
 
 Un **feature flag** est un réglage que l'équipe change **sans modifier le code** de Dibou. Chacun est une variable d'environnement, dans `.env`. L'équipe les règle, Dibou les lit.
 
@@ -16,7 +16,7 @@ Deux familles :
 
 | Statut | Gate | Valeurs (la première est la valeur par défaut) | Ce qu'il fait |
 |---|---|---|---|
-| ⬜ | `DIBOU_KILL_SWITCH` | `0` · `1` | À `1`, Dibou n'écrit plus rien dans Odoo et repasse en green immédiatement. L'arrêt d'urgence. |
+| ✅ | `DIBOU_KILL_SWITCH` | `0` · `1` | À `1`, Dibou n'écrit plus rien dans Odoo et repasse en green immédiatement. L'arrêt d'urgence. Relu dans `odoo/.env` avant chaque écriture : le run en cours s'arrête et reprend plus tard avec `--mode continuer`. Exception à la règle 1 : une valeur invalide arrête aussi. |
 | ➖ | `DIBOU_AI` | — | Écarté le 6 décembre 2026 : tous les agents utilisent l'IA. |
 | ⬜ | `DIBOU_SHADOW` | `off` · `on` | Mode ombre : Dibou traite les nouvelles factures sans rien décider ; ses verdicts sont comparés à ceux de l'équipe. |
 
@@ -24,7 +24,7 @@ Deux familles :
 
 | Statut | Flag | Valeurs (la première est la valeur par défaut) | Ce qu'il fait |
 |---|---|---|---|
-| ⬜ | `DIBOU_MODE` | `green` · `blue` | Dibou propose et attend la validation de l'équipe (green), ou agit seul (blue). Choisit aussi les identifiants Odoo utilisés. |
+| ✅ | `DIBOU_MODE` | `green` · `blue` | Dibou propose et attend la validation de l'équipe (green), ou agit seul (blue). Les runs de mesure se font en `blue`. *Reste à faire : identifiants Odoo distincts par mode.* |
 | ⬜ | `DIBOU_WRITE_LEVEL` | `none` · `simulate` · `draft` | Ce que Dibou a le droit d'écrire : rien (V1), un fichier JSON de saisie (V2), des brouillons dans Odoo (V3). |
 | ⬜ | `DIBOU_TRIGGER` | `manual` · `poll` · `event` | **Quand** Dibou se met au travail : à la commande, en relevant la boîte à intervalle régulier, ou dès qu'un nouveau mail arrive. Détail au paragraphe 4. |
 | ➖ | `DIBOU_AI_PROVIDER` | — | Écarté le 6 décembre 2026 : OpenAI seul. Le modèle est le paramètre `OPENAI_MODEL` (section 3). |

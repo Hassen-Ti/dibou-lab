@@ -15,6 +15,7 @@ from dibou.contrat import (
     TYPES_MAIL_SORTANT_AUTORISES,
     Verdict,
 )
+from dibou.drapeaux import mode_dibou
 from dibou.gateway.journal import JournalJSONL
 from dibou.gateway.liste_blanche import RefusGatewayError
 from dibou.gateway.mailpit import MailpitClient
@@ -26,6 +27,8 @@ from dibou.gateway.quatre_yeux import (
     verifier_quatre_yeux,
 )
 
+# Résultat de `comptabiliser` en green : une attente, pas un refus des quatre yeux.
+CONTROLE_MODE_GREEN = "MODE_GREEN"
 EMAIL_EQUIPE = "equipe@smarttoken.fr"
 
 _OPS_BINAIRES = {
@@ -879,8 +882,27 @@ class GatewayDibou:
         message_id: str,
         piece_index: int = 0,
     ) -> dict[str, Any]:
-        """Appelé par le graphe (pas par le LLM) : recontrôle 4 yeux puis action_post."""
+        """Appelé par le graphe (pas par le LLM) : recontrôle 4 yeux puis action_post.
+
+        En green, rien n'est comptabilisé : le brouillon et son verdict attendent l'équipe.
+        """
         t0 = time.perf_counter()
+        if mode_dibou() != "blue":
+            res = {
+                "facture_id": facture_id,
+                "comptabilisee": False,
+                "controle": CONTROLE_MODE_GREEN,
+                "detail": "Mode green : brouillon en attente de validation par l'équipe.",
+            }
+            self._log_outil(
+                "comptabiliser",
+                entree={"facture_id": facture_id, "piece_index": piece_index},
+                sortie=res,
+                duree_ms=(time.perf_counter() - t0) * 1000.0,
+                message_id=message_id,
+            )
+            return res
+
         verif: ResultatQuatreYeux = verifier_quatre_yeux(
             odoo=self.odoo,
             mailpit=self.mailpit,

@@ -26,6 +26,7 @@ from dibou.agent.garde import (
 )
 from dibou.agent.prompts import construire_prompt_systeme
 from dibou.contrat import Verdict
+from dibou.drapeaux import ArretUrgenceError, mode_dibou
 from dibou.gateway.liste_blanche import RefusGatewayError
 from dibou.gateway.outils import GatewayDibou
 from dibou.runs import (
@@ -590,6 +591,8 @@ def construire_graphe(
                         content=json.dumps(contenu_sortie, ensure_ascii=False, default=str),
                     )
                 )
+            except ArretUrgenceError:
+                raise
             except RefusGatewayError as exc:
                 gateway.journal.enregistrer(
                     noeud="outils",
@@ -638,7 +641,22 @@ def construire_graphe(
         for v in state.get("verdicts") or []:
             v_copie = dict(v)
             facture_id = v_copie.get("facture_odoo_id")
-            if v_copie.get("couleur") == "vert" and facture_id and c12 == "vert":
+            est_vert = v_copie.get("couleur") == "vert" and facture_id and c12 == "vert"
+            if est_vert and mode_dibou() != "blue":
+                # Green : ni garde LLM, ni alerte, ni disjoncteur ; le brouillon attend l'équipe.
+                res_green = gateway.comptabiliser(
+                    facture_id=int(facture_id),
+                    message_id=mid,
+                    piece_index=int(v_copie.get("piece_index") or 0),
+                )
+                v_copie["comptabilisee"] = False
+                gateway.journal.enregistrer(
+                    noeud="comptabiliser",
+                    type_evt="comptabilisation",
+                    message_id=mid,
+                    contenu=res_green,
+                )
+            elif est_vert:
                 if llm_garde is not None:
                     _verifier_budget(mid)
                 garde_res = evaluer_garde_action(
@@ -714,6 +732,8 @@ def construire_graphe(
             if fid:
                 try:
                     gateway.noter_dans_odoo(int(fid), f"[ESCALADE GARDE] {raison}", message_id=mid)
+                except ArretUrgenceError:
+                    raise
                 except (RuntimeError, ValueError, KeyError, OSError) as exc:
                     gateway.journal.enregistrer(
                         noeud="escalader",

@@ -4,6 +4,7 @@
 - Bloque tout accès réseau sortant, sauf 127.0.0.1 pour les tests marqués `integration`.
 - Ignore les tests marqués `integration` sauf si `DIBOU_TESTS_INTEGRATION=1`.
 - Redirige `DIBOU_RUNS_DIR` vers un dossier temporaire.
+- Fixe les drapeaux : mode blue, arrêt d'urgence baissé.
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+from dibou import drapeaux
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
@@ -48,6 +51,10 @@ def _isoler_environnement(
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("DIBOU_RUNS_DIR", str(runs_dir))
+    # Les tests ne dépendent pas des drapeaux réglés dans le `odoo/.env` du poste.
+    monkeypatch.setenv("DIBOU_MODE", "blue")
+    monkeypatch.setenv("DIBOU_KILL_SWITCH", "0")
+    monkeypatch.setattr(drapeaux, "CHEMIN_ENV", tmp_path / "absent.env")
 
     is_integration = request.node.get_closest_marker("integration") is not None
 

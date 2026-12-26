@@ -211,7 +211,7 @@ def ouvrir_run(
     reasoning_effort: str = "low",
     tarif: dict[str, float] | None = None,
     max_cost_usd: float = DEFAULT_MAX_COST_RUN_USD,
-    dibou_mode: str = "blue",
+    dibou_mode: str = "green",
     run_id_force: str | None = None,
 ) -> DossierRun:
     """Ouvre un nouveau dossier de run ou reprend `runs/COURANT` selon l'interrupteur."""

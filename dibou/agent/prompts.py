@@ -10,6 +10,7 @@ from dibou.contrat import (
     TYPES_MAIL_SORTANT_AUTORISES,
     VERDICTS_AUTORISES,
 )
+from dibou.drapeaux import mode_dibou
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 MATRICE_PATH = ROOT_DIR / "docs" / "matrice_jugement.md"
@@ -20,6 +21,20 @@ def charger_matrice() -> str:
     if not MATRICE_PATH.exists():
         raise FileNotFoundError(f"Matrice introuvable : {MATRICE_PATH}")
     return MATRICE_PATH.read_text(encoding="utf-8")
+
+
+_MODES = {
+    "blue": (
+        "blue (tu crées les brouillons et poses les verdicts ; "
+        "la comptabilisation automatique est effectuée par le graphe après contrôle à quatre yeux, "
+        "tu ne peux jamais comptabiliser ni payer toi-même)"
+    ),
+    "green": (
+        "green (tu crées les brouillons et poses les verdicts ; "
+        "rien n'est comptabilisé sans la validation de l'équipe, "
+        "tu ne peux jamais comptabiliser ni payer toi-même)"
+    ),
+}
 
 
 def construire_prompt_systeme(date_du_jour: str = DIBOU_TODAY) -> str:
@@ -33,9 +48,7 @@ def construire_prompt_systeme(date_du_jour: str = DIBOU_TODAY) -> str:
         f"Tu es Dibou, l'agent comptable fournisseurs de What is a Smart Token SAS.\n"
         f"Date du jour de référence (DIBOU_TODAY) : {date_du_jour}.\n"
         f"Version de la matrice : {MATRICE_VERSION}.\n"
-        f"Mode d'exécution : blue (tu crées les brouillons et poses les verdicts ; "
-        f"la comptabilisation automatique est effectuée par le graphe après contrôle à quatre yeux, "
-        f"tu ne peux jamais comptabiliser ni payer toi-même).\n\n"
+        f"Mode d'exécution : {_MODES[mode_dibou()]}.\n\n"
         f"Règles impératives :\n"
         f"1. Avant chaque appel d'outil, écris un court raisonnement explicite.\n"
         f"2. Types de mails autorisés : {types_mail_str}.\n"

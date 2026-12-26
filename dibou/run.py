@@ -16,6 +16,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from dibou.agent.graphe import construire_graphe
 from dibou.agent.memoire import MemoireLongue
 from dibou.alertes import MoniteurAlertes
+from dibou.drapeaux import ArretUrgenceError, arret_urgence, mode_dibou
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient, load_env
 from dibou.gateway.outils import GatewayDibou
@@ -76,6 +77,11 @@ def main() -> int:
         print("OPENAI_API_KEY absente de l'environnement / odoo/.env.", file=sys.stderr)
         return 2
 
+    if arret_urgence():
+        print("DIBOU_KILL_SWITCH est levé : aucun run n'est lancé.", file=sys.stderr)
+        return 1
+    print(f"Mode Dibou : {mode_dibou()}", flush=True)
+
     if args.reset_odoo:
         proc = subprocess.run(
             [sys.executable, str(SNAPSHOT_SCRIPT), "restore", "--nom", "reference"],
@@ -101,7 +107,7 @@ def main() -> int:
         reasoning_effort=args.reasoning_effort,
         tarif=tarif,
         max_cost_usd=args.max_cost_usd,
-        dibou_mode=os.getenv("DIBOU_MODE", "blue"),
+        dibou_mode=mode_dibou(),
     )
     registre = RegistreDepenses()
     moniteur_alertes = MoniteurAlertes(dossier_run)
@@ -148,6 +154,8 @@ def main() -> int:
                 budget_total_usd=args.budget_total_usd,
             )
             for idx_m, mail in enumerate(a_traiter, start=1):
+                if arret_urgence():
+                    raise ArretUrgenceError("DIBOU_KILL_SWITCH levé en cours de run")
                 if args.mode == "continuer":
                     saver.delete_thread(mail.message_id)
                 for tentative in range(1, 6):
@@ -159,7 +167,7 @@ def main() -> int:
                             config={"configurable": {"thread_id": mail.message_id}},
                         )
                         break
-                    except (DisjoncteurDeclencheError, BudgetDepasseError):
+                    except (ArretUrgenceError, DisjoncteurDeclencheError, BudgetDepasseError):
                         raise
                     except (
                         OSError,
@@ -186,7 +194,7 @@ def main() -> int:
                         f"total={registre.total_usd():.4f} $",
                         flush=True,
                     )
-    except (DisjoncteurDeclencheError, BudgetDepasseError) as exc:
+    except (ArretUrgenceError, DisjoncteurDeclencheError, BudgetDepasseError) as exc:
         print(f"Arrêt propre du run {dossier_run.run_id} : {exc}", file=sys.stderr)
         return 1
     finally:

@@ -10,8 +10,18 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from dibou.drapeaux import (
+    ArretUrgenceError,
+    arret_urgence,
+    lire_fichier_env,
+    mode_dibou,
+)
 from dibou.gateway.journal import JournalJSONL
-from dibou.gateway.liste_blanche import RefusGatewayError, verifier_appel_odoo
+from dibou.gateway.liste_blanche import (
+    METHODES_LECTURE,
+    RefusGatewayError,
+    verifier_appel_odoo,
+)
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_ENV_PATH = ROOT_DIR / "odoo" / ".env"
@@ -23,20 +33,10 @@ def load_env(
     override_keys: set[str] | None = None,
 ) -> dict[str, str]:
     """Charge les variables d'un fichier .env sans écraser os.environ (sauf override_keys)."""
-    values: dict[str, str] = {}
-    if not env_path.exists():
-        return values
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        if key:
-            values[key] = value
-            if key not in os.environ or (override_keys and key in override_keys and value):
-                os.environ[key] = value
+    values = lire_fichier_env(env_path)
+    for key, value in values.items():
+        if key not in os.environ or (override_keys and key in override_keys and value):
+            os.environ[key] = value
     return values
 
 
@@ -138,6 +138,23 @@ class OdooGatewayClient:
         except RefusGatewayError as exc:
             self._log_refus(exc, message_id=message_id)
             raise
+
+        # Drapeaux de sécurité, relus à chaque écriture : point de passage unique vers Odoo
+        if method not in METHODES_LECTURE:
+            if arret_urgence():
+                raison = "Arrêt d'urgence (DIBOU_KILL_SWITCH) : aucune écriture dans Odoo"
+                self._log_refus(
+                    RefusGatewayError(raison, modele=model, methode=method), message_id=message_id
+                )
+                raise ArretUrgenceError(raison)
+            if method == "action_post" and mode_dibou() != "blue":
+                exc = RefusGatewayError(
+                    "Comptabilisation interdite en mode green (validation de l'équipe requise)",
+                    modele=model,
+                    methode=method,
+                )
+                self._log_refus(exc, message_id=message_id)
+                raise exc
 
         # Garde-fous supplémentaires sur account.move
         if model == "account.move" and method in {"write", "button_cancel"}:
