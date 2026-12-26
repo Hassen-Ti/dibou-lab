@@ -576,6 +576,8 @@ def construire_graphe(
 
                 if isinstance(res, Verdict):
                     res_dict = res.model_dump()
+                    # Un verdict corrigé remplace le précédent de la même pièce.
+                    verdicts = [v for v in verdicts if v.get("piece_index") != res.piece_index]
                     verdicts.append(res_dict)
                     contenu_sortie: Any = res_dict
                 else:

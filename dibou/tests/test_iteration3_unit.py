@@ -180,3 +180,46 @@ def test_agent_muet_relance_bornee_puis_verdict_de_repli(tmp_path: Path) -> None
         assert [v["verdict_principal"] for v in res["verdicts"]] == ["EXTRACTION_DOUTEUSE"]
     finally:
         memoire.close()
+
+
+def test_verdict_corrige_en_rouge_annule_le_vert_precedent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DIBOU_MODE", "blue")
+    dossier, gw, odoo, _, memoire = _env_test(tmp_path, _mails())
+    ligne = {
+        "name": "Prestation IT",
+        "quantity": 1,
+        "price_unit": 100.0,
+        "account_id": 1,
+        "tax_ids": [1],
+        "purchase_line_id": 101,
+    }
+    llm = ScriptedLLM(
+        [
+            _appel(
+                "creer_brouillon",
+                {
+                    "type_piece": "in_invoice",
+                    "message_id": MID,
+                    "fournisseur_id": 1,
+                    "ref": "FA-001-2025-0001",
+                    "invoice_date": "2025-04-10",
+                    "invoice_date_due": "2025-05-10",
+                    "lignes": [ligne],
+                },
+            ),
+            _appel("poser_verdict", {"verdict": _verdict(facture_odoo_id=100)}),
+            _appel(
+                "poser_verdict",
+                {"verdict": _verdict(couleur="rouge", verdict_principal="SANS_BC", facture_odoo_id=100)},
+            ),
+            AIMessage(content="Terminé."),
+        ]
+    )
+    try:
+        res = construire_graphe(gateway=gw, llm=llm, dossier_run=dossier, prompt_systeme="T").invoke({"message_id": MID})
+        assert odoo.moves[100]["state"] == "draft"
+        assert [v["couleur"] for v in res["verdicts"]] == ["rouge"]
+        # La gateway refuse aussi seule : son dernier contrôle ne dépend pas du graphe.
+        assert gw.comptabiliser(facture_id=100, message_id=MID)["controle"] == "VERDICT"
+    finally:
+        memoire.close()
