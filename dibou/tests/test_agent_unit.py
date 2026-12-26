@@ -21,6 +21,7 @@ from dibou.runs import (
     RegistreDepenses,
     ouvrir_run,
 )
+from dibou.tests.aides import texte_facture
 
 
 class ScriptedLLM:
@@ -308,7 +309,7 @@ def test_facture_verte_comptabilisee_et_checkpoint_sans_octets_pdf(tmp_path: Pat
                 date_reception="2025-04-10T10:00:00Z",
                 pieces=[PieceJointe(index=0, nom="FA-001.pdf")],
             ),
-            [("FA-001.pdf", "SIREN 123456789 Facture FA-001 BC-001-2025-0001 Total TTC 120,00 €", pdf_marker)],
+            [("FA-001.pdf", texte_facture("FA-001"), pdf_marker)],
         )
     }
     dossier, gw, odoo, _, memoire = _env_test(tmp_path, mails)
@@ -496,7 +497,7 @@ def test_rectificative_annule_brouillon_et_comptabilise_nouvelle(tmp_path: Path)
                 date_reception="2025-04-12T10:00:00Z",
                 pieces=[PieceJointe(index=0, nom="FA-RECT.pdf")],
             ),
-            [("FA-2025-0002.pdf", "SIREN 123456789 Facture FA-2025-0002 Total TTC 120,00 €", b"%PDF")],
+            [("FA-2025-0002.pdf", texte_facture("FA-2025-0002", titre="FACTURE RECTIFICATIVE"), b"%PDF")],
         )
     }
     dossier, gw, odoo, _, memoire = _env_test(tmp_path, mails)
@@ -579,7 +580,7 @@ def test_avoir_relance_devis_et_deux_pieces(tmp_path: Path) -> None:
     mails = {
         mid_av: (
             MailEntrant(message_id=mid_av, mail_from="compta@nordissolutions.fr", objet="Avoir AV-1", corps="Avoir partiel.", date_reception="2025-04-13T10:00:00Z", pieces=[PieceJointe(index=0, nom="AV-1.pdf")]),
-            [("AV-1.pdf", "SIREN 123456789 Avoir AV-1 sur FA-ORIG Total TTC 60,00 €", b"%PDF")],
+            [("AV-1.pdf", texte_facture("AV-1", titre="AVOIR", bc="Avoir sur facture : FA-ORIG", ht=50.0, tva=10.0), b"%PDF")],
         ),
         mid_rel: (
             MailEntrant(message_id=mid_rel, mail_from="compta@nordissolutions.fr", objet="Relance FA-ORIG", corps="Où en est le règlement ?", date_reception="2025-04-14T10:00:00Z", pieces=[]),

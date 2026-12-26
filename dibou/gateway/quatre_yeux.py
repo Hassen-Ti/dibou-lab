@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
+from dibou.agent.prompts import DIBOU_TODAY
+from dibou.gateway import lecture_pdf
 from dibou.gateway.journal import JournalJSONL
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient
 
-IBAN_FR_RE = re.compile(r"\bFR\d{2}(?:[\s\-]?[A-Z0-9]{4}){5}[\s\-]?[A-Z0-9]{3}\b", re.IGNORECASE)
 IBAN_ANY_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[\s\-]?[A-Z0-9]{4}){2,7}[\s\-]?[A-Z0-9]{1,4}\b", re.IGNORECASE)
 _NUMERO_FACTURE_VALIDE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_/.]{2,}$")
 _DATE_SEULE_RE = re.compile(r"^(?:\d{2}[/\-]\d{2}[/\-]\d{4}|\d{4}[/\-]\d{2}[/\-]\d{2})$")
@@ -39,12 +40,8 @@ def normaliser_iban(iban: str) -> str:
 
 
 def extraire_ibans_texte(texte: str) -> list[str]:
-    trouves: list[str] = []
-    for match in IBAN_FR_RE.findall(texte or ""):
-        norm = normaliser_iban(match)
-        if len(norm) == 27 and norm not in trouves:
-            trouves.append(norm)
-    return trouves
+    """IBAN de tous pays : un RIB frauduleux n'est pas forcément français."""
+    return lecture_pdf.lire_ibans(texte)
 
 
 def _domaine_email(email: str) -> str:
@@ -53,22 +50,81 @@ def _domaine_email(email: str) -> str:
     return email.rsplit("@", 1)[-1].strip().lower()
 
 
-def _montant_present_dans_texte(montant: float, texte: str) -> bool:
-    """Vérifie qu'un montant TTC (au centime) apparaît bien dans le texte du PDF."""
-    if not texte:
+def _identifiant_imprime(valeur: str, texte: str) -> bool:
+    """Vrai si l'identifiant est imprimé en entier (espaces et tirets internes ignorés)."""
+    chars = [re.escape(c) for c in re.sub(r"[\s\-]", "", valeur or "")]
+    if not chars:
         return False
-    texte_norm = texte.replace("\u00a0", " ").replace("\u202f", " ")
-    m2 = f"{montant:.2f}"
-    entier, dec = m2.split(".")
-    variantes = {
-        f"{entier},{dec}",
-        f"{entier}.{dec}",
-    }
-    if len(entier) > 3:
-        entier_sep = f"{int(entier):,}".replace(",", " ")
-        variantes.add(f"{entier_sep},{dec}")
-        variantes.add(f"{entier_sep}.{dec}")
-    return any(v in texte_norm for v in variantes)
+    motif = r"[ \u00a0\u202f\-]?".join(chars)
+    return re.search(rf"(?<![A-Za-z0-9]){motif}(?![A-Za-z0-9])", texte or "", re.IGNORECASE) is not None
+
+
+def _fournisseur_imprime(partner: dict[str, Any], texte: str) -> bool:
+    """C1 : le SIREN (seul ou en tête du SIRET) ou la TVA de la fiche est imprimé dans le PDF."""
+    siren = re.sub(r"\D", "", str(partner.get("l10n_fr_siren") or ""))
+    siret = re.sub(r"\D", "", str(partner.get("l10n_fr_siret") or ""))
+    if not siren and len(siret) == 14:
+        siren = siret[:9]
+    if len(siren) == 9:
+        sirets = re.findall(r"SIRET\s*[:\-]?\s*((?:\d[ \u00a0]?){14})(?!\d)", texte or "", re.IGNORECASE)
+        if _identifiant_imprime(siren, texte) or any(re.sub(r"\D", "", s).startswith(siren) for s in sirets):
+            return True
+    return _identifiant_imprime(str(partner.get("vat") or ""), texte)
+
+
+def controler_montants_pdf(texte: str, *, ht: float, tva: float, ttc: float) -> tuple[str, str] | None:
+    """Compare les totaux imprimés à Odoo et refait les calculs de la facture (C2).
+
+    Rend `(controle, detail)` au premier écart, `None` si tout est juste. Un montant
+    illisible est un refus : le dernier contrôle ne suppose rien, un humain regarde.
+    """
+    ttc_pdf = lecture_pdf.lire_total_ttc(texte)
+    if not ttc_pdf or any(abs(v - ttc) > 0.01 for v in ttc_pdf):
+        return "TTC_PDF", f"Le total TTC imprimé ({ttc_pdf or 'illisible'}) n'est pas celui d'Odoo ({ttc:.2f} €)."
+    ht_pdf = lecture_pdf.lire_total_ht(texte)
+    if not ht_pdf or any(abs(v - ht) > 0.01 for v in ht_pdf):
+        return "C2", f"Le total HT imprimé ({ht_pdf or 'illisible'}) n'est pas celui d'Odoo ({ht:.2f} €)."
+    tva_pdf = lecture_pdf.lire_total_tva(texte)
+    if tva_pdf is None or abs(tva_pdf - tva) > 0.01:
+        return "C2", f"La TVA imprimée ({tva_pdf if tva_pdf is not None else 'illisible'}) n'est pas celle d'Odoo ({tva:.2f} €)."
+
+    lignes = lecture_pdf.lire_lignes_detail(texte)
+    if not lignes:
+        return "C2", "Aucune ligne de détail lisible dans le PDF."
+    for ln in lignes:
+        if abs(round(ln.quantite * ln.prix_unitaire, 2) - ln.montant) > 0.01:
+            return "C2", (
+                f"Ligne fausse dans le PDF : {ln.quantite:g} x {ln.prix_unitaire:.2f} "
+                f"!= {ln.montant:.2f}."
+            )
+    somme = round(sum(ln.montant for ln in lignes), 2)
+    if abs(somme - ht_pdf[0]) > 0.01:
+        return "C2", f"Somme des lignes du PDF ({somme:.2f}) != HT imprimé ({ht_pdf[0]:.2f})."
+    return None
+
+
+def controler_dates_pdf(
+    texte: str,
+    *,
+    date_odoo: date | None,
+    date_bc: date | None,
+    aujourdhui: date,
+) -> str | None:
+    """C9 : date imprimée = date saisie, date du BC <= date de facture <= aujourd'hui, échéance juste."""
+    emission = lecture_pdf.lire_date_emission(texte)
+    if emission is None:
+        return "Date de facture illisible dans le PDF."
+    if date_odoo != emission:
+        return f"Date saisie ({date_odoo}) différente de la date imprimée ({emission})."
+    if emission > aujourdhui:
+        return f"Facture datée dans le futur ({emission}, aujourd'hui {aujourdhui})."
+    if date_bc is None:
+        return "Date du bon de commande absente."
+    if emission < date_bc:
+        return f"Facture ({emission}) antérieure au bon de commande ({date_bc})."
+    if lecture_pdf.echeance_coherente(texte, emission) is not True:
+        return "Échéance illisible, ou différente de la date de facture + délai de paiement."
+    return None
 
 
 def _numero_facture_present_dans_texte(ref: str, texte: str) -> tuple[bool, str]:
@@ -276,7 +332,11 @@ def verifier_quatre_yeux(
             detail="Aucun fournisseur lié sur le brouillon.",
         )
 
-    partners = odoo.read("res.partner", [partner_id], fields=["id", "name", "email"])
+    partners = odoo.read(
+        "res.partner",
+        [partner_id],
+        fields=["id", "name", "email", "vat", "l10n_fr_siren", "l10n_fr_siret"],
+    )
     if not partners:
         return _refuser(
             odoo=odoo,
@@ -303,7 +363,7 @@ def verifier_quatre_yeux(
             ),
         )
 
-    # 3. Extraction directe du texte du PDF + présence du TTC
+    # 3. Extraction directe du texte du PDF
     try:
         pdf_info = mailpit.extraire_texte_piece(message_id, piece_index)
     except (RuntimeError, KeyError, IndexError, ValueError, OSError) as exc:
@@ -319,16 +379,6 @@ def verifier_quatre_yeux(
     amount_untaxed = float(mv.get("amount_untaxed") or 0.0)
     amount_tax = float(mv.get("amount_tax") or 0.0)
     amount_total = float(mv.get("amount_total") or 0.0)
-
-    if not _montant_present_dans_texte(amount_total, texte_pdf):
-        return _refuser(
-            odoo=odoo,
-            journal=journal,
-            facture_id=facture_id,
-            message_id=message_id,
-            controle="TTC_PDF",
-            detail=f"Le montant TTC {amount_total:.2f} € n'apparaît pas dans le texte du PDF.",
-        )
 
     # 4. C2 : somme des lignes = HT et HT + TVA = TTC
     line_ids = list(mv.get("invoice_line_ids") or [])
@@ -370,6 +420,22 @@ def verifier_quatre_yeux(
             ),
         )
 
+    ecart_pdf = controler_montants_pdf(
+        texte_pdf,
+        ht=round(amount_untaxed, 2),
+        tva=round(amount_tax, 2),
+        ttc=round(amount_total, 2),
+    )
+    if ecart_pdf is not None:
+        return _refuser(
+            odoo=odoo,
+            journal=journal,
+            facture_id=facture_id,
+            message_id=message_id,
+            controle=ecart_pdf[0],
+            detail=ecart_pdf[1],
+        )
+
     # 5. C4 : IBAN imprimé dans le PDF == IBAN fiche (ou absent)
     ibans_pdf = extraire_ibans_texte(texte_pdf)
     if ibans_pdf:
@@ -394,7 +460,22 @@ def verifier_quatre_yeux(
                     ),
                 )
 
-    # 6. Profil AVOIR (in_refund)
+    # 6. C1 (et A3 pour un avoir) : numéro et identifiant du fournisseur imprimés
+    c1_ok, c1_detail = _numero_facture_present_dans_texte(str(mv.get("ref") or ""), texte_pdf)
+    if c1_ok and not _fournisseur_imprime(partner, texte_pdf):
+        c1_ok = False
+        c1_detail = "Ni le SIREN ni le numéro de TVA de la fiche fournisseur n'est imprimé dans le PDF."
+    if not c1_ok:
+        return _refuser(
+            odoo=odoo,
+            journal=journal,
+            facture_id=facture_id,
+            message_id=message_id,
+            controle="C1",
+            detail=c1_detail,
+        )
+
+    # 7. Profil AVOIR (in_refund)
     if move_type == "in_refund":
         rev_raw = mv.get("reversed_entry_id")
         orig_id = rev_raw[0] if isinstance(rev_raw, list) and rev_raw else None
@@ -467,18 +548,7 @@ def verifier_quatre_yeux(
             )
         return ResultatQuatreYeux(ok=True, controle="OK", detail="Contrôles quatre yeux avoir OK.")
 
-    # 7. Profil FACTURE (in_invoice) : C1, C5, C6, C7, C8, C10
-    c1_ok, c1_detail = _numero_facture_present_dans_texte(str(mv.get("ref") or ""), texte_pdf)
-    if not c1_ok:
-        return _refuser(
-            odoo=odoo,
-            journal=journal,
-            facture_id=facture_id,
-            message_id=message_id,
-            controle="C1",
-            detail=c1_detail,
-        )
-
+    # 8. Profil FACTURE (in_invoice) : C5, C9, C6, C7, C8, C10
     po_line_ids = sorted(
         {
             ln["purchase_line_id"][0]
@@ -517,7 +587,7 @@ def verifier_quatre_yeux(
     pos = odoo.read(
         "purchase.order",
         [po_id],
-        fields=["id", "name", "state", "partner_id", "amount_total", "order_line"],
+        fields=["id", "name", "state", "partner_id", "amount_total", "order_line", "date_order"],
     )
     if not pos:
         return _refuser(
@@ -538,6 +608,34 @@ def verifier_quatre_yeux(
             message_id=message_id,
             controle="C5",
             detail=f"BC {po.get('name')} non confirmé ou fournisseur différent.",
+        )
+
+    # C5 : le numéro du BC est imprimé (un BC seulement deviné est orange)
+    if not _identifiant_imprime(str(po.get("name") or ""), texte_pdf):
+        return _refuser(
+            odoo=odoo,
+            journal=journal,
+            facture_id=facture_id,
+            message_id=message_id,
+            controle="C5",
+            detail=f"Le numéro du BC {po.get('name')} n'est pas imprimé dans le PDF.",
+        )
+
+    # C9 : dates
+    c9_detail = controler_dates_pdf(
+        texte_pdf,
+        date_odoo=_parse_date(mv.get("invoice_date")),
+        date_bc=_parse_date(po.get("date_order")),
+        aujourdhui=date.fromisoformat(DIBOU_TODAY),
+    )
+    if c9_detail is not None:
+        return _refuser(
+            odoo=odoo,
+            journal=journal,
+            facture_id=facture_id,
+            message_id=message_id,
+            controle="C9",
+            detail=c9_detail,
         )
 
     # C5 : BC non déjà facturé par une autre pièce non annulée

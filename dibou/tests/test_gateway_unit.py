@@ -21,6 +21,7 @@ from dibou.gateway.liste_blanche import RefusGatewayError, verifier_appel_odoo
 from dibou.gateway.odoo import OdooGatewayClient
 from dibou.gateway.outils import EMAIL_EQUIPE, GatewayDibou
 from dibou.gateway.quatre_yeux import verifier_quatre_yeux
+from dibou.tests.aides import texte_facture
 
 
 class FakeOdoo:
@@ -78,6 +79,7 @@ class FakeOdoo:
                 "amount_untaxed": 100.0,
                 "amount_tax": 20.0,
                 "amount_total": 120.0,
+                "date_order": "2025-04-01 09:00:00",
                 "order_line": [1001],
             }
         }
@@ -324,9 +326,7 @@ def test_annulation_refusee_piece_non_creee_par_dibou(tmp_path: Path) -> None:
 def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> None:
     journal = JournalJSONL(tmp_path / "journal.jsonl", run_id="test")
     odoo = FakeOdoo()
-    mailpit = FakeMailpit(
-        texte_pdf="Facture FA-001-2025-0001 Total TTC 120,00 € IBAN FR76 3000 6000 0112 3456 7890 189"
-    )
+    mailpit = FakeMailpit(texte_pdf=texte_facture(iban="FR76 3000 6000 0112 3456 7890 189"))
     mid = "<fa-1@nordissolutions.fr>"
     _ajouter_brouillon_valide(odoo, move_id=500)
     _preparer_journal_vert(journal, mid, 500)
@@ -340,7 +340,7 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
 
     # 2. Avoir partiel (40 € <= 120 €) passe
     mid_av = "<av-1@nordissolutions.fr>"
-    mailpit.texte_pdf = "Avoir AV-001 Total TTC 40,00 €"
+    mailpit.texte_pdf = texte_facture("AV-001", titre="AVOIR", bc="", emission="15/04/2025", ht=33.33, tva=6.67)
     odoo.moves[501] = {
         "id": 501,
         "state": "draft",
@@ -371,7 +371,7 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
     # 3. Facture rectificative passe malgré brouillon annulé sur le même BC/ref
     odoo.moves[500]["state"] = "cancel"
     mid_rect = "<fa-1-rect@nordissolutions.fr>"
-    mailpit.texte_pdf = "Facture rectificative FA-001-2025-0001 Total TTC 120,00 €"
+    mailpit.texte_pdf = texte_facture(titre="FACTURE RECTIFICATIVE")
     _ajouter_brouillon_valide(odoo, move_id=502, ref="FA-001-2025-0001")
     _preparer_journal_vert(journal, mid_rect, 502)
     res_rect = verifier_quatre_yeux(
@@ -404,7 +404,7 @@ def test_quatre_yeux_refus_chaque_controle(
 ) -> None:
     journal = JournalJSONL(tmp_path / f"journal_{cas}.jsonl", run_id="test")
     odoo = FakeOdoo()
-    mailpit = FakeMailpit(texte_pdf="Facture FA-001-2025-0001 Total TTC 120,00 €")
+    mailpit = FakeMailpit(texte_pdf=texte_facture())
     mid = f"<cas-{cas}@nordissolutions.fr>"
 
     _ajouter_brouillon_valide(odoo, move_id=600)
@@ -416,29 +416,29 @@ def test_quatre_yeux_refus_chaque_controle(
         odoo.moves[600]["ref"] = ""
     elif cas == "C1_nom_date":
         odoo.moves[600]["ref"] = "Technipro 03/04/2025"
-        mailpit.texte_pdf = "Facture Technipro 03/04/2025 Total TTC 120,00 €"
+        mailpit.texte_pdf = texte_facture("Technipro 03/04/2025")
     elif cas == "C1_absent_pdf":
         odoo.moves[600]["ref"] = "FA-001-2025-9999"
     elif cas == "C1_date_seule":
         odoo.moves[600]["ref"] = "03/04/2025"
-        mailpit.texte_pdf = "Facture 03/04/2025 Total TTC 120,00 €"
+        mailpit.texte_pdf = texte_facture("03/04/2025")
     elif cas == "C1_bc":
         odoo.moves[600]["ref"] = "BC-001-2025-0001"
-        mailpit.texte_pdf = "Facture BC-001-2025-0001 Total TTC 120,00 €"
+        mailpit.texte_pdf = texte_facture("BC-001-2025-0001")
     elif cas == "C1_siren_pdf":
         odoo.moves[600]["ref"] = "123456789"
-        mailpit.texte_pdf = "Facture SIREN: 123456789 Total TTC 120,00 €"
+        mailpit.texte_pdf = texte_facture("")
     elif cas == "C2":
         odoo.moves[600]["amount_total"] = 125.0
-        mailpit.texte_pdf = "Facture FA-001-2025-0001 Total TTC 125,00 €"
+        mailpit.texte_pdf = texte_facture(ttc=125.0)
     elif cas == "C4":
-        mailpit.texte_pdf = "Facture FA-001-2025-0001 120,00 € IBAN FR76 9999 8888 7777 6666 5555 444"
+        mailpit.texte_pdf = texte_facture(iban="FR76 9999 8888 7777 6666 5555 444")
     elif cas == "C6":
         odoo.moves[600]["amount_untaxed"] = 110.0
         odoo.moves[600]["amount_tax"] = 22.0
         odoo.moves[600]["amount_total"] = 132.0
         odoo.move_lines[6001]["price_subtotal"] = 110.0
-        mailpit.texte_pdf = "Facture FA-001-2025-0001 Total TTC 132,00 €"
+        mailpit.texte_pdf = texte_facture(ht=110.0, tva=22.0)
     elif cas == "C7":
         odoo.move_lines[6001]["tax_ids"] = [2]  # 10% != 20% du BC
     elif cas == "C8":
@@ -459,6 +459,72 @@ def test_quatre_yeux_refus_chaque_controle(
     refus = journal.lire_evenements(type_evt="refus_quatre_yeux")
     assert len(refus) == 1
     assert refus[0].contenu["controle"] == controle_attendu
+
+
+@pytest.mark.parametrize(
+    "anomalie,controle_attendu",
+    [
+        ({}, "OK"),
+        ({"iban": ""}, "OK"),
+        ({"iban": "DE89 3704 0044 0532 0130 00"}, "C4"),
+        ({"iban": "LT12 1000 0111 0100 1000"}, "C4"),
+        ({"siren": "SIREN 987654321"}, "C1"),
+        ({"siren": ""}, "C1"),
+        ({"siren": "SIRET 12345678900012 — RCS Paris"}, "OK"),
+        ({"siren": "TVA Intracom. FR12345678901"}, "OK"),
+        ({"bc": ""}, "C5"),
+        ({"ligne": "Prestation IT 3 forfait 100,00 € 20,0 % 100,00 €"}, "C2"),
+        ({"ligne": "Prestation IT 1 forfait 80,00 € 20,0 % 80,00 €"}, "C2"),
+        ({"ligne": "Prestation IT"}, "C2"),
+        ({"ttc": 1120.0}, "TTC_PDF"),
+        ({"ttc": "1 120,00"}, "TTC_PDF"),
+        ({"ttc": "illisible"}, "TTC_PDF"),
+        ({"echeance": "20/04/2025"}, "C9"),
+        ({"emission": "11/04/2025", "echeance": "11/05/2025"}, "C9"),
+    ],
+)
+def test_quatre_yeux_relit_le_pdf_meme_si_le_llm_dit_vert(
+    tmp_path: Path, anomalie: dict[str, Any], controle_attendu: str
+) -> None:
+    """Le brouillon Odoo est propre : seule la lecture du PDF peut révéler l'anomalie."""
+    journal = JournalJSONL(tmp_path / "journal.jsonl", run_id="test")
+    odoo = FakeOdoo()
+    mid = "<fa-1@nordissolutions.fr>"
+    _ajouter_brouillon_valide(odoo, move_id=600)
+    _preparer_journal_vert(journal, mid, 600)
+    res = verifier_quatre_yeux(
+        odoo=odoo,  # type: ignore[arg-type]
+        mailpit=FakeMailpit(texte_pdf=texte_facture(**anomalie)),  # type: ignore[arg-type]
+        journal=journal,
+        facture_id=600,
+        message_id=mid,
+    )
+    assert res.controle == controle_attendu, res.detail
+
+
+@pytest.mark.parametrize(
+    "emission,echeance,date_odoo",
+    [
+        ("31/12/2025", "30/01/2026", "2025-12-31"),  # dans le futur (aujourd'hui = 30/04/2025)
+        ("02/01/2025", "01/02/2025", "2025-01-02"),  # antérieure au BC du 01/04/2025
+    ],
+)
+def test_quatre_yeux_refuse_les_dates_incoherentes(
+    tmp_path: Path, emission: str, echeance: str, date_odoo: str
+) -> None:
+    journal = JournalJSONL(tmp_path / "journal.jsonl", run_id="test")
+    odoo = FakeOdoo()
+    mid = "<fa-1@nordissolutions.fr>"
+    _ajouter_brouillon_valide(odoo, move_id=600, invoice_date=date_odoo)
+    _preparer_journal_vert(journal, mid, 600)
+    res = verifier_quatre_yeux(
+        odoo=odoo,  # type: ignore[arg-type]
+        mailpit=FakeMailpit(texte_pdf=texte_facture(emission=emission, echeance=echeance)),  # type: ignore[arg-type]
+        journal=journal,
+        facture_id=600,
+        message_id=mid,
+    )
+    assert res.controle == "C9", res.detail
 
 
 def test_mails_sortants_encadres_et_journalisation(tmp_path: Path) -> None:
