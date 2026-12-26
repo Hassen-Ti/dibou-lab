@@ -1,0 +1,97 @@
+"""Itération 3 : causes racines relevées dans les traces, reproduites sans appel OpenAI."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from langchain_core.messages import AIMessage, HumanMessage
+
+from dibou.agent.garde import ResultatGardeAction, evaluer_garde_action
+from dibou.agent.graphe import construire_graphe, construire_outils_llm
+from dibou.contrat import CRITERES_AUTORISES, MailEntrant, PieceJointe
+from dibou.gateway.odoo import RefusGatewayError
+from dibou.tests.aides import texte_facture
+from dibou.tests.test_agent_unit import InMemoryOdoo, ScriptedLLM, _env_test
+
+MID = "<fa-iter3@nordissolutions.fr>"
+
+
+class OdooAvecDomaine(InMemoryOdoo):
+    """Applique vraiment les filtres de recherche des bons de commande."""
+
+    def search_read(self, model: str, *, domain: list[Any], **kwargs: Any) -> list[dict[str, Any]]:
+        if model != "purchase.order":
+            return super().search_read(model, domain=domain, **kwargs)
+        ops = {
+            "=": lambda a, b: a == b,
+            "in": lambda a, b: a in b,
+            ">=": lambda a, b: a >= b,
+            "<=": lambda a, b: a <= b,
+        }
+
+        def garde(po: dict[str, Any]) -> bool:
+            for champ, op, attendu in domain:
+                val = po[champ][0] if isinstance(po[champ], list) else po[champ]
+                if not ops[op](val, attendu):
+                    return False
+            return True
+
+        return [po for po in self.pos.values() if garde(po)]
+
+
+def _mails(nb_pieces: int = 1) -> dict[str, Any]:
+    pieces = [PieceJointe(index=i, nom=f"f{i}.pdf") for i in range(nb_pieces)]
+    mail = MailEntrant(
+        message_id=MID,
+        mail_from="compta@nordissolutions.fr",
+        objet="Facture",
+        corps="Bonjour, voici notre facture.",
+        date_reception="2025-04-10T10:00:00Z",
+        pieces=pieces,
+    )
+    return {MID: (mail, [(f"f{i}.pdf", texte_facture(f"FA-001-2025-000{i + 1}"), b"%PDF") for i in range(nb_pieces)])}
+
+
+def _verdict(**champs: Any) -> dict[str, Any]:
+    base = {
+        "message_id": MID,
+        "piece_index": 0,
+        "type_mail": "FACTURE",
+        "couleur": "vert",
+        "verdict_principal": "OK",
+        "verdicts": ["OK"],
+    }
+    return {**base, **champs}
+
+
+def _appel(nom: str, args: dict[str, Any], ident: str = "t") -> AIMessage:
+    return AIMessage(content="", tool_calls=[{"id": ident, "name": nom, "args": args}])
+
+
+# --- Outils : le bon de commande cité par son numéro ---------------------------------------
+
+
+def test_bc_trouve_par_son_numero_malgre_les_autres_filtres(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    gw.odoo = OdooAvecDomaine()  # type: ignore[assignment]
+    try:
+        res = gw.chercher_bons_commande(
+            numero="BC-001-2025-0001",
+            fournisseur_id=2,
+            montant_ttc=500.0,
+            date_debut="2025-04-10",
+            date_fin="2025-04-30",
+            message_id=MID,
+        )
+        assert [b["numero"] for b in res["bons_commande"]] == ["BC-001-2025-0001"]
+        # Les écarts sont dits, jamais masqués : c'est au jugement (C5, C6, C9) d'en tenir compte.
+        assert len(res["bons_commande"][0]["ecarts_recherche"]) == 3
+        # Sans numéro, les filtres restent de vrais filtres.
+        assert gw.chercher_bons_commande(date_debut="2025-04-10")["bons_commande"] == []
+        assert gw.chercher_bons_commande(numero="BC-999-2025-0001")["bons_commande"] == []
+        trace = [e for e in gw.journal.lire_evenements() if e.noeud == "outil.chercher_bons_commande"]
+        assert trace[0].contenu["entree"]["date_debut"] == "2025-04-10"
+    finally:
+        memoire.close()

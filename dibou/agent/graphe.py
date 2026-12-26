@@ -122,7 +122,11 @@ def construire_outils_llm(gateway: GatewayDibou) -> list[StructuredTool]:
         StructuredTool.from_function(
             func=gateway.chercher_bons_commande,
             name="chercher_bons_commande",
-            description="Cherche les bons de commande confirmés dans Odoo (lignes, comptes, TVA, BU).",
+            description=(
+                "Cherche les bons de commande confirmés dans Odoo (lignes, comptes, TVA, BU). "
+                "Avec `numero`, le BC est toujours rendu s'il existe ; `ecarts_recherche` liste alors "
+                "ce qui diffère des autres critères. Sans `numero`, les critères servent de filtres."
+            ),
         ),
         StructuredTool.from_function(
             func=gateway.chercher_factures,

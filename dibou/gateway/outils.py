@@ -300,16 +300,19 @@ class GatewayDibou:
         date_fin: str | None = None,
         message_id: str | None = None,
     ) -> dict[str, Any]:
+        """Un numéro identifie le BC : les autres critères ne le masquent pas, ils signalent un écart."""
         t0 = time.perf_counter()
+        numero = (numero or "").strip() or None
         domain: list[Any] = [["state", "in", ["purchase", "done"]]]
         if numero:
-            domain.append(["name", "=", numero.strip()])
-        if fournisseur_id:
-            domain.append(["partner_id", "=", int(fournisseur_id)])
-        if date_debut:
-            domain.append(["date_order", ">=", f"{date_debut[:10]} 00:00:00"])
-        if date_fin:
-            domain.append(["date_order", "<=", f"{date_fin[:10]} 23:59:59"])
+            domain.append(["name", "=", numero])
+        else:
+            if fournisseur_id:
+                domain.append(["partner_id", "=", int(fournisseur_id)])
+            if date_debut:
+                domain.append(["date_order", ">=", f"{date_debut[:10]} 00:00:00"])
+            if date_fin:
+                domain.append(["date_order", "<=", f"{date_fin[:10]} 23:59:59"])
 
         pos = self.odoo.search_read(
             "purchase.order",
@@ -330,13 +333,14 @@ class GatewayDibou:
             limit=50,
         )
 
-        if montant_ttc is not None:
-            pos = [
-                p
-                for p in pos
-                if abs(float(p.get("amount_total") or 0.0) - float(montant_ttc))
-                <= max(5.0, float(montant_ttc) * 0.15)
-            ]
+        def _montant_proche(po: dict[str, Any]) -> bool:
+            if montant_ttc is None:
+                return True
+            ecart = abs(float(po.get("amount_total") or 0.0) - float(montant_ttc))
+            return ecart <= max(5.0, float(montant_ttc) * 0.15)
+
+        if not numero:
+            pos = [p for p in pos if _montant_proche(p)]
 
         all_line_ids = [lid for p in pos for lid in (p.get("order_line") or [])]
         lines_by_po: dict[int, list[dict[str, Any]]] = {}
@@ -423,6 +427,14 @@ class GatewayDibou:
         resultats = []
         for p in pos:
             plines = lines_by_po.get(int(p["id"]), [])
+            date_po = str(p.get("date_order") or "")[:10]
+            ecarts: list[str] = []
+            if fournisseur_id and _id_many2one(p.get("partner_id")) != int(fournisseur_id):
+                ecarts.append("fournisseur différent de celui recherché")
+            if not _montant_proche(p):
+                ecarts.append("montant TTC éloigné de celui recherché")
+            if (date_debut and date_po < date_debut[:10]) or (date_fin and date_po > date_fin[:10]):
+                ecarts.append("date de commande hors de la période recherchée")
             resultats.append(
                 {
                     "id": int(p["id"]),
@@ -434,6 +446,7 @@ class GatewayDibou:
                     "montant_tva": round(float(p.get("amount_tax") or 0.0), 2),
                     "montant_ttc": round(float(p.get("amount_total") or 0.0), 2),
                     "deja_facture": any(ln["deja_facturee"] for ln in plines),
+                    "ecarts_recherche": ecarts,
                     "lignes": plines,
                 }
             )
@@ -441,7 +454,13 @@ class GatewayDibou:
         res = {"bons_commande": resultats}
         self._log_outil(
             "chercher_bons_commande",
-            entree={"numero": numero, "fournisseur_id": fournisseur_id, "montant_ttc": montant_ttc},
+            entree={
+                "numero": numero,
+                "fournisseur_id": fournisseur_id,
+                "montant_ttc": montant_ttc,
+                "date_debut": date_debut,
+                "date_fin": date_fin,
+            },
             sortie={"nb_trouves": len(resultats)},
             duree_ms=(time.perf_counter() - t0) * 1000.0,
             message_id=message_id,
@@ -523,7 +542,13 @@ class GatewayDibou:
         res = {"factures": factures}
         self._log_outil(
             "chercher_factures",
-            entree={"fournisseur_id": fournisseur_id, "ref": ref, "montant_ttc": montant_ttc},
+            entree={
+                "fournisseur_id": fournisseur_id,
+                "ref": ref,
+                "montant_ttc": montant_ttc,
+                "date_debut": date_debut,
+                "date_fin": date_fin,
+            },
             sortie={"nb_trouvees": len(factures)},
             duree_ms=(time.perf_counter() - t0) * 1000.0,
             message_id=message_id,
