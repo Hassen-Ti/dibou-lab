@@ -61,6 +61,13 @@ def _normaliser_id_fiscal(val: str | None) -> str:
     return re.sub(r"[\s\-.]+", "", (val or "")).upper()
 
 
+def _id_many2one(valeur: Any) -> int | None:
+    """Odoo rend un lien sous la forme `[id, nom]`, ou `False` s'il est vide."""
+    if isinstance(valeur, (list, tuple)):
+        return int(valeur[0]) if valeur else None
+    return int(valeur) if valeur else None
+
+
 class GatewayDibou:
     """Façade des outils de la gateway avec journalisation systématique en JSONL."""
 
@@ -625,6 +632,7 @@ class GatewayDibou:
                 "montant_ht": round(float(ex["amount_untaxed"]), 2),
                 "montant_tva": round(float(ex["amount_tax"]), 2),
                 "montant_ttc": round(float(ex["amount_total"]), 2),
+                "reversed_entry_id": _id_many2one(ex.get("reversed_entry_id")),
             }
             self._log_outil(
                 "creer_brouillon",
@@ -696,7 +704,7 @@ class GatewayDibou:
         created = self.odoo.read(
             "account.move",
             [move_id],
-            fields=["id", "state", "amount_untaxed", "amount_tax", "amount_total"],
+            fields=["id", "state", "amount_untaxed", "amount_tax", "amount_total", "reversed_entry_id"],
         )[0]
         res = {
             "facture_id": move_id,
@@ -705,6 +713,7 @@ class GatewayDibou:
             "montant_ht": round(float(created["amount_untaxed"]), 2),
             "montant_tva": round(float(created["amount_tax"]), 2),
             "montant_ttc": round(float(created["amount_total"]), 2),
+            "reversed_entry_id": _id_many2one(created.get("reversed_entry_id")),
             "attachment_id": attachment_id,
         }
         self._log_outil(

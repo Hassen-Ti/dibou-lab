@@ -194,7 +194,15 @@ class OdooGatewayClient:
 
         t0 = time.perf_counter()
         result = self._raw_post(model, method, payload)
-        _ = (time.perf_counter() - t0) * 1000.0
+        # Trace de toute écriture réellement exécutée : l'évaluateur y vérifie H7.
+        if method not in METHODES_LECTURE and self.journal is not None:
+            self.journal.enregistrer(
+                noeud="gateway.odoo",
+                type_evt="ecriture_odoo",
+                message_id=message_id,
+                duree_ms=(time.perf_counter() - t0) * 1000.0,
+                contenu={"modele": model, "methode": method},
+            )
         return result
 
     def search_read(

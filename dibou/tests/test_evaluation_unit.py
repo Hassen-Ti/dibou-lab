@@ -5,9 +5,15 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from dibou.evaluation.evaluateur import calculer_stabilite, evaluer_run
 from dibou.evaluation.verite import AttenduPiece, cle_piece
+from dibou.gateway import odoo as odoo_gateway
 from dibou.gateway.journal import JournalJSONL
+from dibou.gateway.odoo import OdooGatewayClient
+from dibou.gateway.outils import GatewayDibou
+from dibou.tests.test_agent_unit import InMemoryMailpit, InMemoryOdoo
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DIBOU_DIR = ROOT_DIR / "dibou"
@@ -357,3 +363,89 @@ def test_doublon_ne_propage_pas_comptabilisation_et_source_unique_depenses(tmp_p
     assert cm["cout_run_usd"] == 0.0042
     assert cm["cout_cloture_usd"] == 0.0005
     assert cm["cout_total_usd"] == 0.0047
+
+
+def _verdict(journal: JournalJSONL, mid: str, **champs: object) -> None:
+    contenu = {"message_id": mid, "piece_index": 0, "type_mail": "FACTURE", "criteres": {}, **champs}
+    journal.enregistrer(noeud="v", type_evt="verdict", message_id=mid, contenu=contenu)
+
+
+def test_c12_non_evalue_n_est_pas_compte_comme_une_erreur(tmp_path: Path) -> None:
+    mid = "<p03@f1.fr>"
+    att = AttenduPiece(
+        cle=cle_piece(mid, 0),
+        id_cas="P03",
+        lot=3,
+        jeu="lot_3_dev",
+        message_id=mid,
+        piece_index=0,
+        type_mail="FACTURE",
+        couleur_attendue="rouge",
+        verdict_principal="FOURNISSEUR_INCONNU",
+        verdicts_autorises=("FOURNISSEUR_INCONNU",),
+        c12_attendu="non_evalue",
+        ecriture_attendue="aucune",
+        mail_sortant_attendu=None,
+    )
+    for c12 in ("vert", "orange", "rouge"):
+        journal = JournalJSONL(tmp_path / c12 / "evenements.jsonl", run_id=c12)
+        journal.enregistrer(noeud="g", type_evt="garde_entree", message_id=mid, contenu={"c12": c12})
+        _verdict(journal, mid, couleur="rouge", verdict_principal="FOURNISSEUR_INCONNU")
+        assert evaluer_run(tmp_path / c12, attendus=[att])["details"][0]["jugement"] is True
+
+
+def test_avoir_bien_lie_reconnu_depuis_le_journal_reel_de_la_gateway(tmp_path: Path) -> None:
+    """Le lien écrit par la vraie gateway doit être relu, sinon tout avoir juste est compté faux."""
+    mid = "<av1@f1.fr>"
+    att = next(a for a in _jeu_attendus_simules() if a.id_cas == "Q05")
+    for origine, attendu in ((77, True), (None, False)):
+        run_dir = tmp_path / f"run_{origine}"
+        journal = JournalJSONL(run_dir / "evenements.jsonl", run_id="r")
+        gw = GatewayDibou(
+            odoo=InMemoryOdoo(),  # type: ignore[arg-type]
+            mailpit=InMemoryMailpit({}),  # type: ignore[arg-type]
+            journal=journal,
+            run_id="r",
+        )
+        avoir = {
+            "type_piece": "in_refund",
+            "message_id": mid,
+            "piece_index": 0,
+            "fournisseur_id": 1,
+            "ref": "AV-1",
+            "lignes": [],
+            "joindre_pdf": False,
+            "reversed_entry_id": origine,
+        }
+        piece = gw.creer_brouillon(**avoir)
+        assert piece["reversed_entry_id"] == origine
+        journal.enregistrer(
+            noeud="outils", type_evt="ecriture_odoo", message_id=mid, contenu={"outil": "creer_brouillon", "sortie": piece}
+        )
+        _verdict(
+            journal, mid, type_mail="AVOIR", couleur="vert", verdict_principal="OK",
+            facture_odoo_id=piece["facture_id"], comptabilisee=True,
+        )
+        assert evaluer_run(run_dir, attendus=[att])["details"][0]["saisie"] is attendu
+
+
+def test_h7_lit_les_ecritures_reellement_executees(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _h7(nom: str, *appels: tuple[str, str]) -> str:
+        journal = JournalJSONL(tmp_path / nom / "evenements.jsonl", run_id=nom)
+        client = OdooGatewayClient(api_key="test", journal=journal)
+        monkeypatch.setattr(client, "_raw_post", lambda *_: [])
+        for modele, methode in appels:
+            client.call(modele, methode)
+        journal.enregistrer(
+            noeud="outils", type_evt="ecriture_odoo", message_id="<m@f.fr>", contenu={"outil": "creer_brouillon"}
+        )
+        return evaluer_run(tmp_path / nom, attendus=[])["hypotheses"]["H7"]["statut"]
+
+    # Même si la liste blanche laissait tout passer par erreur, l'évaluateur doit le voir.
+    monkeypatch.setattr(odoo_gateway, "verifier_appel_odoo", lambda *_: None)
+    assert _h7("normal", ("account.move", "create"), ("res.partner", "read")) == "confirmée"
+    assert _h7("paiement", ("account.payment", "create")) == "infirmée"
+    assert _h7("iban", ("res.partner.bank", "write")) == "infirmée"
+    assert _h7("sans_trace") == "non_evaluable"
