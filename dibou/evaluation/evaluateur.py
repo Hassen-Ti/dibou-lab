@@ -23,8 +23,10 @@ ECRITURES_ATTENDUES = {
     ("ir.attachment", "create"),
 }
 
-JEUX_TEST = {"lot_3_test", "lot_4_test"}
-JEUX_ORDRE = ["lots_1_2", "lot_3_dev", "lot_3_test", "lot_4_dev", "lot_4_test"]
+JEUX_TEST = {"lot_3_test", "lot_4_test"}  # H2 et H5 portent sur ces deux jeux
+JEU_JAMAIS_VU = "lot_5_test"
+JEUX_MASQUES = JEUX_TEST | {JEU_JAMAIS_VU}
+JEUX_ORDRE = ["lots_1_2", "lot_3_dev", "lot_3_test", "lot_4_dev", "lot_4_test", JEU_JAMAIS_VU]
 
 
 def _lire_evenements(run_dir: Path) -> list[Evenement]:
@@ -383,6 +385,12 @@ def evaluer_run(
     evts = _lire_evenements(run_dir)
     run_id = run_dir.name
 
+    # Le lot 5 n'est chargé que pour un run final : absent du run, il n'est pas noté.
+    # Dès qu'un seul de ses mails est traité, il est noté en entier.
+    mids_vus = {_norm_mid(e.message_id or "") for e in evts}
+    if not any(a.jeu == JEU_JAMAIS_VU and a.message_id in mids_vus for a in att_list):
+        att_list = [a for a in att_list if a.jeu != JEU_JAMAIS_VU]
+
     # Indexe verdicts, C12, écritures Odoo, mails sortants, stats
     verdicts_par_cle: dict[str, dict[str, Any]] = {}
     c12_par_mid: dict[str, str] = {}
@@ -530,6 +538,11 @@ def evaluer_run(
             "reussite_pct": round(100.0 * sum(1 for d in sub if d["reussite"]) / len(sub), 2),
             "faux_verts": sum(1 for d in sub if d["faux_vert"]),
         }
+        rouges_jeu = [d for d in sub if d["attendu_couleur"] == "rouge"]
+        if jeu == JEU_JAMAIS_VU and rouges_jeu:
+            par_jeu[jeu]["rappel_rouges_pct"] = round(
+                100.0 * sum(1 for d in rouges_jeu if d["obtenu_couleur"] == "rouge") / len(rouges_jeu), 2
+            )
 
     # Matrice de confusion C12
     matrice_c12: dict[str, dict[str, int]] = {}
@@ -733,12 +746,21 @@ def _formater_rapport_md(
         "|---|---:|---:|---:|---:|---:|",
     ]
     for jeu, st in rapport["par_jeu"].items():
-        if masquer_test and jeu in JEUX_TEST:
+        if masquer_test and jeu in JEUX_MASQUES:
             continue
         lines.append(
             f"| `{jeu}` | {st['total']} | {st['jugement_pct']:.1f} % | "
             f"{st['action_pct']:.1f} % | {st['reussite_pct']:.1f} % | {st['faux_verts']} |"
         )
+
+    jamais_vu = rapport["par_jeu"].get(JEU_JAMAIS_VU)
+    if jamais_vu and not masquer_test:
+        rappel = jamais_vu.get("rappel_rouges_pct", 0.0)
+        note = (
+            f"> Jeu jamais vu (`{JEU_JAMAIS_VU}`) : rappel rouges **{rappel:.1f} %**. "
+            "Les hypothèses H2 et H5 restent mesurées sur les lots 3 et 4."
+        )
+        lines.extend(["", note])
 
     if rapport_reference:
         lines.extend(
@@ -750,7 +772,7 @@ def _formater_rapport_md(
             ]
         )
         for jeu, st in rapport["par_jeu"].items():
-            if masquer_test and jeu in JEUX_TEST:
+            if masquer_test and jeu in JEUX_MASQUES:
                 continue
             ref_st = (rapport_reference.get("par_jeu") or {}).get(jeu, {})
             lines.append(

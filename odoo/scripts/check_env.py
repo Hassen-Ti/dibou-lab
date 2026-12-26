@@ -110,6 +110,50 @@ class OdooClient:
         return int(rows[0]["res_id"])
 
 
+def table_presente(conn: sqlite3.Connection, nom: str) -> bool:
+    sql = "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?"
+    return conn.execute(sql, (nom,)).fetchone() is not None
+
+
+def bons_commande_attendus(
+    conn: sqlite3.Connection, noms_odoo: set[str]
+) -> tuple[list[sqlite3.Row], bool]:
+    """BC des lots 1 à 4, plus tout le lot 5 dès qu'un seul de ses BC est dans Odoo."""
+    lignes = conn.execute(
+        "SELECT numero, manager_id, total_ht, total_tva, total_ttc, lot FROM bons_commande ORDER BY id"
+    ).fetchall()
+    lot5_charge = any(r["lot"] == 5 and r["numero"] in noms_odoo for r in lignes)
+    return [r for r in lignes if r["lot"] <= 4 or lot5_charge], lot5_charge
+
+
+def mails_attendus_lot(conn: sqlite3.Connection, lot: int) -> dict[str, int]:
+    """Message-ID -> nombre de pièces jointes, pour un lot de mails (4 ou 5)."""
+    if not table_presente(conn, f"lot{lot}_mails"):
+        return {}
+    lignes = conn.execute(
+        f"""
+        SELECT m.message_id,
+               (SELECT COUNT(*) FROM lot{lot}_pieces p WHERE p.piege_id = m.piege_id) AS n_pj
+        FROM lot{lot}_mails m
+        """
+    )
+    return {r["message_id"].strip().strip("<>").lower(): int(r["n_pj"]) for r in lignes}
+
+
+def mails_attendus(conn: sqlite3.Connection) -> dict[str, int]:
+    """Message-ID -> nombre de pièces jointes, pour les lots 1 à 4."""
+    attendus = {
+        f"{r['numero'].strip().lower()}@{r['email'].split('@')[-1].strip().lower()}": 1
+        for r in conn.execute(
+            "SELECT fa.numero, f.email FROM factures fa JOIN fournisseurs f ON fa.fournisseur_id = f.id"
+        )
+    }
+    if table_presente(conn, "pieges_factures"):
+        for r in conn.execute("SELECT message_id FROM pieges_factures"):
+            attendus[r["message_id"].strip().strip("<>").lower()] = 1
+    return {**attendus, **mails_attendus_lot(conn, 4)}
+
+
 def main() -> int:
     load_dotenv(ENV_PATH)
     parser = argparse.ArgumentParser(description="Contrôle complet de l'environnement dibou-lab.")
@@ -307,9 +351,6 @@ def main() -> int:
         expected_uid_by_mgr_id = {r["id"]: uid_by_email.get(r["email"].strip().lower()) for r in mgrs_db}
 
         # 6. 300 Bons de commande (totaux au centime + confirmés + managers)
-        bcs_db = conn.execute(
-            "SELECT numero, manager_id, total_ht, total_tva, total_ttc FROM bons_commande ORDER BY id"
-        ).fetchall()
         pos = odoo.kw(
             "purchase.order",
             "search_read",
@@ -317,6 +358,7 @@ def main() -> int:
             {"fields": ["name", "state", "user_id", "amount_untaxed", "amount_tax", "amount_total"]},
         )
         po_by_name = {p["name"]: p for p in pos}
+        bcs_db, lot5_dans_odoo = bons_commande_attendus(conn, set(po_by_name))
         check(f"{len(bcs_db)} bons de commande dans Odoo", len(pos) == len(bcs_db), f"{len(pos)}/{len(bcs_db)}")
 
         not_confirmed = [p["name"] for p in pos if p["state"] != "purchase"]
@@ -376,24 +418,20 @@ def main() -> int:
                         refs_avec_bc.add(num)
                     else:
                         refs_pieges_sans_bc.add(num)
-            has_lot4_tbl = (
-                conn.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_pieces'"
-                ).fetchone()
-                is not None
-            )
-            if has_lot4_tbl:
+            for lot in (4, 5):
+                if not table_presente(conn, f"lot{lot}_pieces"):
+                    continue
                 for r in conn.execute(
-                    """
-                    SELECT numero_imprime, type_document, bc_numero_imprime, bc_lot4_numero
-                    FROM lot4_pieces
+                    f"""
+                    SELECT numero_imprime, bc_numero_imprime, bc_lot{lot}_numero AS bc_lot
+                    FROM lot{lot}_pieces
                     WHERE type_document IN ('facture', 'rectificative')
                     """
                 ).fetchall():
                     num = str(r["numero_imprime"] or "").strip().upper()
                     if not num:
                         continue
-                    if r["bc_lot4_numero"] or r["bc_numero_imprime"]:
+                    if r["bc_lot"] or r["bc_numero_imprime"]:
                         refs_avec_bc.add(num)
                     else:
                         refs_pieges_sans_bc.add(num)
@@ -473,47 +511,9 @@ def main() -> int:
         balance = round(sum(l["debit"] - l["credit"] for l in posted_lines), 2)
         check("Comptabilité équilibrée (débit = crédit)", abs(balance) < 0.01, f"solde={balance:.2f} €")
 
-        # 8. Mailpit (lots 1+2 + lot 3 pièges + lot 4 mails si présents)
-        factures_db = conn.execute(
-            """
-            SELECT fa.numero, f.email AS fournisseur_email
-            FROM factures fa
-            JOIN fournisseurs f ON fa.fournisseur_id = f.id
-            """
-        ).fetchall()
-        expected_attachments: dict[str, int] = {
-            f"{r['numero'].strip().lower()}@{r['fournisseur_email'].split('@')[-1].strip().lower()}": 1
-            for r in factures_db
-        }
-        has_lot3 = (
-            conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pieges_factures'"
-            ).fetchone()
-            is not None
-        )
-        if has_lot3:
-            for r in conn.execute("SELECT message_id FROM pieges_factures").fetchall():
-                mid = (r["message_id"] or "").strip().strip("<>").lower()
-                if mid:
-                    expected_attachments[mid] = 1
-        has_lot4 = (
-            conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_mails'"
-            ).fetchone()
-            is not None
-        )
-        if has_lot4:
-            for r in conn.execute(
-                """
-                SELECT m.message_id,
-                       (SELECT COUNT(*) FROM lot4_pieces p WHERE p.piege_id = m.piege_id) AS n_pj
-                FROM lot4_mails m
-                """
-            ).fetchall():
-                mid = (r["message_id"] or "").strip().strip("<>").lower()
-                if mid:
-                    expected_attachments[mid] = int(r["n_pj"])
-        expected_mids = set(expected_attachments.keys())
+        # 8. Mailpit (lots 1 à 4, et lot 5 s'il a été envoyé)
+        attendus_lots_1_4 = mails_attendus(conn)
+        attendus_lot_5 = mails_attendus_lot(conn, 5)
     finally:
         conn.close()
 
@@ -529,6 +529,14 @@ def main() -> int:
         ]
         mp_msgs = [m for m in all_mp_msgs if m not in outgoing_dibou]
         mp_mids = {(m.get("MessageID") or "").strip().strip("<>").lower() for m in mp_msgs}
+        lot5_envoye = bool(mp_mids & attendus_lot_5.keys())
+        expected_attachments = {**attendus_lots_1_4, **(attendus_lot_5 if lot5_envoye else {})}
+        expected_mids = set(expected_attachments)
+        check(
+            "Lot 5 : bons de commande et mails chargés ensemble, ou pas du tout",
+            lot5_envoye == lot5_dans_odoo,
+            f"BC={'oui' if lot5_dans_odoo else 'non'}, mails={'oui' if lot5_envoye else 'non'}",
+        )
         bad_attachments = [
             m["Subject"]
             for m in mp_msgs

@@ -1398,17 +1398,19 @@ def persist_lot4(
     mails: list[BuiltMailLot4],
     factures_dir: Path,
     bc_dir: Path,
+    lot: int = 4,
 ) -> None:
+    """Écrit les BC, mails et pièces d'un lot de mails (4 ou 5) puis valide."""
     client_id = conn.execute("SELECT id FROM clients ORDER BY id LIMIT 1").fetchone()["id"]
     for m in mails:
-        # 1. BC lot 4 dans bons_commande / lignes_bon_commande
+        # 1. BC du lot dans bons_commande / lignes_bon_commande
         for bc in m.bcs:
             cur = conn.execute(
-                """
+                f"""
                 INSERT INTO bons_commande (
                     numero, fournisseur_id, client_id, manager_id, date_bc,
                     nature_operation, total_ht, total_tva, total_ttc, pdf_path, lot
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 4)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {lot})
                 """,
                 (
                     bc.numero,
@@ -1447,13 +1449,13 @@ def persist_lot4(
                     ),
                 )
 
-        # 2. Mail dans lot4_mails
+        # 2. Mail dans lot<n>_mails
         conn.execute(
-            """
-            INSERT INTO lot4_mails (
+            f"""
+            INSERT INTO lot{lot}_mails (
                 piege_id, lot, jeu, type_mail, fournisseur_id, mail_from,
                 objet, corps, date_reception, message_id, in_reply_to
-            ) VALUES (?, 4, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, {lot}, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 m.piege_id,
@@ -1469,14 +1471,14 @@ def persist_lot4(
             ),
         )
 
-        # 3. Pièces jointes dans lot4_pieces / lot4_lignes / lot4_tva
+        # 3. Pièces jointes dans lot<n>_pieces / lot<n>_lignes / lot<n>_tva
         for p in m.pieces:
             pdf_full = factures_dir / p.pdf_filename
             cur = conn.execute(
-                """
-                INSERT INTO lot4_pieces (
+                f"""
+                INSERT INTO lot{lot}_pieces (
                     piege_id, ordre, type_document, numero_imprime, fournisseur_id,
-                    bc_numero_imprime, bc_lot4_numero, raison_sociale,
+                    bc_numero_imprime, bc_lot{lot}_numero, raison_sociale,
                     siren, siret, tva_intracommunautaire, iban, bic,
                     date_emission, date_livraison, date_echeance, conditions_paiement,
                     total_ht, total_tva, total_ttc, nature_operation,
@@ -1518,8 +1520,8 @@ def persist_lot4(
             piece_id = cur.lastrowid
             for lig in p.lignes:
                 conn.execute(
-                    """
-                    INSERT INTO lot4_lignes (
+                    f"""
+                    INSERT INTO lot{lot}_lignes (
                         piece_id, designation, quantite, unite,
                         prix_unitaire_ht, taux_tva, montant_ht, ordre
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -1537,7 +1539,7 @@ def persist_lot4(
                 )
             for tva in p.tvas:
                 conn.execute(
-                    "INSERT INTO lot4_tva (piece_id, taux, base_ht, montant_tva) VALUES (?, ?, ?, ?)",
+                    f"INSERT INTO lot{lot}_tva (piece_id, taux, base_ht, montant_tva) VALUES (?, ?, ?, ?)",
                     (piece_id, tva["taux"], tva["base_ht"], tva["montant_tva"]),
                 )
     conn.commit()
@@ -1594,7 +1596,9 @@ def build_pdf_payload_lot4(
     }
 
 
-def build_verite_lot4(mails: list[BuiltMailLot4]) -> dict[str, Any]:
+def build_verite_lot4(
+    mails: list[BuiltMailLot4], *, lot: int = 4, graine: int = SEED_LOT4
+) -> dict[str, Any]:
     entries = []
     for m in mails:
         pieces_v = []
@@ -1605,7 +1609,7 @@ def build_verite_lot4(mails: list[BuiltMailLot4]) -> dict[str, Any]:
                     "type_document": p.type_document,
                     "numero_imprime": p.numero_imprime,
                     "bc_imprime": p.bc_numero_imprime,
-                    "bc_lot4": p.bc_lot4_numero,
+                    f"bc_lot{lot}": p.bc_lot4_numero,
                     "date_emission": p.date_emission,
                     "total_ht": p.total_ht,
                     "total_tva": p.total_tva,
@@ -1647,7 +1651,7 @@ def build_verite_lot4(mails: list[BuiltMailLot4]) -> dict[str, Any]:
         )
     return {
         "matrice_version": "0.4",
-        "graine": SEED_LOT4,
+        "graine": graine,
         "date_du_jour": TODAY_ISO,
         "mails": entries,
     }
@@ -1738,15 +1742,15 @@ def build_verite_v04_lots123(
     }
 
 
-def lot4_checksum(conn: sqlite3.Connection) -> str:
+def lot4_checksum(conn: sqlite3.Connection, lot: int = 4) -> str:
     h = hashlib.sha256()
     for row in conn.execute(
-        "SELECT piege_id, jeu, type_mail, mail_from, date_reception, message_id, IFNULL(in_reply_to,'') FROM lot4_mails ORDER BY piege_id"
+        f"SELECT piege_id, jeu, type_mail, mail_from, date_reception, message_id, IFNULL(in_reply_to,'') FROM lot{lot}_mails ORDER BY piege_id"
     ):
         h.update("|".join(str(x) for x in row).encode("utf-8"))
         h.update(b"\n")
     for row in conn.execute(
-        "SELECT piege_id, ordre, type_document, IFNULL(numero_imprime,''), IFNULL(bc_lot4_numero,''), IFNULL(total_ttc,''), pdf_path FROM lot4_pieces ORDER BY piege_id, ordre"
+        f"SELECT piege_id, ordre, type_document, IFNULL(numero_imprime,''), IFNULL(bc_lot{lot}_numero,''), IFNULL(total_ttc,''), pdf_path FROM lot{lot}_pieces ORDER BY piege_id, ordre"
     ):
         h.update("|".join(str(x) for x in row).encode("utf-8"))
         h.update(b"\n")

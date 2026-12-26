@@ -254,13 +254,13 @@ def ensure_lot3_tables(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
-    """Crée les tables dédiées du lot 4 sans toucher aux lots 1 à 3."""
+def ensure_lot4_tables(conn: sqlite3.Connection, lot: int = 4) -> None:
+    """Crée les tables dédiées du lot 4 (ou 5, même schéma) sans toucher aux autres lots."""
     conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS lot4_mails (
+        f"""
+        CREATE TABLE IF NOT EXISTS lot{lot}_mails (
             piege_id TEXT PRIMARY KEY,
-            lot INTEGER NOT NULL DEFAULT 4,
+            lot INTEGER NOT NULL DEFAULT {lot},
             jeu TEXT NOT NULL CHECK (jeu IN ('dev', 'test')),
             type_mail TEXT NOT NULL,
             fournisseur_id INTEGER REFERENCES fournisseurs(id),
@@ -272,9 +272,9 @@ def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
             in_reply_to TEXT
         );
 
-        CREATE TABLE IF NOT EXISTS lot4_pieces (
+        CREATE TABLE IF NOT EXISTS lot{lot}_pieces (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            piege_id TEXT NOT NULL REFERENCES lot4_mails(piege_id),
+            piege_id TEXT NOT NULL REFERENCES lot{lot}_mails(piege_id),
             ordre INTEGER NOT NULL DEFAULT 1,
             type_document TEXT NOT NULL CHECK (
                 type_document IN ('facture', 'avoir', 'devis', 'bon_livraison', 'rectificative')
@@ -282,7 +282,7 @@ def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
             numero_imprime TEXT,
             fournisseur_id INTEGER REFERENCES fournisseurs(id),
             bc_numero_imprime TEXT,
-            bc_lot4_numero TEXT,
+            bc_lot{lot}_numero TEXT,
             raison_sociale TEXT NOT NULL,
             siren TEXT,
             siret TEXT,
@@ -306,9 +306,9 @@ def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
             nom_piece_jointe TEXT NOT NULL
         );
 
-        CREATE TABLE IF NOT EXISTS lot4_lignes (
+        CREATE TABLE IF NOT EXISTS lot{lot}_lignes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            piece_id INTEGER NOT NULL REFERENCES lot4_pieces(id),
+            piece_id INTEGER NOT NULL REFERENCES lot{lot}_pieces(id),
             designation TEXT NOT NULL,
             quantite REAL NOT NULL,
             unite TEXT NOT NULL,
@@ -318,9 +318,9 @@ def ensure_lot4_tables(conn: sqlite3.Connection) -> None:
             ordre INTEGER NOT NULL
         );
 
-        CREATE TABLE IF NOT EXISTS lot4_tva (
+        CREATE TABLE IF NOT EXISTS lot{lot}_tva (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            piece_id INTEGER NOT NULL REFERENCES lot4_pieces(id),
+            piece_id INTEGER NOT NULL REFERENCES lot{lot}_pieces(id),
             taux REAL NOT NULL,
             base_ht REAL NOT NULL,
             montant_tva REAL NOT NULL

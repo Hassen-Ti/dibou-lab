@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -244,6 +245,49 @@ def test_evaluateur_faux_vert_mail_manquant_avoir_mal_lie_et_h1_h8(tmp_path: Pat
     assert "lot_3_test" not in md
     assert "lot_4_test" not in md
     assert "lot_3_test" in rapport["par_jeu"]
+
+
+def _run_avec_verdicts(run_dir: Path, attendus: list[AttenduPiece], couleur: str) -> None:
+    journal = JournalJSONL(run_dir / "evenements.jsonl", run_id=run_dir.name)
+    for a in attendus:
+        journal.enregistrer(
+            noeud="outil.poser_verdict",
+            type_evt="verdict",
+            message_id=a.message_id,
+            contenu={
+                "message_id": a.message_id,
+                "piece_index": a.piece_index,
+                "couleur": couleur,
+                "verdict_principal": a.verdict_principal,
+            },
+        )
+
+
+def test_jeu_jamais_vu_note_a_part_et_seulement_s_il_est_dans_le_run(tmp_path: Path) -> None:
+    lots_1_4 = _jeu_attendus_simules()
+    lot_5 = [
+        replace(lots_1_4[1], cle=cle_piece(mid, 0), id_cas=cas, lot=5, jeu="lot_5_test", message_id=mid)
+        for cas, mid in (("R01", "<r1@f1.fr>"), ("R02", "<r2@f1.fr>"))
+    ]
+    attendus = lots_1_4 + lot_5
+
+    # Lot 5 non chargé : rapport identique à celui d'avant, rien n'est compté comme raté
+    _run_avec_verdicts(tmp_path / "sans", lots_1_4, "rouge")
+    sans = evaluer_run(tmp_path / "sans", attendus=attendus)
+    assert sans["totaux"]["total_pieces"] == len(lots_1_4)
+    assert "lot_5_test" not in sans["par_jeu"]
+
+    # Un seul de ses mails traité : le lot 5 est noté en entier, H2 reste sur les lots 3 et 4
+    _run_avec_verdicts(tmp_path / "avec", lots_1_4 + lot_5[:1], "rouge")
+    avec = evaluer_run(tmp_path / "avec", attendus=attendus)
+    assert avec["totaux"]["total_pieces"] == len(attendus)
+    assert avec["par_jeu"]["lot_5_test"]["total"] == 2
+    assert avec["par_jeu"]["lot_5_test"]["rappel_rouges_pct"] == 50.0
+    assert avec["hypotheses"]["H2"] == sans["hypotheses"]["H2"]
+    assert "lot_5_test" in (tmp_path / "avec" / "rapport.md").read_text(encoding="utf-8")
+
+    evaluer_run(tmp_path / "avec", attendus=attendus, masquer_test=True)
+    assert "lot_5_test" not in (tmp_path / "avec" / "rapport.md").read_text(encoding="utf-8")
 
 
 def test_calcul_stabilite(tmp_path: Path) -> None:

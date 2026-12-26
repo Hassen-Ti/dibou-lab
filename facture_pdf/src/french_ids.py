@@ -54,6 +54,15 @@ def is_valid_iban_fr(iban: str) -> bool:
     return key == rib_key_fr(bank, branch, account) and int(iban[4:] + "1527" + iban[2:4]) % 97 == 1
 
 
+def is_valid_iban(iban: str) -> bool:
+    """IBAN valide de tous pays : clé modulo 97, et clé RIB en plus pour la France."""
+    if iban.startswith("FR"):
+        return is_valid_iban_fr(iban)
+    if not (15 <= len(iban) <= 34 and iban[:2].isalpha() and iban.isalnum() and iban.isupper()):
+        return False
+    return int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 == 1
+
+
 def generate_iban_fr(rng: random.Random) -> str:
     bank = f"{rng.randint(10000, 99999)}"
     branch = f"{rng.randint(10000, 99999)}"

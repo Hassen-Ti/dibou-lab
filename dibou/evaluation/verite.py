@@ -1,7 +1,7 @@
-"""Chargement unifié de la vérité terrain v0.4 (lots 1, 2, 3 et 4 — 350 mails, 351 pièces).
+"""Chargement unifié de la vérité terrain v0.4 (lots 1 à 4 : 350 mails, 351 pièces ; lot 5 en plus).
 
 CE MODULE EST LE SEUL LECTEUR AUTORISÉ de `factures.db`, `lot3_verite.json`,
-`lot4_verite.json` et `verite_v04_lots123.json`.
+`lot4_verite.json`, `lot5_verite.json` et `verite_v04_lots123.json`.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ DATA_DIR = ROOT_DIR / "facture_pdf" / "data"
 @dataclass(frozen=True)
 class AttenduPiece:
     cle: str  # "<message_id>#<piece_index>" ou "<message_id>#none"
-    id_cas: str  # FA-xxx, P01..P30, Q01..Q20
+    id_cas: str  # FA-xxx, P01..P30, Q01..Q20, R01..R20
     lot: int
-    jeu: str  # "lots_1_2", "lot_3_dev", "lot_3_test", "lot_4_dev", "lot_4_test"
+    jeu: str  # "lots_1_2", "lot_3_dev", "lot_3_test", "lot_4_dev", "lot_4_test", "lot_5_test"
     message_id: str
     piece_index: int | None
     type_mail: str
@@ -68,10 +68,11 @@ def _norm_mail_sortant(raw: Any) -> dict[str, str] | None:
 
 
 def charger_verite(data_dir: Path = DATA_DIR) -> list[AttenduPiece]:
-    """Charge les 350 mails (351 unités évaluées) des lots 1 à 4 en vérité v0.4."""
+    """Charge la vérité v0.4 : 351 unités pour les lots 1 à 4, puis le lot 5 s'il existe."""
     overlay_path = data_dir / "verite_v04_lots123.json"
     lot3_path = data_dir / "lot3_verite.json"
     lot4_path = data_dir / "lot4_verite.json"
+    lot5_path = data_dir / "lot5_verite.json"
     db_path = data_dir / "factures.db"
 
     overlay_by_mid: dict[str, dict[str, Any]] = {}
@@ -161,11 +162,15 @@ def charger_verite(data_dir: Path = DATA_DIR) -> list[AttenduPiece]:
             )
         )
 
-    # 3. Lot 4 depuis lot4_verite.json
-    lot4 = json.loads(lot4_path.read_text(encoding="utf-8"))
-    for m in lot4.get("mails") or []:
+    # 3. Lot 4, puis lot 5 s'il a été généré (même format)
+    mails: list[tuple[int, dict[str, Any]]] = []
+    for lot, chemin in ((4, lot4_path), (5, lot5_path)):
+        if lot == 4 or chemin.exists():
+            contenu = json.loads(chemin.read_text(encoding="utf-8"))
+            mails += [(lot, m) for m in contenu.get("mails") or []]
+    for lot, m in mails:
         mid = _norm_mid(m["message_id"])
-        jeu = "lot_4_dev" if m.get("jeu") == "dev" else "lot_4_test"
+        jeu = f"lot_{lot}_dev" if m.get("jeu") == "dev" else f"lot_{lot}_test"
         pieces = m.get("pieces") or []
         if not pieces:
             couleur = str(m.get("couleur_attendue") or "sans_objet")
@@ -175,7 +180,7 @@ def charger_verite(data_dir: Path = DATA_DIR) -> list[AttenduPiece]:
                 AttenduPiece(
                     cle=cle_piece(mid, None),
                     id_cas=str(m["piege_id"]),
-                    lot=4,
+                    lot=lot,
                     jeu=jeu,
                     message_id=mid,
                     piece_index=None,
@@ -200,7 +205,7 @@ def charger_verite(data_dir: Path = DATA_DIR) -> list[AttenduPiece]:
                     AttenduPiece(
                         cle=cle_piece(mid, idx),
                         id_cas=f"{m['piege_id']}" if len(pieces) == 1 else f"{m['piege_id']}_P{idx + 1}",
-                        lot=4,
+                        lot=lot,
                         jeu=jeu,
                         message_id=mid,
                         piece_index=idx,

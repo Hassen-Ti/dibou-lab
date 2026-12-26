@@ -215,15 +215,15 @@ def load_factures(
                 d["sort_key"] = (d["date_reception"], 1, d["piege_id"])
                 items.append(d)
 
-        # Lot 4 (tables lot4_mails + lot4_pieces, si présentes)
-        has_lot4 = (
-            conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lot4_mails'"
+        # Lots 4 et 5 (tables lotN_mails + lotN_pieces, si présentes).
+        # Lot 5 : jeu de test jamais vu, envoyé seulement avec --lot 5, jamais avec --all.
+        for lot in (4, 5):
+            present = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (f"lot{lot}_mails",)
             ).fetchone()
-            is not None
-        )
-        if has_lot4 and lot_filter in (None, 4):
-            m_sql = """
+            if present is None or not (lot_filter == lot or (lot_filter is None and lot == 4)):
+                continue
+            m_sql = f"""
                 SELECT
                     m.piege_id,
                     m.lot,
@@ -235,7 +235,7 @@ def load_factures(
                     m.message_id,
                     m.in_reply_to,
                     f.raison_sociale AS fournisseur_nom
-                FROM lot4_mails m
+                FROM lot{lot}_mails m
                 LEFT JOIN fournisseurs f ON m.fournisseur_id = f.id
             """
             m_params: list[Any] = []
@@ -247,7 +247,7 @@ def load_factures(
 
             for r in conn.execute(m_sql, m_params).fetchall():
                 d = dict(r)
-                d["id"] = 2000 + int(d["piege_id"][1:])
+                d["id"] = (lot - 2) * 1000 + int(d["piege_id"][1:])
                 d["numero"] = d["piege_id"]
                 d["date_emission"] = d["date_reception"]
                 d["date_echeance"] = d["date_reception"]
@@ -261,7 +261,7 @@ def load_factures(
                 d["message_id"] = mid
 
                 pieces = conn.execute(
-                    "SELECT pdf_path, nom_piece_jointe FROM lot4_pieces WHERE piege_id = ? ORDER BY ordre ASC",
+                    f"SELECT pdf_path, nom_piece_jointe FROM lot{lot}_pieces WHERE piege_id = ? ORDER BY ordre ASC",
                     (d["piege_id"],),
                 ).fetchall()
                 d["attachments"] = [
@@ -271,7 +271,7 @@ def load_factures(
                 ]
                 d["pdf_filename"] = d["attachments"][0][0] if d["attachments"] else ""
                 d["attachment_name"] = d["attachments"][0][1] if d["attachments"] else ""
-                d["sort_key"] = (d["date_reception"], 2, d["piege_id"])
+                d["sort_key"] = (d["date_reception"], lot - 2, d["piege_id"])
                 items.append(d)
 
         items.sort(key=lambda x: x["sort_key"])
@@ -386,9 +386,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lot",
         type=int,
-        choices=(1, 2, 3, 4),
+        choices=(1, 2, 3, 4, 5),
         default=None,
-        help="Filtrer sur le lot 1 (200 FA), lot 2 (100 FA), lot 3 (30 pièges) ou lot 4 (20 mails).",
+        help="Filtrer sur le lot 1 (200 FA), lot 2 (100 FA), lot 3 (30 pièges), lot 4 (20 mails) ou lot 5 "
+        "(20 mails de test, run final seulement).",
     )
     parser.add_argument(
         "--limit",
@@ -405,7 +406,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Envoyer toutes les factures de la base.",
+        help="Envoyer tous les mails des lots 1 à 4 (jamais le lot 5).",
     )
     parser.add_argument(
         "--force",
@@ -443,7 +444,7 @@ def main() -> int:
         and not args.dry_run
     ):
         print(
-            "Précise quelles factures envoyer : --facture FA-..., --lot 1|2|3, --limit N, ou --all.",
+            "Précise quelles factures envoyer : --facture FA-..., --lot 1|2|3|4|5, --limit N, ou --all.",
             file=sys.stderr,
         )
         return 1
@@ -503,7 +504,7 @@ def main() -> int:
             ttc_str = f"{float(fa['total_ttc']):.2f} €" if fa.get("total_ttc") is not None else f"{len(attachment_paths)} PJ"
             if args.dry_run:
                 sent += 1
-                if sent <= 10:
+                if sent <= 10 and fa["lot"] != 5:
                     print(
                         f"  [DRY-RUN] {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
                         f"From: {fa['fournisseur_email']:<30} | {label} ({ttc_str})"
@@ -514,7 +515,7 @@ def main() -> int:
                 smtp_conn.send_message(msg)
                 existing_ids.add(mid)
                 sent += 1
-                if sent <= 5 or sent % 50 == 0 or fa["lot"] in (3, 4):
+                if fa["lot"] != 5 and (sent <= 5 or sent % 50 == 0 or fa["lot"] in (3, 4)):
                     print(
                         f"  [ENVOYÉ]  {msg_dt.strftime('%Y-%m-%d %H:%M')} | "
                         f"From: {fa['fournisseur_email']:<30} | {label} ({ttc_str})"

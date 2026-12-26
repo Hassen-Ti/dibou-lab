@@ -71,7 +71,8 @@ def exiger_lot3_complet(conn, lot3_verite: dict) -> None:
         )
 
 
-def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> int:
+def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> list[Path]:
+    """Efface le lot 4 de la base, sans valider, et rend ses PDF à supprimer ensuite."""
     tables = {
         r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
@@ -97,13 +98,12 @@ def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> int:
     for r in conn.execute("SELECT numero FROM bons_commande WHERE lot = 4"):
         targets.append(bc_dir / f"{r['numero']}.pdf")
 
-    removed = 0
-    for path in set(targets):
+    a_supprimer: list[Path] = []
+    for path in sorted(set(targets)):
         if path.name in protected:
             raise RuntimeError(f"Refus de supprimer un PDF protégé des lots 1-3 : {path.name}")
         if path.exists():
-            path.unlink()
-            removed += 1
+            a_supprimer.append(path)
 
     if "lot4_tva" in tables:
         conn.execute("DELETE FROM lot4_tva")
@@ -117,8 +117,7 @@ def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> int:
         "DELETE FROM lignes_bon_commande WHERE bon_commande_id IN (SELECT id FROM bons_commande WHERE lot = 4)"
     )
     conn.execute("DELETE FROM bons_commande WHERE lot = 4")
-    conn.commit()
-    return removed
+    return a_supprimer
 
 
 def main() -> int:
@@ -147,12 +146,13 @@ def main() -> int:
     sha12_before = _combined_hash(lot12_pdfs)
     sha3_before = _combined_hash(lot3_pdfs)
 
-    removed = delete_lot4(conn, factures_dir, bc_dir)
-    if removed:
-        print(f"Lot 4 précédent retiré : {removed} PDF")
-
+    anciens_pdf = delete_lot4(conn, factures_dir, bc_dir)
     mails = build_lot4(conn)
     persist_lot4(conn, mails, factures_dir, bc_dir)
+    for path in anciens_pdf:
+        path.unlink()
+    if anciens_pdf:
+        print(f"Lot 4 précédent retiré : {len(anciens_pdf)} PDF")
 
     # Génération PDF pièces lot 4
     n_pieces = 0

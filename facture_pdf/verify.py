@@ -17,7 +17,7 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from src.french_ids import is_valid_iban_fr
+from src.french_ids import is_valid_iban
 
 
 @dataclass(frozen=True)
@@ -102,7 +102,7 @@ def controler_ibans(conn: sqlite3.Connection) -> list[str]:
         erreurs += [
             f"{table} : IBAN invalide {r[0]}"
             for r in conn.execute(f"SELECT DISTINCT iban FROM {table} WHERE IFNULL(iban, '') != ''")
-            if not is_valid_iban_fr(str(r[0]))
+            if not is_valid_iban(str(r[0]))
         ]
     return erreurs
 

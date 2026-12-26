@@ -19,9 +19,9 @@ import pytest
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-from src.french_ids import generate_iban_fr, is_valid_iban_fr
+from src.french_ids import generate_iban_fr, is_valid_iban, is_valid_iban_fr
 
-CHAINE = ("main.py", "generate_lot2.py", "generate_lot3.py", "generate_lot4.py")
+CHAINE = ("main.py", "generate_lot2.py", "generate_lot3.py", "generate_lot4.py", "generate_lot5.py")
 
 
 def _lancer(dossier: Path, *scripts: str) -> list[int]:
@@ -72,6 +72,8 @@ def test_iban_connu_et_ibans_generes_valides() -> None:
     ibans = [generate_iban_fr(rng) for _ in range(2000)]
     assert all(is_valid_iban_fr(i) for i in ibans)
     assert len(set(ibans)) == 2000
+    assert is_valid_iban("DE89370400440532013000")  # exemple public courant
+    assert not is_valid_iban("DE89370400440532013001")
 
 
 def test_verites_du_depot_a_jour(generee: Path) -> None:
@@ -84,6 +86,43 @@ def test_chaine_relancee_deux_fois_donne_les_memes_donnees(copie: Path) -> None:
     assert (_contenu(copie), _verites(copie)) == avant
     assert _lancer(copie, *CHAINE) == [0] * len(CHAINE)
     assert (_contenu(copie), _verites(copie)) == avant
+
+
+def test_relancer_les_lots_3_et_4_ne_touche_pas_au_lot_5(copie: Path) -> None:
+    lot_5 = {t: v for t, v in _contenu(copie).items() if t.startswith("lot5_")}
+    assert len(lot_5["lot5_mails"]) == 20
+    assert _lancer(copie, "generate_lot3.py", "generate_lot4.py") == [0, 0]
+    assert {t: v for t, v in _contenu(copie).items() if t.startswith("lot5_")} == lot_5
+
+
+def test_lot_5_equilibre_et_sans_collision(generee: Path) -> None:
+    """Contrôle des comptes seulement : aucun scénario n'est décrit ici."""
+    mails = json.loads((generee / "data" / "lot5_verite.json").read_text(encoding="utf-8"))["mails"]
+    couleurs = [m["couleur_attendue"] for m in mails]
+    assert {m["jeu"] for m in mails} == {"test"}
+    assert min(couleurs.count(c) for c in ("vert", "orange", "rouge", None)) >= 3
+    with sqlite3.connect(generee / "data" / "factures.db") as conn:
+        mids = [
+            r[0].strip("<>").lower()
+            for table in ("pieges_factures", "lot4_mails", "lot5_mails")
+            for r in conn.execute(f"SELECT message_id FROM {table}")
+        ] + [
+            f"{n}@{e.split('@')[1]}".lower()
+            for n, e in conn.execute(
+                "SELECT fa.numero, f.email FROM factures fa JOIN fournisseurs f ON f.id = fa.fournisseur_id"
+            )
+        ]
+    assert len(mids) == len(set(mids)) == 370
+
+
+def test_lot_5_refuse_un_lot_4_incomplet(copie: Path) -> None:
+    with sqlite3.connect(copie / "data" / "factures.db") as conn:
+        conn.execute("DELETE FROM lot4_mails WHERE piege_id = 'Q11'")
+    proc = subprocess.run(
+        [sys.executable, "generate_lot5.py"], cwd=copie, capture_output=True, text=True, check=False
+    )
+    assert proc.returncode == 1
+    assert "Lot 4 incomplet" in proc.stderr
 
 
 def test_panne_du_lot_3_ne_detruit_rien(copie: Path) -> None:

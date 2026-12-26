@@ -306,6 +306,8 @@ def seed_purchase_orders(
     if lot_filter is not None:
         sql += " WHERE bc.lot = ?"
         params.append(lot_filter)
+    else:
+        sql += " WHERE bc.lot <= 4"  # lot 5 : jeu de test jamais vu, seulement avec --lot 5
     sql += " ORDER BY bc.lot ASC, bc.date_bc ASC, bc.id ASC"
     if limit is not None:
         sql += " LIMIT ?"
@@ -469,9 +471,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lot",
         type=int,
-        choices=(1, 2, 3, 4),
+        choices=(1, 2, 3, 4, 5),
         default=None,
-        help="Limiter l'import au lot 1, 2, 3 ou 4. Par défaut : tous.",
+        help="Limiter l'import à un lot. Par défaut : lots 1 à 4 (lot 5 = run final seulement).",
     )
     parser.add_argument("--limit", type=int, default=None, help="Limiter le nombre de BC (test).")
     parser.add_argument("--dry-run", action="store_true", help="Simulation sans écriture.")
