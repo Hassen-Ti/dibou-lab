@@ -1,6 +1,6 @@
 """Isolement des tests Dibou (règle 2.6 bis).
 
-- Retire OPENAI_API_KEY de l'environnement pour tous les tests.
+- Vide OPENAI_API_KEY dans l'environnement pour tous les tests.
 - Bloque tout accès réseau sortant, sauf 127.0.0.1 pour les tests marqués `integration`.
 - Ignore les tests marqués `integration` sauf si `DIBOU_TESTS_INTEGRATION=1`.
 - Redirige `DIBOU_RUNS_DIR` vers un dossier temporaire.
@@ -47,7 +47,8 @@ def _isoler_environnement(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    # Vide et non absente : `load_env` remettrait la vraie clé lue dans `odoo/.env`.
+    monkeypatch.setenv("OPENAI_API_KEY", "")
     runs_dir = tmp_path / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("DIBOU_RUNS_DIR", str(runs_dir))

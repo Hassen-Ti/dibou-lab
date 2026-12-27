@@ -26,7 +26,7 @@ Ce document formalise le cycle de vie d'ingénierie de **Dibou** (agent IA de co
 2. `pytest dibou/tests odoo/tests facture_pdf/tests -m "not integration"` : 100 % vert.
 3. `test_isolement_strict_verite_terrain` : 0 référence à la vérité terrain ou au lot 5 hors `dibou/evaluation/` et `dibou/tests/`.
 4. `test_graphe_mermaid_synchronise_avec_system_design` : `docs/system_design.md` aligné avec le code.
-5. `DIBOU_TESTS_INTEGRATION=1 pytest dibou/tests` (local avec Docker) : 100 % vert avant un run complet.
+5. `DIBOU_TESTS_INTEGRATION=1 pytest dibou/tests` (local avec Docker) : 0 échec avant un run complet. Les tests Odoo tournent dans une base jetable, `smart_token` n'est pas modifiée. Un `XFAIL` est un défaut connu, décrit par sa raison : le corriger fait échouer le test tant que la marque n'est pas retirée.
 
 ### Gate B — Promotion `green → blue` (vérifié automatiquement par `python -m dibou.evaluation --gate runs/<run>`)
 

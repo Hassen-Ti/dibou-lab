@@ -86,6 +86,12 @@ python facture_pdf/verify.py
 # Tests rapides, sans Docker (environ 40 s)
 python -m pytest dibou/tests facture_pdf/tests odoo/tests -m "not integration"
 
+# Tests d'intégration (PowerShell, conteneurs démarrés, environ 1 min 30, sans LLM)
+# Ils créent puis suppriment leur propre base Odoo ; quelques mails de test restent dans Mailpit
+$env:DIBOU_TESTS_INTEGRATION = "1"
+python -m pytest dibou/tests/test_gateway_integration.py
+Remove-Item Env:DIBOU_TESTS_INTEGRATION
+
 # Comparer deux runs (sans exposer les jeux test) et vérifier le gate ADLC green -> blue
 python -m dibou.evaluation --diff runs/<run_a> runs/<run_b> --masquer-test
 python -m dibou.evaluation --gate runs/<run>
