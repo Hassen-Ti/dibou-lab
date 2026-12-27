@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MATRICE_VERSION = "0.4"
+DIBOU_TODAY = "2025-04-30"  # date du jour fictive de l'entreprise, jamais l'horloge
 
 VERDICTS_V03: tuple[str, ...] = (
     "OK",

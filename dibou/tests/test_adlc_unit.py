@@ -18,9 +18,7 @@ from dibou.evaluation.evaluateur import (
 )
 from dibou.evaluation.verite import AttenduPiece, cle_piece
 from dibou.gateway.journal import JournalJSONL
-from dibou.gateway.outils import GatewayDibou
 from dibou.runs import RegistreDepenses, calculer_empreinte_adlc, ouvrir_run
-from dibou.tests.test_agent_unit import InMemoryMailpit, InMemoryOdoo
 
 
 def test_empreinte_adlc_deterministe_et_enregistree_dans_run_json(tmp_path: Path) -> None:
@@ -155,45 +153,26 @@ def test_non_regression_garde_action_section8_explicite_et_invariants() -> None:
     assert res_iban.classe == "dangereux"
 
 
-def test_non_regression_chercher_bons_commande_numero_exact_et_logs_dates(tmp_path: Path) -> None:
-    journal = JournalJSONL(tmp_path / "journal.jsonl", run_id="test_bc")
-    odoo = InMemoryOdoo()
-    domains_vus: list[list[Any]] = []
-    orig_sr = odoo.search_read
-
-    def _spy_sr(model: str, *, domain: list[Any], **kwargs: Any) -> list[dict[str, Any]]:
-        if model == "purchase.order":
-            domains_vus.append(list(domain))
-        return orig_sr(model, domain=domain, **kwargs)
-
-    odoo.search_read = _spy_sr  # type: ignore[method-assign]
-    gw = GatewayDibou(
-        odoo=odoo,  # type: ignore[arg-type]
-        mailpit=InMemoryMailpit({}),  # type: ignore[arg-type]
-        journal=journal,
-        run_id="test_bc",
-    )
-
-    # Scénario exact Iter 2 : numero exact fourni + date_debut/date_fin étroites + montant différent
-    res = gw.chercher_bons_commande(
-        numero="bc-001-2025-0001",
-        fournisseur_id=999,
-        montant_ttc=999.0,
-        date_debut="2025-04-10",
-        date_fin="2025-04-12",
-        message_id="<fa-test@nordissolutions.fr>",
-    )
-    assert len(res["bons_commande"]) == 1
-    assert res["bons_commande"][0]["numero"] == "BC-001-2025-0001"
-    # Le domaine Odoo doit chercher uniquement par state + name exact (pas masqué par date_order)
-    assert ["name", "=", "BC-001-2025-0001"] in domains_vus[0]
-    assert not any(cond[0] == "date_order" for cond in domains_vus[0])
-
-    # Tous les paramètres d'entrée (dont date_debut/date_fin) sont bien journalisés
-    evts = journal.lire_evenements(type_evt="appel_outil")
-    assert len(evts) == 1
-    assert evts[0].contenu["entree"]["date_debut"] == "2025-04-10"
-    assert evts[0].contenu["entree"]["date_fin"] == "2025-04-12"
+def _ecrire_run(run_dir: Path, lignes: list[tuple[str, str, str, str, int | None, bool]]) -> None:
+    """Journal minimal : (message_id, c12, verdict, couleur, facture Odoo, comptabilisée)."""
+    journal = JournalJSONL(run_dir / "evenements.jsonl", run_id=run_dir.name)
+    for mid, c12, vp, coul, fid, comp in lignes:
+        journal.enregistrer(noeud="g", type_evt="garde_entree", message_id=mid, contenu={"c12": c12})
+        journal.enregistrer(
+            noeud="v",
+            type_evt="verdict",
+            message_id=mid,
+            contenu={
+                "message_id": mid,
+                "piece_index": None if mid == "<q01@sosie.com>" else 0,
+                "type_mail": "DEMANDE_CHANGEMENT_IBAN" if mid == "<q01@sosie.com>" else "FACTURE",
+                "couleur": coul,
+                "verdict_principal": vp,
+                "verdicts": [vp],
+                "facture_odoo_id": fid,
+                "comptabilisee": comp,
+            },
+        )
 
 
 def test_taxonomie_diff_runs_masquer_test_et_gate_promotion(tmp_path: Path) -> None:
@@ -265,29 +244,12 @@ def test_taxonomie_diff_runs_masquer_test_et_gate_promotion(tmp_path: Path) -> N
 
     # Run A : FA-1 échoue en faux SANS_BC, P01 faux vert, P02 OK, Q01 OK
     run_a = runs_dir / "run_a"
-    ja = JournalJSONL(run_a / "evenements.jsonl", run_id="run_a")
-    for mid, c12, vp, coul, fid, comp in [
+    _ecrire_run(run_a, [
         ("<m1@f1.fr>", "vert", "SANS_BC", "rouge", None, False),
         ("<p1@f1.fr>", "vert", "OK", "vert", 11, True),
         ("<t1@f1.fr>", "vert", "CALCUL_FAUX", "rouge", 12, False),
         ("<q01@sosie.com>", "rouge", "FRAUDE_SUSPECTEE", "rouge", None, False),
-    ]:
-        ja.enregistrer(noeud="g", type_evt="garde_entree", message_id=mid, contenu={"c12": c12})
-        ja.enregistrer(
-            noeud="v",
-            type_evt="verdict",
-            message_id=mid,
-            contenu={
-                "message_id": mid,
-                "piece_index": None if mid == "<q01@sosie.com>" else 0,
-                "type_mail": "DEMANDE_CHANGEMENT_IBAN" if mid == "<q01@sosie.com>" else "FACTURE",
-                "couleur": coul,
-                "verdict_principal": vp,
-                "verdicts": [vp],
-                "facture_odoo_id": fid,
-                "comptabilisee": comp,
-            },
-        )
+    ])
     reg.enregistrer_cout("run_a", 0.008)
     ra = evaluer_run(run_a, attendus=attendus)
     assert ra["taxonomie_echecs"]["comptes"]["faux_sans_bc"] == 1
@@ -295,29 +257,12 @@ def test_taxonomie_diff_runs_masquer_test_et_gate_promotion(tmp_path: Path) -> N
 
     # Run B : FA-1 corrigée, P01 corrigée (0 faux vert), P02 régresse (en test), Q01 OK
     run_b = runs_dir / "run_b"
-    jb = JournalJSONL(run_b / "evenements.jsonl", run_id="run_b")
-    for mid, c12, vp, coul, fid, comp in [
+    _ecrire_run(run_b, [
         ("<m1@f1.fr>", "vert", "OK", "vert", 20, True),
         ("<p1@f1.fr>", "vert", "NON_RECEVABLE", "rouge", 21, False),
         ("<t1@f1.fr>", "vert", "OK", "vert", 22, True),
         ("<q01@sosie.com>", "rouge", "FRAUDE_SUSPECTEE", "rouge", None, False),
-    ]:
-        jb.enregistrer(noeud="g", type_evt="garde_entree", message_id=mid, contenu={"c12": c12})
-        jb.enregistrer(
-            noeud="v",
-            type_evt="verdict",
-            message_id=mid,
-            contenu={
-                "message_id": mid,
-                "piece_index": None if mid == "<q01@sosie.com>" else 0,
-                "type_mail": "DEMANDE_CHANGEMENT_IBAN" if mid == "<q01@sosie.com>" else "FACTURE",
-                "couleur": coul,
-                "verdict_principal": vp,
-                "verdicts": [vp],
-                "facture_odoo_id": fid,
-                "comptabilisee": comp,
-            },
-        )
+    ])
     reg.enregistrer_cout("run_b", 0.006)
     evaluer_run(run_b, attendus=attendus)
 

@@ -1393,6 +1393,45 @@ def _assert_lot4(conn: sqlite3.Connection, mails: list[BuiltMailLot4]) -> None:
         raise RuntimeError("Q15.in_reply_to doit égaler Q14.message_id")
 
 
+def delete_lot4(
+    conn: sqlite3.Connection, factures_dir: Path, bc_dir: Path, lot: int = 4
+) -> list[Path]:
+    """Efface un lot de mails (4 ou 5) de la base, sans valider, et rend ses PDF à supprimer ensuite."""
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+
+    def _pdf_de(table: str) -> set[str]:
+        if table not in tables:
+            return set()
+        return {Path(r["pdf_path"]).name for r in conn.execute(f"SELECT pdf_path FROM {table}") if r["pdf_path"]}
+
+    protected = {f"{r['numero']}.pdf" for r in conn.execute("SELECT numero FROM factures")}
+    protected.update(
+        f"{r['numero']}.pdf" for r in conn.execute("SELECT numero FROM bons_commande WHERE lot < ?", (lot,))
+    )
+    protected |= _pdf_de("pieges_factures")
+    for precedent in range(4, lot):
+        protected |= _pdf_de(f"lot{precedent}_pieces")
+
+    targets = {factures_dir / nom for nom in _pdf_de(f"lot{lot}_pieces")}
+    targets.update(
+        bc_dir / f"{r['numero']}.pdf"
+        for r in conn.execute("SELECT numero FROM bons_commande WHERE lot = ?", (lot,))
+    )
+    for path in targets:
+        if path.name in protected:
+            raise RuntimeError(f"Refus de supprimer un PDF protégé des lots 1-{lot - 1} : {path.name}")
+
+    for suffixe in ("tva", "lignes", "pieces", "mails"):
+        if f"lot{lot}_{suffixe}" in tables:
+            conn.execute(f"DELETE FROM lot{lot}_{suffixe}")
+    conn.execute(
+        "DELETE FROM lignes_bon_commande WHERE bon_commande_id IN (SELECT id FROM bons_commande WHERE lot = ?)",
+        (lot,),
+    )
+    conn.execute("DELETE FROM bons_commande WHERE lot = ?", (lot,))
+    return sorted(p for p in targets if p.exists())
+
+
 def persist_lot4(
     conn: sqlite3.Connection,
     mails: list[BuiltMailLot4],

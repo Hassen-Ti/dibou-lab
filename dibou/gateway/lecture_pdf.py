@@ -38,6 +38,7 @@ _RECEPTION_RE = re.compile(r"Paiement\s+[àa]\s+r[ée]ception|Payment\s+(?:up)?o
 _DELAI_RECEPTION_MAX = 7  # matrice, « Valeurs retenues » : « à réception » = 7 jours au plus
 
 _IBAN_LIBELLE_RE = re.compile(r"\bIBAN\b\s*(?:n°)?\s*[:\-]?\s*([A-Z]{2}[\s\-]?\d{2}(?:[\s\-]?[A-Z0-9]){8,32})", re.IGNORECASE)
+_IBAN_APPARENT_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[\s\-]?[A-Z0-9]{4}){2,7}[\s\-]?[A-Z0-9]{1,4}\b", re.IGNORECASE)
 _IBAN_CANDIDAT_RE = re.compile(r"(?<![A-Z0-9])[A-Z]{2}\d{2}(?:[ \u00a0\-]?[A-Z0-9]){11,30}(?![A-Z0-9])")
 
 # Longueurs officielles (registre IBAN de SWIFT), Europe et pays voisins.
@@ -49,13 +50,6 @@ LONGUEURS_IBAN: dict[str, int] = {
     "NL": 18, "NO": 15, "PL": 28, "PT": 25, "RO": 24, "RS": 22, "SE": 24, "SI": 19, "SK": 24,
     "SM": 27, "TN": 24, "TR": 26, "UA": 29,
 }
-
-
-@dataclass(frozen=True)
-class LigneTva:
-    taux: float
-    base: float
-    montant: float
 
 
 @dataclass(frozen=True)
@@ -82,19 +76,11 @@ def lire_total_ttc(texte: str) -> list[float]:
     return _montants(_TOTAL_TTC_RE, texte)
 
 
-def lire_lignes_tva(texte: str) -> list[LigneTva]:
-    """Toutes les lignes « TVA x % (base y) z » : une facture peut porter plusieurs taux."""
-    return [
-        LigneTva(en_nombre(m.group(1)), round(en_nombre(m.group(2)), 2), round(en_nombre(m.group(3)), 2))
-        for m in _LIGNE_TVA_RE.finditer(texte or "")
-    ]
-
-
 def lire_total_tva(texte: str) -> float | None:
-    """TVA totale : somme de toutes les lignes par taux, sinon le libellé « Total TVA »."""
-    lignes = lire_lignes_tva(texte)
-    if lignes:
-        return round(sum(ln.montant for ln in lignes), 2)
+    """TVA totale : somme des lignes « TVA x % (base y) z » (une par taux), sinon « Total TVA »."""
+    par_taux = [round(en_nombre(m.group(3)), 2) for m in _LIGNE_TVA_RE.finditer(texte or "")]
+    if par_taux:
+        return round(sum(par_taux), 2)
     totaux = _montants(_TOTAL_TVA_RE, texte)
     return totaux[0] if totaux else None
 
@@ -141,9 +127,13 @@ def echeance_coherente(texte: str, emission: date) -> bool | None:
     return None
 
 
+def normaliser_iban(iban: str) -> str:
+    return re.sub(r"[\s\-]+", "", iban or "").upper()
+
+
 def iban_valide(iban: str) -> bool:
     """Longueur du pays et clé de contrôle modulo 97 (ISO 13616)."""
-    s = re.sub(r"[\s\u00a0\-]", "", iban or "").upper()
+    s = normaliser_iban(iban)
     if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]+", s) or LONGUEURS_IBAN.get(s[:2], len(s)) != len(s):
         return False
     return int("".join(str(int(c, 36)) for c in s[4:] + s[:4])) % 97 == 1
@@ -163,12 +153,17 @@ def lire_ibans(texte: str) -> list[str]:
             trouves.append(iban)
 
     for m in _IBAN_LIBELLE_RE.finditer(texte or ""):
-        s = re.sub(r"[\s\u00a0\-]", "", m.group(1)).upper()
+        s = normaliser_iban(m.group(1))
         # Un IBAN espacé peut avaler le mot suivant : on coupe à la longueur du pays.
         _ajouter(s[: LONGUEURS_IBAN.get(s[:2], len(s))])
     for m in _IBAN_CANDIDAT_RE.finditer((texte or "").upper()):
-        s = re.sub(r"[\s\u00a0\-]", "", m.group(0))
+        s = normaliser_iban(m.group(0))
         s = s[: LONGUEURS_IBAN.get(s[:2], len(s))]
         if iban_valide(s):
             _ajouter(s)
     return trouves
+
+
+def contient_iban(texte: str) -> bool:
+    """Vrai au moindre doute (forme d'IBAN, même invalide) : pour interdire, pas pour comparer."""
+    return bool(lire_ibans(texte) or _IBAN_APPARENT_RE.search(texte or ""))

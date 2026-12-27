@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from dibou.contrat import (
+    DIBOU_TODAY,
     MATRICE_VERSION,
     TYPES_MAIL_AUTORISES,
     TYPES_MAIL_SORTANT_AUTORISES,
@@ -15,7 +16,6 @@ from dibou.drapeaux import mode_dibou
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 MATRICE_PATH = ROOT_DIR / "docs" / "matrice_jugement.md"
-DIBOU_TODAY = "2025-04-30"
 
 
 def charger_matrice() -> str:

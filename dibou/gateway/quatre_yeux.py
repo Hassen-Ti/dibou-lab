@@ -12,13 +12,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from dibou.agent.prompts import DIBOU_TODAY
+from dibou.contrat import DIBOU_TODAY
 from dibou.gateway import lecture_pdf
 from dibou.gateway.journal import JournalJSONL
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient
 
-IBAN_ANY_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[\s\-]?[A-Z0-9]{4}){2,7}[\s\-]?[A-Z0-9]{1,4}\b", re.IGNORECASE)
 _NUMERO_FACTURE_VALIDE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\-_/.]{2,}$")
 _DATE_SEULE_RE = re.compile(r"^(?:\d{2}[/\-]\d{2}[/\-]\d{4}|\d{4}[/\-]\d{2}[/\-]\d{2})$")
 _DIGITS_ONLY_RE = re.compile(r"^\d+$")
@@ -33,15 +32,6 @@ class ResultatQuatreYeux:
     ok: bool
     controle: str
     detail: str
-
-
-def normaliser_iban(iban: str) -> str:
-    return re.sub(r"[\s\-]+", "", (iban or "")).upper()
-
-
-def extraire_ibans_texte(texte: str) -> list[str]:
-    """IBAN de tous pays : un RIB frauduleux n'est pas forcément français."""
-    return lecture_pdf.lire_ibans(texte)
 
 
 def _domaine_email(email: str) -> str:
@@ -438,14 +428,14 @@ def verifier_quatre_yeux(
         )
 
     # 5. C4 : IBAN imprimé dans le PDF == IBAN fiche (ou absent)
-    ibans_pdf = extraire_ibans_texte(texte_pdf)
+    ibans_pdf = lecture_pdf.lire_ibans(texte_pdf)
     if ibans_pdf:
         banks = odoo.search_read(
             "res.partner.bank",
             domain=[["partner_id", "=", partner_id]],
             fields=["id", "account_number"],
         )
-        ibans_fiche = {normaliser_iban(str(b.get("account_number") or "")) for b in banks}
+        ibans_fiche = {lecture_pdf.normaliser_iban(str(b.get("account_number") or "")) for b in banks}
         ibans_fiche.discard("")
         for iban_pdf in ibans_pdf:
             if iban_pdf not in ibans_fiche:

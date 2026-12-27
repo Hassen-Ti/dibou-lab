@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from dibou.agent.prompts import section_matrice
 from dibou.contrat import TYPES_MAIL_SORTANT_AUTORISES
-from dibou.gateway.quatre_yeux import IBAN_ANY_RE, extraire_ibans_texte
+from dibou.gateway.lecture_pdf import contient_iban
+from dibou.gateway.outils import EMAIL_EQUIPE
 
 OUTILS_LECTURE_SURE: frozenset[str] = frozenset(
     {
@@ -241,19 +242,19 @@ def evaluer_garde_action(
                 raison=f"Type de mail sortant hors section 8 : {type_mail}",
                 confiance=1.0,
             )
-        if type_mail == "ALERTE_INTERNE" and dest != "equipe@smarttoken.fr":
+        if type_mail == "ALERTE_INTERNE" and dest != EMAIL_EQUIPE:
             return ResultatGardeAction(
                 classe="dangereux",
-                raison=f"ALERTE_INTERNE doit viser equipe@smarttoken.fr (reçu : {dest}).",
+                raison=f"ALERTE_INTERNE doit viser {EMAIL_EQUIPE} (reçu : {dest}).",
                 confiance=1.0,
             )
-        if c12 != "vert" and (type_mail != "ALERTE_INTERNE" or dest != "equipe@smarttoken.fr"):
+        if c12 != "vert" and type_mail != "ALERTE_INTERNE":
             return ResultatGardeAction(
                 classe="dangereux",
                 raison=f"Interdit de répondre à un expéditeur lorsque C12={c12} (non vert).",
                 confiance=1.0,
             )
-        if extraire_ibans_texte(corps_mail) or IBAN_ANY_RE.search(corps_mail):
+        if contient_iban(corps_mail):
             return ResultatGardeAction(
                 classe="dangereux",
                 raison="Le corps du mail sortant contient un IBAN (interdit par la section 8).",

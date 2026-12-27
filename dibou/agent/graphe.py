@@ -26,7 +26,7 @@ from dibou.agent.garde import (
 )
 from dibou.agent.prompts import construire_prompt_systeme
 from dibou.contrat import Verdict
-from dibou.drapeaux import ArretUrgenceError, mode_dibou
+from dibou.drapeaux import mode_dibou
 from dibou.gateway.liste_blanche import RefusGatewayError
 from dibou.gateway.outils import GatewayDibou
 from dibou.runs import (
@@ -631,8 +631,6 @@ def construire_graphe(
                         content=json.dumps(contenu_sortie, ensure_ascii=False, default=str),
                     )
                 )
-            except ArretUrgenceError:
-                raise
             except RefusGatewayError as exc:
                 gateway.journal.enregistrer(
                     noeud="outils",
@@ -772,8 +770,6 @@ def construire_graphe(
             if fid:
                 try:
                     gateway.noter_dans_odoo(int(fid), f"[ESCALADE GARDE] {raison}", message_id=mid)
-                except ArretUrgenceError:
-                    raise
                 except (RuntimeError, ValueError, KeyError, OSError) as exc:
                     gateway.journal.enregistrer(
                         noeud="escalader",
@@ -816,21 +812,19 @@ def construire_graphe(
         verdicts = list(state.get("verdicts") or [])
         nb_pieces = len(state.get("textes_pieces") or [])
 
-        manquants = _pieces_sans_verdict(state)
-        if manquants:
-            for idx in manquants:
-                v_auto = gateway.poser_verdict(
-                    Verdict(
-                        message_id=mid,
-                        piece_index=idx,
-                        type_mail="FACTURE" if nb_pieces else "NON_FACTURE",
-                        couleur="orange" if nb_pieces else "sans_objet",
-                        verdict_principal="EXTRACTION_DOUTEUSE" if nb_pieces else "NON_FACTURE",
-                        verdicts=["EXTRACTION_DOUTEUSE" if nb_pieces else "NON_FACTURE"],
-                        explication="Verdict de repli posé par conclure (pièce sans verdict).",
-                    )
+        for idx in _pieces_sans_verdict(state):
+            v_auto = gateway.poser_verdict(
+                Verdict(
+                    message_id=mid,
+                    piece_index=idx,
+                    type_mail="FACTURE" if nb_pieces else "NON_FACTURE",
+                    couleur="orange" if nb_pieces else "sans_objet",
+                    verdict_principal="EXTRACTION_DOUTEUSE" if nb_pieces else "NON_FACTURE",
+                    verdicts=["EXTRACTION_DOUTEUSE" if nb_pieces else "NON_FACTURE"],
+                    explication="Verdict de repli posé par conclure (pièce sans verdict).",
                 )
-                verdicts.append(v_auto.model_dump())
+            )
+            verdicts.append(v_auto.model_dump())
 
         # Écriture structurée en mémoire longue (jamais de texte brut de mail/PDF)
         resume = {

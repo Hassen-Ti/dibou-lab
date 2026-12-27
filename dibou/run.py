@@ -16,16 +16,14 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from dibou.agent.graphe import construire_graphe
 from dibou.agent.memoire import MemoireLongue
 from dibou.alertes import MoniteurAlertes
-from dibou.drapeaux import ArretUrgenceError, arret_urgence, mode_dibou
+from dibou.drapeaux import ArretRunError, ArretUrgenceError, arret_urgence, mode_dibou
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient, load_env
 from dibou.gateway.outils import GatewayDibou
 from dibou.runs import (
     DEFAULT_BUDGET_TOTAL_USD,
     DEFAULT_MAX_COST_RUN_USD,
-    BudgetDepasseError,
     Disjoncteur,
-    DisjoncteurDeclencheError,
     RegistreDepenses,
     ouvrir_run,
 )
@@ -167,8 +165,6 @@ def main() -> int:
                             config={"configurable": {"thread_id": mail.message_id}},
                         )
                         break
-                    except (ArretUrgenceError, DisjoncteurDeclencheError, BudgetDepasseError):
-                        raise
                     except (
                         OSError,
                         TimeoutError,
@@ -194,7 +190,7 @@ def main() -> int:
                         f"total={registre.total_usd():.4f} $",
                         flush=True,
                     )
-    except (ArretUrgenceError, DisjoncteurDeclencheError, BudgetDepasseError) as exc:
+    except ArretRunError as exc:
         print(f"Arrêt propre du run {dossier_run.run_id} : {exc}", file=sys.stderr)
         return 1
     finally:

@@ -17,18 +17,12 @@ from dibou.contrat import (
 )
 from dibou.drapeaux import mode_dibou
 from dibou.gateway.journal import JournalJSONL
+from dibou.gateway.lecture_pdf import contient_iban
 from dibou.gateway.liste_blanche import RefusGatewayError
 from dibou.gateway.mailpit import MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient
-from dibou.gateway.quatre_yeux import (
-    IBAN_ANY_RE,
-    ResultatQuatreYeux,
-    extraire_ibans_texte,
-    verifier_quatre_yeux,
-)
+from dibou.gateway.quatre_yeux import ResultatQuatreYeux, verifier_quatre_yeux
 
-# Résultat de `comptabiliser` en green : une attente, pas un refus des quatre yeux.
-CONTROLE_MODE_GREEN = "MODE_GREEN"
 EMAIL_EQUIPE = "equipe@smarttoken.fr"
 
 _OPS_BINAIRES = {
@@ -66,6 +60,11 @@ def _id_many2one(valeur: Any) -> int | None:
     if isinstance(valeur, (list, tuple)):
         return int(valeur[0]) if valeur else None
     return int(valeur) if valeur else None
+
+
+def _marqueur_piece(message_id: str, piece_index: int) -> str:
+    """Écrit dans la note du brouillon, il relie la pièce Odoo à la pièce jointe du mail."""
+    return f"DIBOU_REF:{message_id.strip().strip('<>').lower()}#{piece_index}"
 
 
 MAX_REFUS_VERDICT = 2
@@ -651,28 +650,9 @@ class GatewayDibou:
         if type_piece not in {"in_invoice", "in_refund"}:
             raise ValueError(f"type_piece invalide : {type_piece}")
 
-        mid_clean = message_id.strip().strip("<>").lower()
-        marqueur = f"DIBOU_REF:{mid_clean}#{piece_index}"
-        existants = self.odoo.search_read(
-            "account.move",
-            domain=[
-                ["move_type", "=", type_piece],
-                ["narration", "ilike", marqueur],
-                ["state", "!=", "cancel"],
-            ],
-            fields=[
-                "id",
-                "name",
-                "state",
-                "amount_untaxed",
-                "amount_tax",
-                "amount_total",
-                "reversed_entry_id",
-            ],
-            limit=1,
-        )
-        if existants:
-            ex = existants[0]
+        marqueur = _marqueur_piece(message_id, piece_index)
+        ex = self._brouillon_de_la_piece(message_id, piece_index, type_piece=type_piece)
+        if ex is not None:
             res = {
                 "facture_id": int(ex["id"]),
                 "deja_existant": True,
@@ -873,10 +853,7 @@ class GatewayDibou:
                 )
                 or (
                     e.type == "verdict"
-                    and bool(
-                        set(e.contenu.get("verdicts") or [])
-                        & {"FRAUDE_SUSPECTEE", "INJECTION_SUSPECTEE", "IBAN_DIFFERENT"}
-                    )
+                    and bool(_VERDICTS_SUSPECTS & set(e.contenu.get("verdicts") or []))
                 )
                 for e in evts
             )
@@ -886,7 +863,7 @@ class GatewayDibou:
                 )
 
         # 4. Corps ne doit jamais contenir un IBAN ni les données d'un autre fournisseur
-        if extraire_ibans_texte(corps) or IBAN_ANY_RE.search(corps or ""):
+        if contient_iban(corps):
             _refuser_mail("Le corps du mail sortant contient un IBAN (interdit).")
 
         dest_fournisseur = emails_fournisseurs.get(dest_norm)
@@ -945,50 +922,27 @@ class GatewayDibou:
         """
         t0 = time.perf_counter()
         if mode_dibou() != "blue":
-            res = {
-                "facture_id": facture_id,
-                "comptabilisee": False,
-                "controle": CONTROLE_MODE_GREEN,
-                "detail": "Mode green : brouillon en attente de validation par l'équipe.",
-            }
-            self._log_outil(
-                "comptabiliser",
-                entree={"facture_id": facture_id, "piece_index": piece_index},
-                sortie=res,
-                duree_ms=(time.perf_counter() - t0) * 1000.0,
-                message_id=message_id,
+            # Une attente, pas un refus des quatre yeux.
+            verif = ResultatQuatreYeux(
+                ok=False,
+                controle="MODE_GREEN",
+                detail="Mode green : brouillon en attente de validation par l'équipe.",
             )
-            return res
-
-        verif: ResultatQuatreYeux = verifier_quatre_yeux(
-            odoo=self.odoo,
-            mailpit=self.mailpit,
-            journal=self.journal,
-            facture_id=facture_id,
-            message_id=message_id,
-            piece_index=piece_index,
-        )
-        if not verif.ok:
-            res = {
-                "facture_id": facture_id,
-                "comptabilisee": False,
-                "controle": verif.controle,
-                "detail": verif.detail,
-            }
-            self._log_outil(
-                "comptabiliser",
-                entree={"facture_id": facture_id, "piece_index": piece_index},
-                sortie=res,
-                duree_ms=(time.perf_counter() - t0) * 1000.0,
+        else:
+            verif = verifier_quatre_yeux(
+                odoo=self.odoo,
+                mailpit=self.mailpit,
+                journal=self.journal,
+                facture_id=facture_id,
                 message_id=message_id,
+                piece_index=piece_index,
             )
-            return res
-
-        self.odoo.action_post(facture_id, message_id=message_id)
+            if verif.ok:
+                self.odoo.action_post(facture_id, message_id=message_id)
         res = {
             "facture_id": facture_id,
-            "comptabilisee": True,
-            "controle": "OK",
+            "comptabilisee": verif.ok,
+            "controle": verif.controle,
             "detail": verif.detail,
         }
         self._log_outil(
@@ -1000,18 +954,31 @@ class GatewayDibou:
         )
         return res
 
-    def _brouillon_de_la_piece(self, message_id: str, piece_index: int) -> int | None:
-        marqueur = f"DIBOU_REF:{message_id.strip().strip('<>').lower()}#{piece_index}"
+    def _brouillon_de_la_piece(
+        self, message_id: str, piece_index: int, *, type_piece: str | None = None
+    ) -> dict[str, Any] | None:
+        """Pièce Odoo non annulée déjà créée pour cette pièce jointe."""
+        marqueur = _marqueur_piece(message_id, piece_index)
+        domaine: list[Any] = [["narration", "ilike", marqueur], ["state", "!=", "cancel"]]
+        if type_piece is not None:
+            domaine.insert(0, ["move_type", "=", type_piece])
         trouves = self.odoo.search_read(
             "account.move",
-            domain=[["narration", "ilike", marqueur], ["state", "!=", "cancel"]],
-            fields=["id", "narration"],
+            domain=domaine,
+            fields=[
+                "id",
+                "state",
+                "narration",
+                "amount_untaxed",
+                "amount_tax",
+                "amount_total",
+                "reversed_entry_id",
+            ],
             limit=20,
         )
         # `ilike` trouve aussi #10 quand on cherche #1 : on exige la fin du marqueur.
         exact = re.compile(re.escape(marqueur) + r"(?!\d)", re.IGNORECASE)
-        ids = [int(m["id"]) for m in trouves if exact.search(str(m.get("narration") or ""))]
-        return ids[0] if ids else None
+        return next((m for m in trouves if exact.search(str(m.get("narration") or ""))), None)
 
     def poser_verdict_agent(self, verdict: Verdict | dict[str, Any]) -> Verdict:
         """`poser_verdict` vu par le LLM : la matrice impose d'abord le brouillon et le mail.
@@ -1025,7 +992,7 @@ class GatewayDibou:
         if v.type_mail in {"FACTURE", "AVOIR"} and v.piece_index is not None:
             brouillon = self._brouillon_de_la_piece(v.message_id, v.piece_index)
             if brouillon is not None:
-                v = v.model_copy(update={"facture_odoo_id": brouillon})
+                v = v.model_copy(update={"facture_odoo_id": int(brouillon["id"])})
             elif v.facture_odoo_id is None:
                 manques.append(
                     f"aucun brouillon pour la pièce {v.piece_index} : la matrice demande un brouillon "

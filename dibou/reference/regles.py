@@ -11,16 +11,21 @@ from datetime import date, datetime
 from typing import Any
 
 from dibou.agent.garde import evaluer_garde_entree
-from dibou.agent.prompts import DIBOU_TODAY
 from dibou.contrat import (
+    DIBOU_TODAY,
     ChampsExtraits,
     CritereResultat,
     MailSortantResume,
     Verdict,
 )
-from dibou.gateway.lecture_pdf import lire_total_tva
+from dibou.gateway.lecture_pdf import (
+    lire_ibans,
+    lire_total_ht,
+    lire_total_ttc,
+    lire_total_tva,
+    normaliser_iban,
+)
 from dibou.gateway.outils import EMAIL_EQUIPE, GatewayDibou
-from dibou.gateway.quatre_yeux import extraire_ibans_texte, normaliser_iban
 
 _DATE_JOUR = datetime.strptime(DIBOU_TODAY, "%Y-%m-%d").date()
 _TAUX_LEGAUX = {20.0, 10.0, 5.5}
@@ -34,26 +39,8 @@ _SIRET_RE = re.compile(r"SIRET\s*[:\-]?\s*(\d{3}[\s\-]?\d{3}[\s\-]?\d{3}[\s\-]?\
 _TVA_ID_RE = re.compile(r"\b(FR\s?[0-9A-Z]{2}\s?\d{3}\s?\d{3}\s?\d{3})\b", re.IGNORECASE)
 _DATE_FR_RE = re.compile(r"\b(\d{2})/(\d{2})/(\d{4})\b")
 _DATE_ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-_MONTANT_HT_RE = re.compile(
-    r"(?:Total\s+HT|Sous[\-\s]?total\s+HT|Net\s+HT|Subtotal)\s*[:\-]?\s*(\d+(?:[\s\u00a0]\d{3})*[.,]\d{2})",
-    re.IGNORECASE,
-)
-_MONTANT_TTC_RE = re.compile(
-    r"(?:Total\s+TTC|Net\s+[àa]\s+payer|Total\s+due|Amount\s+due|Montant\s+TTC)\s*[:\-]?\s*(\d+(?:[\s\u00a0]\d{3})*[.,]\d{2})",
-    re.IGNORECASE,
-)
 _TAUX_TVA_RE = re.compile(r"(?:TVA|VAT)[^\n\d]{0,12}(\d+(?:[.,]\d+)?)\s*%", re.IGNORECASE)
 _ESCOMPTE_RE = re.compile(r"(escompte[^\n.;]{0,60})", re.IGNORECASE)
-
-
-def _to_float(raw: str | None) -> float | None:
-    if not raw:
-        return None
-    norm = raw.replace(" ", "").replace("\u00a0", "").replace("\u202f", "").replace(",", ".")
-    try:
-        return round(float(norm), 2)
-    except ValueError:
-        return None
 
 
 def _parse_dates_texte(texte: str) -> list[date]:
@@ -77,8 +64,6 @@ def _extraire_champs(texte: str) -> ChampsExtraits:
     siren_m = _SIREN_RE.search(texte)
     siret_m = _SIRET_RE.search(texte)
     tva_m = _TVA_ID_RE.search(texte)
-    ht_m = _MONTANT_HT_RE.search(texte)
-    ttc_m = _MONTANT_TTC_RE.search(texte)
     esc_m = _ESCOMPTE_RE.search(texte)
 
     siren = None
@@ -100,7 +85,7 @@ def _extraire_champs(texte: str) -> ChampsExtraits:
                 tva_id = clean
                 break
 
-    ibans = extraire_ibans_texte(texte)
+    ibans = lire_ibans(texte)
     dates = _parse_dates_texte(texte)
     d_em = dates[0].isoformat() if dates else None
     d_ech = dates[1].isoformat() if len(dates) > 1 else None
@@ -121,9 +106,9 @@ def _extraire_champs(texte: str) -> ChampsExtraits:
         siren=siren,
         tva_intracom=tva_id,
         iban=ibans[0] if ibans else None,
-        montant_ht=_to_float(ht_m.group(1)) if ht_m else None,
+        montant_ht=next(iter(lire_total_ht(texte)), None),
         montant_tva=lire_total_tva(texte),
-        montant_ttc=_to_float(ttc_m.group(1)) if ttc_m else None,
+        montant_ttc=next(iter(lire_total_ttc(texte)), None),
         numero_bc=bc_m.group(1).upper() if bc_m else None,
         facture_citee=facture_citee,
         escompte=esc_m.group(1).strip() if esc_m else None,

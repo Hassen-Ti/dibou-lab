@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from dibou.contrat import MATRICE_VERSION
+from dibou.drapeaux import ArretRunError
 from dibou.gateway.journal import JournalJSONL
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -18,11 +19,11 @@ DEFAULT_BUDGET_TOTAL_USD = 4.00
 DEFAULT_MAX_COST_RUN_USD = 4.00
 
 
-class BudgetDepasseError(RuntimeError):
+class BudgetDepasseError(ArretRunError):
     """Levée lorsque le plafond de coût d'un run ou le budget total est atteint."""
 
 
-class DisjoncteurDeclencheError(RuntimeError):
+class DisjoncteurDeclencheError(ArretRunError):
     """Levée lorsque le disjoncteur arrête proprement le run."""
 
     def __init__(self, motif: str, detail: str = "") -> None:
@@ -41,16 +42,13 @@ def get_runs_dir() -> Path:
     return p
 
 
-_FICHIERS_EMPREINTE_ADLC: tuple[tuple[str, str], ...] = (
-    ("prompts", "dibou/agent/prompts.py"),
-    ("garde", "dibou/agent/garde.py"),
-    ("graphe", "dibou/agent/graphe.py"),
-    ("outils", "dibou/gateway/outils.py"),
-    ("quatre_yeux", "dibou/gateway/quatre_yeux.py"),
-    ("contrat", "dibou/contrat.py"),
-    ("drapeaux", "dibou/drapeaux.py"),
-    ("matrice", "docs/matrice_jugement.md"),
-)
+def _fichiers_empreinte_adlc() -> dict[str, Path]:
+    """Tout le code de l'agent et de la gateway : un nouveau module compte sans rien déclarer."""
+    dibou = ROOT_DIR / "dibou"
+    modules = [*dibou.glob("agent/*.py"), *dibou.glob("gateway/*.py"), dibou / "contrat.py", dibou / "drapeaux.py"]
+    fichiers = {p.stem: p for p in modules if p.stem != "__init__"}
+    fichiers["matrice"] = ROOT_DIR / "docs" / "matrice_jugement.md"
+    return fichiers
 
 
 def _sha256_court(path: Path) -> str:
@@ -59,55 +57,42 @@ def _sha256_court(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
-def _git_dirty() -> bool | None:
+def _git(*args: str) -> str | None:
+    """Sortie d'une commande git du dépôt, `None` si git échoue ou ne répond pas."""
     try:
         proc = subprocess.run(
-            ["git", "-C", str(ROOT_DIR), "status", "--porcelain"],
+            ["git", "-C", str(ROOT_DIR), *args],
             capture_output=True,
             text=True,
             check=False,
             timeout=5,
         )
-        if proc.returncode == 0:
-            lignes = [
-                ln
-                for ln in proc.stdout.splitlines()
-                if ln.strip() and not ln.strip().endswith("docs/architecture_globale.svg")
-            ]
-            return len(lignes) > 0
-    except OSError:
-        pass
-    return None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
 
 
-def calculer_empreinte_adlc(root_dir: Path | None = None) -> dict[str, Any]:
+def _git_dirty() -> bool | None:
+    statut = _git("status", "--porcelain")
+    if statut is None:
+        return None
+    return any(
+        ln.strip() and not ln.strip().endswith("docs/architecture_globale.svg") for ln in statut.splitlines()
+    )
+
+
+def calculer_empreinte_adlc() -> dict[str, Any]:
     """Calcule une empreinte SHA-256 reproductible des composants critiques de l'agent."""
-    racine = root_dir or ROOT_DIR
-    hashes = {cle: _sha256_court(racine / rel) for cle, rel in _FICHIERS_EMPREINTE_ADLC}
+    hashes = {cle: _sha256_court(chemin) for cle, chemin in _fichiers_empreinte_adlc().items()}
     glob = hashlib.sha256(
         json.dumps(hashes, sort_keys=True, ensure_ascii=True).encode("ascii")
     ).hexdigest()[:16]
-    return {
-        "empreinte_globale": glob,
-        "git_dirty": _git_dirty() if root_dir is None else None,
-        "composants": hashes,
-    }
+    return {"empreinte_globale": glob, "git_dirty": _git_dirty(), "composants": hashes}
 
 
 def _git_commit_court() -> str:
-    try:
-        proc = subprocess.run(
-            ["git", "-C", str(ROOT_DIR), "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=5,
-        )
-        if proc.returncode == 0:
-            return proc.stdout.strip()
-    except OSError:
-        pass
-    return "inconnu"
+    commit = _git("rev-parse", "--short", "HEAD")
+    return "inconnu" if commit is None else commit.strip()
 
 
 class RegistreDepenses:

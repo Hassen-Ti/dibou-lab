@@ -26,6 +26,7 @@ from src.pieges_lot3 import lot3_checksum
 from src.pieges_lot4 import (
     build_pdf_payload_lot4,
     build_verite_lot4,
+    delete_lot4,
     lot4_checksum,
     persist_lot4,
 )
@@ -49,23 +50,6 @@ def _sommes(conn) -> tuple[str, ...]:
     return lot_checksum(conn, 1), lot_checksum(conn, 2), lot3_checksum(conn), lot4_checksum(conn)
 
 
-def effacer_lot5(conn, factures_dir: Path, bc_dir: Path) -> list[Path]:
-    """Efface le lot 5 de la base, sans valider, et rend ses PDF à supprimer ensuite."""
-    pdfs = [
-        factures_dir / Path(r["pdf_path"]).name for r in conn.execute("SELECT pdf_path FROM lot5_pieces")
-    ]
-    pdfs += [
-        bc_dir / f"{r['numero']}.pdf" for r in conn.execute("SELECT numero FROM bons_commande WHERE lot = 5")
-    ]
-    for table in ("lot5_tva", "lot5_lignes", "lot5_pieces", "lot5_mails"):
-        conn.execute(f"DELETE FROM {table}")
-    conn.execute(
-        "DELETE FROM lignes_bon_commande WHERE bon_commande_id IN (SELECT id FROM bons_commande WHERE lot = 5)"
-    )
-    conn.execute("DELETE FROM bons_commande WHERE lot = 5")
-    return [p for p in pdfs if p.exists()]
-
-
 def main() -> int:
     data_dir = ROOT / "data"
     db_path = data_dir / "factures.db"
@@ -79,7 +63,7 @@ def main() -> int:
     ensure_lot4_tables(conn, lot=5)
     avant = _sommes(conn)
 
-    anciens_pdf = effacer_lot5(conn, factures_dir, bc_dir)
+    anciens_pdf = delete_lot4(conn, factures_dir, bc_dir, lot=5)
     mails = build_lot5(conn)
     persist_lot4(conn, mails, factures_dir, bc_dir, lot=5)
     for path in anciens_pdf:

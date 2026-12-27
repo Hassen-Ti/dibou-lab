@@ -78,7 +78,7 @@ def test_bc_trouve_par_son_numero_malgre_les_autres_filtres(tmp_path: Path) -> N
     gw.odoo = OdooAvecDomaine()  # type: ignore[assignment]
     try:
         res = gw.chercher_bons_commande(
-            numero="BC-001-2025-0001",
+            numero="bc-001-2025-0001",
             fournisseur_id=2,
             montant_ttc=500.0,
             date_debut="2025-04-10",
@@ -93,6 +93,7 @@ def test_bc_trouve_par_son_numero_malgre_les_autres_filtres(tmp_path: Path) -> N
         assert gw.chercher_bons_commande(numero="BC-999-2025-0001")["bons_commande"] == []
         trace = [e for e in gw.journal.lire_evenements() if e.noeud == "outil.chercher_bons_commande"]
         assert trace[0].contenu["entree"]["date_debut"] == "2025-04-10"
+        assert trace[0].contenu["entree"]["date_fin"] == "2025-04-30"
     finally:
         memoire.close()
 
@@ -246,6 +247,18 @@ def test_verdict_refuse_tant_que_le_brouillon_ou_le_mail_manque(tmp_path: Path) 
         )
         # L'ID du brouillon est retrouvé par la gateway, même si le LLM ne le recopie pas.
         assert gw.poser_verdict_agent(verdict).facture_odoo_id == fid
+    finally:
+        memoire.close()
+
+
+def test_brouillon_de_la_piece_1_distinct_de_la_piece_10(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    try:
+        dixieme = gw.creer_brouillon(type_piece="in_invoice", message_id=MID, piece_index=10)
+        premiere = gw.creer_brouillon(type_piece="in_invoice", message_id=MID, piece_index=1)
+        assert premiere["facture_id"] != dixieme["facture_id"]
+        relance = gw.creer_brouillon(type_piece="in_invoice", message_id=MID, piece_index=1)
+        assert relance["deja_existant"] and relance["facture_id"] == premiere["facture_id"]
     finally:
         memoire.close()
 

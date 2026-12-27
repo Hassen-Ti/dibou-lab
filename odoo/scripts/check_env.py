@@ -401,13 +401,7 @@ def main() -> int:
                 if r["numero"]
             }
             refs_pieges_sans_bc: set[str] = set()
-            has_lot3_tbl = (
-                conn.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pieges_factures'"
-                ).fetchone()
-                is not None
-            )
-            if has_lot3_tbl:
+            if table_presente(conn, "pieges_factures"):
                 for r in conn.execute(
                     "SELECT numero_imprime, bc_numero_lie, bc_lot3_numero FROM pieges_factures"
                 ).fetchall():

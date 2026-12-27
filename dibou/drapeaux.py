@@ -16,7 +16,11 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 CHEMIN_ENV = ROOT_DIR / "odoo" / ".env"
 
 
-class ArretUrgenceError(RuntimeError):
+class ArretRunError(Exception):
+    """Arrêt volontaire du run. Hors `RuntimeError` : aucun `except` de panne ne doit l'avaler."""
+
+
+class ArretUrgenceError(ArretRunError):
     """`DIBOU_KILL_SWITCH` est levé : le run s'arrête, sans écrire dans Odoo."""
 
 

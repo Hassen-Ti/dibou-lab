@@ -91,6 +91,23 @@ def test_arret_urgence_leve_en_plein_run_bloque_toute_ecriture(
     assert appels == ["account.move.search_read"]
 
 
+def test_arret_urgence_traverse_la_note_de_refus_des_quatre_yeux(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mid, _, gw, odoo, memoire, _ = _mail_vert(tmp_path)
+
+    def _arret(*_: Any, **__: Any) -> int:
+        raise ArretUrgenceError("test")
+
+    monkeypatch.setenv("DIBOU_MODE", "blue")
+    monkeypatch.setattr(odoo, "message_post", _arret)
+    try:
+        with pytest.raises(ArretUrgenceError):
+            gw.comptabiliser(facture_id=999999, message_id=mid)
+    finally:
+        memoire.close()
+
+
 def test_client_refuse_action_post_en_green(
     client: tuple[OdooGatewayClient, list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:

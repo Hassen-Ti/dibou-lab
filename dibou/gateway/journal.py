@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from pathlib import Path
 from typing import Any
@@ -60,9 +61,11 @@ class JournalJSONL:
         result: list[Evenement] = []
         with self._lock:
             lignes = self.chemin.read_text(encoding="utf-8").splitlines()
+        # Écarte sans l'analyser une ligne qui ne cite pas ce mail : le journal fait des milliers de lignes.
+        cle = "" if message_id is None else json.dumps(message_id, ensure_ascii=False)
         for raw in lignes:
             raw = raw.strip()
-            if not raw:
+            if not raw or cle not in raw:
                 continue
             evt = Evenement.model_validate_json(raw)
             if message_id is not None and evt.message_id != message_id:

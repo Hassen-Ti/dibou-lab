@@ -6,6 +6,7 @@ import csv
 import json
 import urllib.error
 import urllib.request
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -397,8 +398,8 @@ def _calculer_taxonomie_echecs(
         elif e.type in {"erreur", "refus_gateway"}:
             mids_erreur_outil.add(mid)
 
-    comptes: dict[str, int] = {}
-    par_jeu: dict[str, dict[str, int]] = {}
+    comptes: Counter[str] = Counter()
+    par_jeu: defaultdict[str, Counter[str]] = defaultdict(Counter)
     for d in details:
         if d.get("reussite"):
             continue
@@ -419,10 +420,8 @@ def _calculer_taxonomie_echecs(
             cat = "saisie_incorrecte"
         else:
             cat = "jugement_incorrect"
-        comptes[cat] = comptes.get(cat, 0) + 1
-        jeu = str(d.get("jeu") or "inconnu")
-        par_jeu.setdefault(jeu, {})
-        par_jeu[jeu][cat] = par_jeu[jeu].get(cat, 0) + 1
+        comptes[cat] += 1
+        par_jeu[str(d.get("jeu") or "inconnu")][cat] += 1
 
     return {"total_echecs": sum(comptes.values()), "comptes": comptes, "par_jeu": par_jeu}
 
@@ -901,6 +900,14 @@ def calculer_stabilite(run_dirs: list[Path]) -> dict[str, Any]:
     }
 
 
+def _empreinte_run(run_dir: Path) -> str | None:
+    chemin = run_dir / "run.json"
+    if not chemin.exists():
+        return None
+    meta = json.loads(chemin.read_text(encoding="utf-8"))
+    return (meta.get("empreinte_adlc") or {}).get("empreinte_globale")
+
+
 def comparer_runs(
     run_a: Path, run_b: Path, *, masquer_test: bool = False
 ) -> dict[str, Any]:
@@ -954,10 +961,8 @@ def comparer_runs(
             "faux_verts_apres": jb.get("faux_verts"),
         }
 
-    meta_a = json.loads((run_a / "run.json").read_text(encoding="utf-8")) if (run_a / "run.json").exists() else {}
-    meta_b = json.loads((run_b / "run.json").read_text(encoding="utf-8")) if (run_b / "run.json").exists() else {}
-    emp_a = (meta_a.get("empreinte_adlc") or {}).get("empreinte_globale")
-    emp_b = (meta_b.get("empreinte_adlc") or {}).get("empreinte_globale")
+    emp_a = _empreinte_run(run_a)
+    emp_b = _empreinte_run(run_b)
 
     tot_a = ra.get("totaux") or {}
     tot_b = rb.get("totaux") or {}

@@ -25,6 +25,7 @@ from src.pieges_lot4 import (
     build_pdf_payload_lot4,
     build_verite_lot4,
     build_verite_v04_lots123,
+    delete_lot4,
     lot4_checksum,
     persist_lot4,
 )
@@ -69,55 +70,6 @@ def exiger_lot3_complet(conn, lot3_verite: dict) -> None:
             f"Lot 3 incomplet en base ({len(en_base)}/30 factures, {n_bc}/25 BC) ou différent de "
             "lot3_verite.json. Relancer d'abord generate_lot3.py."
         )
-
-
-def delete_lot4(conn, factures_dir: Path, bc_dir: Path) -> list[Path]:
-    """Efface le lot 4 de la base, sans valider, et rend ses PDF à supprimer ensuite."""
-    tables = {
-        r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
-    protected = {
-        f"{r['numero']}.pdf" for r in conn.execute("SELECT numero FROM factures")
-    }
-    protected.update(
-        f"{r['numero']}.pdf"
-        for r in conn.execute("SELECT numero FROM bons_commande WHERE lot <= 3")
-    )
-    if "pieges_factures" in tables:
-        protected.update(
-            Path(r["pdf_path"]).name
-            for r in conn.execute("SELECT pdf_path FROM pieges_factures")
-            if r["pdf_path"]
-        )
-
-    targets: list[Path] = []
-    if "lot4_pieces" in tables:
-        for r in conn.execute("SELECT pdf_path FROM lot4_pieces"):
-            if r["pdf_path"]:
-                targets.append(factures_dir / Path(r["pdf_path"]).name)
-    for r in conn.execute("SELECT numero FROM bons_commande WHERE lot = 4"):
-        targets.append(bc_dir / f"{r['numero']}.pdf")
-
-    a_supprimer: list[Path] = []
-    for path in sorted(set(targets)):
-        if path.name in protected:
-            raise RuntimeError(f"Refus de supprimer un PDF protégé des lots 1-3 : {path.name}")
-        if path.exists():
-            a_supprimer.append(path)
-
-    if "lot4_tva" in tables:
-        conn.execute("DELETE FROM lot4_tva")
-    if "lot4_lignes" in tables:
-        conn.execute("DELETE FROM lot4_lignes")
-    if "lot4_pieces" in tables:
-        conn.execute("DELETE FROM lot4_pieces")
-    if "lot4_mails" in tables:
-        conn.execute("DELETE FROM lot4_mails")
-    conn.execute(
-        "DELETE FROM lignes_bon_commande WHERE bon_commande_id IN (SELECT id FROM bons_commande WHERE lot = 4)"
-    )
-    conn.execute("DELETE FROM bons_commande WHERE lot = 4")
-    return a_supprimer
 
 
 def main() -> int:
