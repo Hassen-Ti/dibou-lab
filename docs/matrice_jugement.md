@@ -1,6 +1,6 @@
 # Matrice de jugement de Dibou
 
-*Ticket 18 — version **0.4**, 6 décembre 2026. La v0.3 (critères C1 à C11, approuvée le 4 décembre) est inchangée ; la v0.4 ajoute le critère C12, les types de mails, les avoirs, les réponses aux fournisseurs, le paiement préparé et la clôture (sections 5 à 9).*
+*Ticket 18 — version **0.4**, 6 décembre 2026. La v0.3 (critères C1 à C11, approuvée le 4 décembre) est inchangée ; la v0.4 ajoute le critère C12, les types de mails, les avoirs, les réponses aux fournisseurs, le paiement préparé et la clôture (sections 5 à 9). Le 28 décembre 2026 : critère A4 (avoir reçu deux fois) ajouté, A1 et date des avoirs précisés (section 7).*
 
 Pour chaque facture, Dibou évalue les critères ci-dessous. Chaque critère donne une couleur.
 
@@ -94,9 +94,12 @@ Une **facture rectificative** (« annule et remplace la facture … ») est une 
 
 | # | Critère | Vert | Orange | Rouge |
 |---|---|---|---|---|
-| A1 | Facture d'origine | Trouvée dans Odoo, même fournisseur | — | Introuvable |
+| A1 | Facture d'origine | Trouvée dans Odoo, même fournisseur, et c'est celle que le PDF de l'avoir dit corriger | — | Introuvable, ou autre que celle du PDF |
 | A2 | Montant | TTC de l'avoir ≤ TTC de la facture d'origine | — | Supérieur |
 | A3 | Recevabilité et calculs | Comme C1 et C2 | — | Comme C1 et C2 |
+| A4 | Doublon | Aucun autre avoir du même fournisseur avec ce numéro | — | Même numéro déjà saisi → `DOUBLON` : l'équipe tranche |
+
+La date saisie est celle imprimée sur l'avoir, jamais dans le futur (C9). Deux avoirs de numéros différents ne sont pas des doublons, même à montant égal.
 
 Vert → avoir saisi, lié à la facture d'origine, puis comptabilisé. Orange ou rouge → brouillon et alerte.
 

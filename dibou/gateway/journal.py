@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from dibou.contrat import Evenement
+from dibou.contrat import Evenement, cle_message_id
 
 
 class JournalJSONL:
@@ -62,13 +62,14 @@ class JournalJSONL:
         with self._lock:
             lignes = self.chemin.read_text(encoding="utf-8").splitlines()
         # Écarte sans l'analyser une ligne qui ne cite pas ce mail : le journal fait des milliers de lignes.
-        cle = "" if message_id is None else json.dumps(message_id, ensure_ascii=False)
+        cherche = None if message_id is None else cle_message_id(message_id)
+        cle = json.dumps(cherche or "", ensure_ascii=False)[1:-1]
         for raw in lignes:
             raw = raw.strip()
-            if not raw or cle not in raw:
+            if not raw or cle not in raw.lower():
                 continue
             evt = Evenement.model_validate_json(raw)
-            if message_id is not None and evt.message_id != message_id:
+            if cherche is not None and (evt.message_id is None or cle_message_id(evt.message_id) != cherche):
                 continue
             if type_evt is not None and evt.type != type_evt:
                 continue

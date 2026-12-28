@@ -133,6 +133,8 @@ class InMemoryOdoo:
     def search_read(self, model: str, *, domain: list[Any], **kwargs: Any) -> list[dict[str, Any]]:
         if model == "account.journal":
             return [{"id": 1, "code": "BILL", "name": "Achats"}]
+        if model == "ir.attachment":
+            return [a for a in self.attachments if all(a.get(champ) == val for champ, _, val in domain)]
         if model == "res.partner":
             return list(self.partners.values())
         if model == "res.partner.bank":
@@ -197,7 +199,7 @@ class InMemoryOdoo:
 
     def create(self, model: str, vals: dict[str, Any], **kwargs: Any) -> int:
         if model == "ir.attachment":
-            self.attachments.append(vals)
+            self.attachments.append({**vals, "id": len(self.attachments) + 1})
             return len(self.attachments)
         mid = self.next_id
         self.next_id += 1

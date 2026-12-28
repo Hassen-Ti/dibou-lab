@@ -15,6 +15,8 @@ from dibou.cloture.paiement import ENTETE_PROPOSITION, generer_proposition_regle
 from dibou.gateway.journal import JournalJSONL
 from dibou.gateway.liste_blanche import RefusGatewayError, verifier_appel_odoo
 
+TRANCHES = ("non_echu", "j1_30", "j31_60", "plus_60")
+
 
 class FakeOdooCloture:
     """Stub Odoo lecture seule espionnant tous les appels faits par `dibou/cloture/`."""
@@ -33,6 +35,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-04-20",
                 "invoice_date_due": "2025-05-20",
                 "amount_total": 200.0,
+                "amount_residual": 150.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -47,6 +50,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-04-10",
                 "invoice_date_due": "2025-04-15",
                 "amount_total": 100.0,
+                "amount_residual": 100.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -61,6 +65,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-04-12",
                 "invoice_date_due": "2025-05-12",
                 "amount_total": 150.0,
+                "amount_residual": 150.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -75,6 +80,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-04-25",
                 "invoice_date_due": "2025-06-25",
                 "amount_total": 300.0,
+                "amount_residual": 300.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -89,6 +95,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-03-16",
                 "invoice_date_due": "2025-04-15",
                 "amount_total": 120.0,
+                "amount_residual": 120.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -103,6 +110,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-02-14",
                 "invoice_date_due": "2025-03-16",
                 "amount_total": 80.0,
+                "amount_residual": 80.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -117,6 +125,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-01-15",
                 "invoice_date_due": "2025-02-14",
                 "amount_total": 90.0,
+                "amount_residual": 90.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": False,
             },
@@ -131,6 +140,7 @@ class FakeOdooCloture:
                 "invoice_date": "2025-04-22",
                 "invoice_date_due": "2025-04-22",
                 "amount_total": 50.0,
+                "amount_residual": 0.0,
                 "payment_state": "not_paid",
                 "reversed_entry_id": [1, "BILL/1"],
             },
@@ -257,7 +267,7 @@ def test_proposition_reglement_inclusions_exclusions_et_escompte(tmp_path: Path)
 
     assert par_ref["FA-OK-ESC"]["statut"] == "INCLUSE"
     assert par_ref["FA-OK-ESC"]["escompte_date_limite"] == "2025-04-30"
-    assert par_ref["FA-OK-ESC"]["escompte_economie"] == 4.0
+    assert par_ref["FA-OK-ESC"]["escompte_economie"] == 3.0  # 2 % du reste dû (150), l'avoir étant déjà lettré
 
     assert par_ref["FA-ACQUIT"]["statut"] == "EXCLUE"
     assert "acquittée" in par_ref["FA-ACQUIT"]["motif"].lower()
@@ -269,9 +279,9 @@ def test_proposition_reglement_inclusions_exclusions_et_escompte(tmp_path: Path)
     assert "2025-05-30" in par_ref["FA-LOIN"]["motif"]
 
     assert par_ref["AV-IMPUTE"]["statut"] == "INCLUSE"
-    assert par_ref["AV-IMPUTE"]["montant"] == -50.0
+    assert par_ref["AV-IMPUTE"]["montant"] == 0.0  # déjà retiré du reste dû de FA-OK-ESC
 
-    # Net incluses : 200 (FA-OK-ESC) + 120 + 80 + 90 - 50 (AV-IMPUTE) = 440.0
+    # Net incluses : 150 (reste dû de FA-OK-ESC) + 120 + 80 + 90 = 440.0
     assert prop["total_a_payer_eur"] == 440.0
     assert ENTETE_PROPOSITION in (dossier / "proposition_reglement.csv").read_text(encoding="utf-8")
     assert ENTETE_PROPOSITION in (dossier / "proposition_reglement.md").read_text(encoding="utf-8")
@@ -289,8 +299,8 @@ def test_balance_agee_fnp_et_delai_moyen(tmp_path: Path) -> None:
         date_cloture="2025-04-30",
     )
     bal = etats["balance_agee_totaux"]
-    # Non échu : FA-OK-ESC (200) + FA-LOIN (300) = 500
-    assert bal["non_echu"] == 500.0
+    # Non échu : FA-OK-ESC (200 - avoir lettré de 50) + FA-LOIN (300) = 450
+    assert bal["non_echu"] == 450.0
     # 1-30j : FA-ACQUIT (100) + FA-RETARD-15 (120) = 220
     assert bal["j1_30"] == 220.0
     # 31-60j : FA-RETARD-45 (80)
@@ -303,6 +313,64 @@ def test_balance_agee_fnp_et_delai_moyen(tmp_path: Path) -> None:
     assert etats["total_fnp_ht"] == 425.0
     assert etats["fnp_par_bu"] == {"IT": 250.0, "LOGISTIQUE": 175.0}
     assert etats["delai_paiement_moyen_jours"] > 0
+
+
+def _piece(ident: int, total: float, reste: float, **champs: Any) -> dict[str, Any]:
+    return {
+        "id": ident,
+        "name": f"BILL/{ident}",
+        "move_type": "in_invoice",
+        "state": "posted",
+        "partner_id": [2, "GreenPack"],
+        "ref": f"P-{ident}",
+        "invoice_date": "2025-04-10",
+        "invoice_date_due": "2025-05-10",
+        "amount_total": total,
+        "amount_residual": reste,
+        "payment_state": "not_paid" if reste else "paid",
+        "reversed_entry_id": False,
+        **champs,
+    }
+
+
+def _avoir(ident: int, total: float, reste: float) -> dict[str, Any]:
+    return _piece(ident, total, reste, move_type="in_refund", reversed_entry_id=[1, "BILL/1"])
+
+
+@pytest.mark.parametrize(
+    "moves,balance,a_payer",
+    [
+        ([_piece(1, 400.0, 150.0, payment_state="partial")], 150.0, 150.0),
+        ([_piece(1, 400.0, 0.0), _avoir(2, 100.0, 0.0)], 0.0, 0.0),
+        ([_piece(1, 400.0, 0.0, payment_state="reversed"), _avoir(2, 400.0, 0.0)], 0.0, 0.0),
+        ([_piece(1, 400.0, 300.0, invoice_date_due="2025-07-10"), _avoir(2, 100.0, 0.0)], 300.0, 0.0),
+        ([_piece(1, 300.0, 300.0), _avoir(2, 50.0, 50.0)], 250.0, 250.0),
+    ],
+    ids=["reglee_en_partie", "soldee_avec_avoir", "avoir_total", "avoir_sur_facture_lointaine", "avoir_ouvert"],
+)
+def test_balance_et_reglement_partent_du_reste_du(
+    tmp_path: Path, moves: list[dict[str, Any]], balance: float, a_payer: float
+) -> None:
+    odoo = FakeOdooCloture()
+    odoo.moves = moves
+    commun: dict[str, Any] = {
+        "odoo": odoo,
+        "journal": JournalJSONL(tmp_path / "evenements.jsonl", run_id="test"),
+        "dossier_cloture": tmp_path / "cloture",
+    }
+    assert sum(generer_etats_cloture(**commun)["balance_agee_totaux"][t] for t in TRANCHES) == balance
+    proposition = generer_proposition_reglement(**commun)
+    assert proposition["total_a_payer_eur"] == a_payer
+    factures = [ln for ln in proposition["lignes"] if ln["type"] == "FACTURE" and ln["statut"] == "INCLUSE"]
+    assert all(ln["montant"] > 0 for ln in factures)
+
+
+@pytest.mark.parametrize(
+    "texte,inventes",
+    [("Solde -123,45 €", []), ("Solde -987.00 €", ["987.00"]), ("BC-005-2024-0005 à J-30", [])],
+)
+def test_montant_negatif_controle_comme_les_autres(texte: str, inventes: list[str]) -> None:
+    assert verifier_chiffres_note(texte, {"total": -123.45}) == inventes
 
 
 def test_controle_chiffre_invente_et_zero_paiement(tmp_path: Path) -> None:

@@ -90,6 +90,7 @@ def generer_proposition_reglement(
             "invoice_date",
             "invoice_date_due",
             "amount_total",
+            "amount_residual",
             "payment_state",
             "reversed_entry_id",
         ],
@@ -111,7 +112,6 @@ def generer_proposition_reglement(
             iban_par_partner[pid] = str(b.get("account_number") or "")
 
     lignes: list[dict[str, Any]] = []
-    avoirs_imputes_par_fournisseur: dict[int, float] = {}
 
     for mv in moves:
         fid = int(mv["id"])
@@ -123,7 +123,8 @@ def generer_proposition_reglement(
         ref = str(mv.get("ref") or mv.get("name") or f"#{fid}")
         inv_date = _parse_date(mv.get("invoice_date"))
         due_date = _parse_date(mv.get("invoice_date_due")) or inv_date
-        ttc = round(float(mv.get("amount_total") or 0.0), 2)
+        # Reste dû, comme dans la balance âgée : Odoo en a retiré les règlements et les avoirs lettrés.
+        reste = round(float(mv["amount_residual"] if state == "posted" else mv["amount_total"]), 2)
         pay_state = str(mv.get("payment_state") or "not_paid")
         iban = iban_par_partner.get(pid, "") if pid else ""
 
@@ -136,20 +137,18 @@ def generer_proposition_reglement(
         if mtype == "in_refund":
             rev = mv.get("reversed_entry_id")
             if state == "posted" and rev:
-                if pid:
-                    avoirs_imputes_par_fournisseur[pid] = round(
-                        avoirs_imputes_par_fournisseur.get(pid, 0.0) + ttc, 2
-                    )
                 lignes.append(
                     {
                         "fournisseur": pnom,
                         "facture": ref,
                         "type": "AVOIR",
                         "echeance": due_date.isoformat() if due_date else "",
-                        "montant": -ttc,
+                        "montant": -reste if reste else 0.0,
                         "iban": iban,
                         "statut": "INCLUSE",
-                        "motif": "Avoir comptabilisé déduit du fournisseur",
+                        "motif": "Avoir comptabilisé déduit du fournisseur"
+                        if reste
+                        else "Avoir déjà déduit du reste dû de la facture d'origine",
                         "escompte_date_limite": "",
                         "escompte_economie": 0.0,
                     }
@@ -161,7 +160,7 @@ def generer_proposition_reglement(
                         "facture": ref,
                         "type": "AVOIR",
                         "echeance": due_date.isoformat() if due_date else "",
-                        "montant": -ttc,
+                        "montant": -reste if reste else 0.0,
                         "iban": iban,
                         "statut": "EXCLUE",
                         "motif": "Avoir non imputé ou non comptabilisé",
@@ -179,12 +178,14 @@ def generer_proposition_reglement(
             motif_exclusion = f"Non comptabilisée (état={state})"
         elif pay_state == "paid":
             motif_exclusion = "Déjà réglée dans Odoo"
+        elif reste == 0:
+            motif_exclusion = "Soldée par un avoir"
         elif acquittee:
             motif_exclusion = "Facture marquée acquittée (déjà payée)"
         elif due_date is None or due_date > horizon:
             motif_exclusion = f"Échéance au-delà de {horizon.isoformat()}"
 
-        esc_date, esc_eco = _extraire_escompte(escompte_txt, inv_date, ttc)
+        esc_date, esc_eco = _extraire_escompte(escompte_txt, inv_date, reste)
         if motif_exclusion:
             lignes.append(
                 {
@@ -192,7 +193,7 @@ def generer_proposition_reglement(
                     "facture": ref,
                     "type": "FACTURE",
                     "echeance": due_date.isoformat() if due_date else "",
-                    "montant": ttc,
+                    "montant": reste,
                     "iban": iban,
                     "statut": "EXCLUE",
                     "motif": motif_exclusion,
@@ -210,7 +211,7 @@ def generer_proposition_reglement(
                     "facture": ref,
                     "type": "FACTURE",
                     "echeance": due_date.isoformat() if due_date else "",
-                    "montant": ttc,
+                    "montant": reste,
                     "iban": iban,
                     "statut": "INCLUSE",
                     "motif": motif_incl,

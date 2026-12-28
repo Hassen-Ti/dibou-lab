@@ -12,6 +12,7 @@ from dibou.agent.garde import ResultatGardeAction, evaluer_garde_action
 from dibou.agent.graphe import construire_graphe, construire_outils_llm
 from dibou.contrat import CRITERES_AUTORISES, MailEntrant, PieceJointe
 from dibou.gateway.odoo import RefusGatewayError
+from dibou.gateway.quatre_yeux import ResultatQuatreYeux
 from dibou.tests.aides import texte_facture
 from dibou.tests.test_agent_unit import InMemoryOdoo, ScriptedLLM, _env_test
 
@@ -19,13 +20,14 @@ MID = "<fa-iter3@nordissolutions.fr>"
 
 
 class OdooAvecDomaine(InMemoryOdoo):
-    """Applique vraiment les filtres de recherche des bons de commande."""
+    """Applique vraiment les filtres de recherche et la limite, comme Odoo."""
 
     def search_read(self, model: str, *, domain: list[Any], **kwargs: Any) -> list[dict[str, Any]]:
-        if model != "purchase.order":
+        if model not in {"purchase.order", "account.move"}:
             return super().search_read(model, domain=domain, **kwargs)
         ops = {
             "=": lambda a, b: a == b,
+            "!=": lambda a, b: a != b,
             "in": lambda a, b: a in b,
             ">=": lambda a, b: a >= b,
             "<=": lambda a, b: a <= b,
@@ -38,7 +40,8 @@ class OdooAvecDomaine(InMemoryOdoo):
                     return False
             return True
 
-        return [po for po in self.pos.values() if garde(po)]
+        pieces = self.pos if model == "purchase.order" else self.moves
+        return [p for p in pieces.values() if garde(p)][: kwargs.get("limit")]
 
 
 def _mails(nb_pieces: int = 1) -> dict[str, Any]:
@@ -52,6 +55,10 @@ def _mails(nb_pieces: int = 1) -> dict[str, Any]:
         pieces=pieces,
     )
     return {MID: (mail, [(f"f{i}.pdf", texte_facture(f"FA-001-2025-000{i + 1}"), b"%PDF") for i in range(nb_pieces)])}
+
+
+def _mailpit_en_panne(*_: Any) -> None:
+    raise RuntimeError("Mailpit ne répond pas")
 
 
 def _verdict(**champs: Any) -> dict[str, Any]:
@@ -94,6 +101,79 @@ def test_bc_trouve_par_son_numero_malgre_les_autres_filtres(tmp_path: Path) -> N
         trace = [e for e in gw.journal.lire_evenements() if e.noeud == "outil.chercher_bons_commande"]
         assert trace[0].contenu["entree"]["date_debut"] == "2025-04-10"
         assert trace[0].contenu["entree"]["date_fin"] == "2025-04-30"
+    finally:
+        memoire.close()
+
+
+def test_recherche_par_montant_ne_perd_pas_les_pieces_recentes(tmp_path: Path) -> None:
+    _, gw, _, _, memoire = _env_test(tmp_path, _mails())
+    odoo = OdooAvecDomaine()
+    gw.odoo = odoo  # type: ignore[assignment]
+    modele = odoo.pos.pop(10)
+    # 1 200 BC trop petits ou trop gros, puis 60 bons : les plus proches de 1 000 € sont les derniers.
+    montants = [10.0] * 600 + [5000.0] * 600 + [1000.0 + ecart for ecart in range(60, 0, -1)]
+    odoo.pos = {i: {**modele, "id": i, "amount_total": m, "order_line": []} for i, m in enumerate(montants, 1)}
+    odoo.moves = {
+        i: {"id": i, "move_type": "in_invoice", "state": "posted", "amount_total": 999.0 if i == 200 else 10.0}
+        for i in range(1, 201)
+    }
+    try:
+        bcs = gw.chercher_bons_commande(montant_ttc=1000.0)["bons_commande"]
+        assert [b["id"] for b in bcs] == list(range(1260, 1210, -1))
+        assert [f["id"] for f in gw.chercher_factures(montant_ttc=999.0)["factures"]] == [200]
+    finally:
+        memoire.close()
+
+
+def test_pdf_rattache_une_seule_fois_et_avant_comptabilisation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, gw, odoo, _, memoire = _env_test(tmp_path, _mails(2))
+    piece: dict[str, Any] = {"type_piece": "in_invoice", "message_id": MID, "lignes": [{"price_unit": 100.0}]}
+    try:
+        # Saisie coupée avant le PDF : la reprise garde le brouillon et ajoute la pièce, une fois.
+        fid = gw.creer_brouillon(**piece, joindre_pdf=False)["facture_id"]
+        assert odoo.attachments == []
+        for _ in range(2):
+            assert gw.creer_brouillon(**piece)["facture_id"] == fid
+        assert [(a["res_id"], a["mimetype"]) for a in odoo.attachments] == [(fid, "application/pdf")]
+
+        # Le LLM n'a pas rappelé l'outil : la comptabilisation rattache le PDF avant de valider.
+        fid2 = gw.creer_brouillon(**piece, piece_index=1, joindre_pdf=False)["facture_id"]
+        monkeypatch.setenv("DIBOU_MODE", "blue")
+        monkeypatch.setattr(
+            "dibou.gateway.outils.verifier_quatre_yeux",
+            lambda **_: ResultatQuatreYeux(ok=True, controle="OK", detail=""),
+        )
+        with monkeypatch.context() as panne:
+            panne.setattr(gw.mailpit, "telecharger_piece_bytes", _mailpit_en_panne)
+            with pytest.raises(RuntimeError):
+                gw.comptabiliser(facture_id=fid2, message_id=MID, piece_index=1)
+        assert odoo.moves[fid2]["state"] == "draft"
+        gw.comptabiliser(facture_id=fid2, message_id=MID, piece_index=1)
+        assert odoo.moves[fid2]["state"] == "posted"
+        assert [a["res_id"] for a in odoo.attachments] == [fid, fid2]
+    finally:
+        memoire.close()
+
+
+def test_piece_image_rangee_avec_son_type(tmp_path: Path) -> None:
+    mails = _mails()
+    mails[MID][1][0] = ("facture.jpg", "", b"image")
+    _, gw, odoo, _, memoire = _env_test(tmp_path, mails)
+    try:
+        gw.creer_brouillon(type_piece="in_invoice", message_id=MID, lignes=[{"price_unit": 100.0}])
+        assert odoo.attachments[0]["mimetype"] == "image/jpeg"
+    finally:
+        memoire.close()
+
+
+def test_marqueur_du_brouillon_ecrit_comme_odoo_le_range(tmp_path: Path) -> None:
+    mails = {"<R&D-1@x.fr>": _mails()[MID]}
+    _, gw, odoo, _, memoire = _env_test(tmp_path, mails)
+    try:
+        fid = gw.creer_brouillon(type_piece="in_invoice", message_id="<R&D-1@x.fr>", lignes=[])["facture_id"]
+        assert "DIBOU_REF:r&amp;d-1@x.fr#0" in odoo.moves[fid]["narration"]
     finally:
         memoire.close()
 

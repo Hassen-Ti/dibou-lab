@@ -103,7 +103,7 @@ Couleur = Literal["vert", "orange", "rouge", "sans_objet"]
 StatutCritere = Literal["vert", "orange", "rouge", "non_evalue"]
 
 CRITERES_AUTORISES: frozenset[str] = frozenset(
-    {f"C{i}" for i in range(1, 13)} | {"A1", "A2", "A3"}
+    {f"C{i}" for i in range(1, 13)} | {"A1", "A2", "A3", "A4"}
 )
 
 _ALIAS_CRITERES: dict[str, str] = {
@@ -145,6 +145,11 @@ class PieceJointe(BaseModel):
     nom: str
     content_type: str = "application/pdf"
     taille: int = Field(default=0, ge=0)
+
+
+def cle_message_id(message_id: str) -> str:
+    """Forme de comparaison d'un Message-ID : le LLM le recopie parfois sans chevrons ou en majuscules."""
+    return message_id.strip().strip("<>").strip().lower()
 
 
 class MailEntrant(BaseModel):

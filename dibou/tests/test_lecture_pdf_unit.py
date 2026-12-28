@@ -73,3 +73,20 @@ def test_lignes_de_detail_et_dates() -> None:
 )
 def test_ibans_de_tous_pays(texte: str, attendu: list[str]) -> None:
     assert lp.lire_ibans(texte) == attendu
+
+
+@pytest.mark.parametrize(
+    "texte,attendu",
+    [
+        ("Votre TVA FR76161559406 manque sur la facture.", False),
+        ("TVA suédoise SE123456789001, SIRET 16155940610458.", False),
+        ("Votre TVA BE0123456789 manque sur la facture.", False),  # le mot suivant ne la rallonge pas
+        ("Compte NO93 8601 1117 947", True),  # 15 caractères, le plus court
+        ("Compte DE89 3704 0044 05\n32 0130 00", True),  # coupé par un saut de ligne
+        ("Compte FR76300060000\n11234567890189", True),  # le début ressemble à une TVA
+        ("Virement sur FR00 1111 2222 3333 4444 5555 666", True),  # clé fausse : interdit quand même
+        ("TVA FR76161559406, compte DE89 3704 0044 0532 0130 00", True),
+    ],
+)
+def test_mail_sortant_iban_interdit_mais_pas_la_tva(texte: str, attendu: bool) -> None:
+    assert lp.contient_iban(texte) is attendu

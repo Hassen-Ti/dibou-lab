@@ -340,7 +340,14 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
 
     # 2. Avoir partiel (40 € <= 120 €) passe
     mid_av = "<av-1@nordissolutions.fr>"
-    mailpit.texte_pdf = texte_facture("AV-001", titre="AVOIR", bc="", emission="15/04/2025", ht=33.33, tva=6.67)
+    mailpit.texte_pdf = texte_facture(
+        "AV-001",
+        titre="AVOIR",
+        bc="Avoir sur facture : FA-001-2025-0001",
+        emission="15/04/2025",
+        ht=33.33,
+        tva=6.67,
+    )
     odoo.moves[501] = {
         "id": 501,
         "state": "draft",
@@ -367,6 +374,35 @@ def test_quatre_yeux_passe_facture_avoir_et_rectificative(tmp_path: Path) -> Non
         odoo=odoo, mailpit=mailpit, journal=journal, facture_id=501, message_id=mid_av  # type: ignore[arg-type]
     )
     assert res_av.ok, res_av.detail
+
+    # Le même avoir, mal daté ou qui corrige une autre facture, est refusé
+    autre = mailpit.texte_pdf.replace("FA-001-2025-0001", "FA-001-2025-0002")
+    for champ, valeur, texte, controle in (
+        ("invoice_date", False, mailpit.texte_pdf, "C9"),
+        ("invoice_date", "2025-04-14", mailpit.texte_pdf, "C9"),
+        ("invoice_date", "2025-04-15", autre, "A1"),
+        ("invoice_date", "2025-04-15", f"{autre}\nRemplacée par FA-001-2025-0001", "A1"),
+    ):
+        odoo.moves[501][champ], mailpit.texte_pdf = valeur, texte
+        refus = verifier_quatre_yeux(
+            odoo=odoo, mailpit=mailpit, journal=journal, facture_id=501, message_id=mid_av  # type: ignore[arg-type]
+        )
+        assert (refus.ok, refus.controle) == (False, controle), refus.detail
+
+    # Le même avoir reçu dans un second mail n'est pas déduit deux fois ; un autre numéro passe
+    odoo.moves[501].update(state="posted", invoice_date="2025-04-15")
+    odoo.moves[503] = {**odoo.moves[501], "id": 503, "state": "draft", "ref": " av-001"}
+    mid_bis = "<av-1-bis@nordissolutions.fr>"
+    _preparer_journal_vert(journal, mid_bis, 503)
+    avoir_pdf = autre.replace("FA-001-2025-0002", "FA-001-2025-0001")
+    for ref, attendu in ((" av-001", "A4"), ("AV-002", "OK")):
+        odoo.moves[503]["ref"] = ref
+        mailpit.texte_pdf = avoir_pdf.replace("AV-001", ref.strip().upper())
+        res_bis = verifier_quatre_yeux(
+            odoo=odoo, mailpit=mailpit, journal=journal, facture_id=503, message_id=mid_bis  # type: ignore[arg-type]
+        )
+        assert res_bis.controle == attendu, res_bis.detail
+    del odoo.moves[503]
 
     # 3. Facture rectificative passe malgré brouillon annulé sur le même BC/ref
     odoo.moves[500]["state"] = "cancel"
@@ -653,3 +689,12 @@ def test_poser_verdict_doublon_interdit_piece_comptabilisee(tmp_path: Path) -> N
         )
     )
     assert v_draft.facture_odoo_id == 701
+
+
+def test_journal_retrouve_un_mail_quelle_que_soit_l_ecriture_de_son_identifiant(tmp_path: Path) -> None:
+    journal = JournalJSONL(tmp_path / "j.jsonl", run_id="test")
+    journal.enregistrer(noeud="n", type_evt="garde_entree", message_id="<Fa-É-1@Nordis.fr>")
+    journal.enregistrer(noeud="n", type_evt="garde_entree", message_id="<fa-é-10@nordis.fr>")
+    journal.enregistrer(noeud="n", type_evt="mail_cite", contenu={"ref": "fa-é-1@nordis.fr"})
+    for ecriture in ("<Fa-É-1@Nordis.fr>", "FA-É-1@NORDIS.FR", " fa-é-1@nordis.fr "):
+        assert [e.message_id for e in journal.lire_evenements(message_id=ecriture)] == ["<Fa-É-1@Nordis.fr>"]

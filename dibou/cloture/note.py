@@ -17,7 +17,7 @@ from dibou.runs import RegistreDepenses
 
 _DATE_RE = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b")
 _TRANCHE_RE = re.compile(r"\b(?:1[–\-]30|31[–\-]60|J\+30|>\s*60)\b", re.IGNORECASE)
-_NUM_RE = re.compile(r"(?<![A-Za-z0-9_\-])(\d+(?:[\s\u00a0]\d{3})*(?:[.,]\d+)?)(?![A-Za-z0-9_])")
+_NUM_RE = re.compile(r"(?<![A-Za-z0-9_])(?<![A-Za-z0-9_]-)(\d+(?:[\s\u00a0]\d{3})*(?:[.,]\d+)?)(?![A-Za-z0-9_])")
 
 
 def _collecter_nombres_autorises(obj: Any, acc: set[float]) -> None:

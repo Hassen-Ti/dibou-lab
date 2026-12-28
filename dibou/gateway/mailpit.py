@@ -197,14 +197,22 @@ class MailpitClient:
         return filename, data
 
     def extraire_texte_piece(self, message_id: str, index: int) -> dict[str, Any]:
-        """Extrait le texte d'une pièce PDF via pypdf sans exposer les octets."""
+        """Extrait le texte d'une pièce PDF via pypdf sans exposer les octets.
+
+        Une pièce illisible (image, PDF tronqué ou chiffré) est rendue comme un texte vide.
+        """
         filename, pdf_bytes = self.telecharger_piece_bytes(message_id, index)
-        reader = PdfReader(io.BytesIO(pdf_bytes))
-        pages_text = [(page.extract_text() or "") for page in reader.pages]
+        try:
+            pages_text = [(page.extract_text() or "") for page in PdfReader(io.BytesIO(pdf_bytes)).pages]
+            erreur = None
+        except Exception as exc:  # un fichier reçu peut faire lever n'importe quoi à pypdf, pas seulement PyPdfError
+            pages_text = []
+            erreur = f"{type(exc).__name__}: {exc}"
         texte = "\n".join(pages_text).strip()
         return {
             "nom": filename,
-            "nb_pages": len(reader.pages),
+            "nb_pages": len(pages_text),
+            "erreur_lecture": erreur,
             "texte": texte,
             "texte_vide": len(texte) < 20,
         }

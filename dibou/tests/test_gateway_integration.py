@@ -28,6 +28,7 @@ import pytest
 from dibou import drapeaux
 from dibou.agent.garde import evaluer_garde_entree
 from dibou.cloture.etats import generer_etats_cloture
+from dibou.cloture.paiement import generer_proposition_reglement
 from dibou.contrat import Evenement, Verdict
 from dibou.drapeaux import ArretUrgenceError
 from dibou.evaluation.evaluateur import _lire_mails_sortants_mailpit
@@ -365,7 +366,6 @@ def test_integ_fournisseurs_et_bc_reels_sont_retrouves(gateway: GatewayDibou) ->
     assert gateway.chercher_bons_commande(numero="BC-022-%")["bons_commande"] == []
 
 
-@defaut_connu("BC cherché par montant seul : seuls les 50 plus anciens sont regardés")
 def test_integ_bc_recent_retrouve_par_son_montant(gateway: GatewayDibou) -> None:
     bc = _bc(gateway, "BC-039-2025-0008")
     par_fournisseur = gateway.chercher_bons_commande(
@@ -373,7 +373,7 @@ def test_integ_bc_recent_retrouve_par_son_montant(gateway: GatewayDibou) -> None
     )["bons_commande"]
     assert bc["id"] in {b["id"] for b in par_fournisseur}
     par_montant = gateway.chercher_bons_commande(montant_ttc=bc["montant_ttc"])["bons_commande"]
-    _exiger(bc["id"] in {b["id"] for b in par_montant})
+    assert bc["id"] in {b["id"] for b in par_montant}
 
 
 def test_integ_releve_complete_ordonnee_et_pdf_lisibles(gateway: GatewayDibou) -> None:
@@ -466,9 +466,8 @@ def test_integ_brouillon_idempotent(gateway: GatewayDibou) -> None:
     assert len(_pdf_joints(gateway, premier["facture_id"])) == 1
 
 
-@defaut_connu("Un « & » dans l'identifiant du mail crée un second brouillon")
 def test_integ_brouillon_idempotent_avec_esperluette(gateway: GatewayDibou) -> None:
-    _exiger(_creer_fictif(gateway, "r&d-1") == _creer_fictif(gateway, "r&d-1"))
+    assert _creer_fictif(gateway, "r&d-1") == _creer_fictif(gateway, "r&d-1")
 
 
 def test_integ_brouillon_sans_fournisseur_ni_echeance(gateway: GatewayDibou) -> None:
@@ -817,6 +816,20 @@ def test_integ_avoir_partiel_apres_sa_facture(gateway: GatewayDibou) -> None:
     assert lue["amount_residual"] == pytest.approx(lue["amount_total"] - total_avoir)
     assert lue["payment_state"] == "partial"
 
+    # Le même avoir revient : laissé à l'équipe, le reste dû ne bouge pas.
+    copie = _creer(
+        gateway,
+        avoir,
+        piece_index=1,
+        joindre_pdf=False,
+        type_piece="in_refund",
+        fournisseur_id=facture.bc["fournisseur_id"],
+        lignes=[ligne],
+        reversed_entry_id=id_facture,
+    )["facture_id"]
+    _verifier_refus(gateway, _comptabiliser_tout_vert(gateway, avoir, copie), "A4", "déjà saisi")
+    assert _relire(gateway, id_facture, "amount_residual")["amount_residual"] == lue["amount_residual"]
+
 
 def test_integ_avoir_total_une_seule_fois(gateway: GatewayDibou) -> None:
     facture, avoir = _dossier(gateway, "FA-005-2025-0006"), _dossier(gateway, "AV-005-2025-0012")
@@ -847,13 +860,18 @@ def test_integ_avoir_sans_facture_d_origine(gateway: GatewayDibou) -> None:
     _verifier_refus(gateway, _comptabiliser_tout_vert(gateway, avoir, fid), "A1", "non lié")
 
 
-@defaut_connu("Quatre yeux : ni la date d'un avoir ni la facture qu'il cite ne sont contrôlées")
 @pytest.mark.parametrize(
-    "index,date_saisie",
-    [(1, None), (2, "2025-01-15"), (3, "2025-04-20")],
+    "index,date_saisie,controle,raison",
+    [
+        (1, None, "C9", "différente de la date imprimée"),
+        (2, "2025-01-15", "C9", "différente de la date imprimée"),
+        (3, "2025-04-20", "A1", "n'est pas citée"),
+    ],
     ids=["date_absente", "date_fausse", "autre_facture_que_celle_citee"],
 )
-def test_integ_avoir_infidele_au_pdf_refuse(gateway: GatewayDibou, index: int, date_saisie: str | None) -> None:
+def test_integ_avoir_infidele_au_pdf_refuse(
+    gateway: GatewayDibou, index: int, date_saisie: str | None, controle: str, raison: str
+) -> None:
     mid = _mail(gateway, "av-010-2025-0009@")
     avoir = Dossier(mid, "AV-010-2025-0009", gateway.mailpit.extraire_texte_piece(mid, 0)["texte"], {})
     fournisseur = gateway.chercher_fournisseur(domaine="hydrotech.eu")["fournisseur"]
@@ -873,15 +891,9 @@ def test_integ_avoir_infidele_au_pdf_refuse(gateway: GatewayDibou, index: int, d
         lignes=[{"name": "Avoir", "quantity": 1.0, "price_unit": ht, "tax_ids": [_taxe(gateway, 20.0)]}],
         reversed_entry_id=origine,
     )["facture_id"]
-    try:
-        res = _comptabiliser_tout_vert(gateway, avoir, fid)
-    except RuntimeError as exc:
-        assert "date" in str(exc).lower()  # Odoo refuse, mais l'exception arrêterait tout le run
-        raise DefautConnuError from exc
-    _exiger(res["comptabilisee"] is False)
+    _verifier_refus(gateway, _comptabiliser_tout_vert(gateway, avoir, fid), controle, raison)
 
 
-@defaut_connu("Balance âgée : additionne le TTC des factures sans déduire les avoirs")
 def test_integ_balance_agee_deduit_les_avoirs(gateway: GatewayDibou, tmp_path: Path) -> None:
     fournisseur = gateway._charger_fournisseurs()[0]
     commun: dict[str, Any] = {"fournisseur_id": fournisseur["id"], "invoice_date": "2023-01-10"}
@@ -895,7 +907,12 @@ def test_integ_balance_agee_deduit_les_avoirs(gateway: GatewayDibou, tmp_path: P
         fields=["amount_residual"],
     )
     etats = generer_etats_cloture(odoo=gateway.odoo, journal=gateway.journal, dossier_cloture=tmp_path)
-    _exiger(etats["balance_agee_totaux"]["total"] == pytest.approx(sum(f["amount_residual"] for f in dues)))
+    assert etats["balance_agee_totaux"]["total"] == pytest.approx(sum(f["amount_residual"] for f in dues))
+    # Facture soldée par l'avoir : ni l'une ni l'autre ne change le montant à payer.
+    reglement = generer_proposition_reglement(odoo=gateway.odoo, journal=gateway.journal, dossier_cloture=tmp_path)
+    lignes = {ln["facture"]: (ln["statut"], ln["montant"]) for ln in reglement["lignes"]}
+    assert lignes["BALANCE-FACTURE"] == ("EXCLUE", 0.0)
+    assert lignes["BALANCE-AVOIR"] == ("INCLUSE", 0.0)
 
 
 # --- Drapeaux --------------------------------------------------------------------------------
@@ -924,7 +941,8 @@ def _couper_apres_le_telechargement(gw: GatewayDibou, monkeypatch: pytest.Monkey
 
     def _telecharger_puis_couper(message_id: str, index: int) -> tuple[str, bytes]:
         resultat = telecharger(message_id, index)
-        fichier.write_text("DIBOU_KILL_SWITCH=1\n", encoding="utf-8")
+        if not fichier.exists():  # une seule coupure : la reprise télécharge aussi le PDF
+            fichier.write_text("DIBOU_KILL_SWITCH=1\n", encoding="utf-8")
         return resultat
 
     monkeypatch.setattr(gw.mailpit, "telecharger_piece_bytes", _telecharger_puis_couper)
@@ -949,22 +967,11 @@ def test_integ_arret_urgence_en_pleine_saisie(
     assert _ecritures(gateway) == ["account.move.create"]
     assert (_etat(gateway, fid), len(_notes(gateway, fid)), _pdf_joints(gateway, fid)) == ("draft", nb_notes, [])
 
+    # Reprise : même brouillon, et le PDF qui manquait est rattaché une seule fois.
     fichier.write_text("DIBOU_KILL_SWITCH=0\n", encoding="utf-8")
-    assert _creer(gateway, d)["facture_id"] == fid
-
-
-@defaut_connu("PDF jamais rattaché si la saisie est coupée avant son ajout")
-def test_integ_reprise_rattache_le_pdf_manquant(
-    gateway: GatewayDibou, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    d = _dossier(gateway, "FA-022-2024-0001")
-    with monkeypatch.context() as coupure:
-        _couper_apres_le_telechargement(gateway, coupure, tmp_path)
-        with pytest.raises(ArretUrgenceError):
-            _creer(gateway, d)
-    reprise = _creer(gateway, d)
-    assert reprise["deja_existant"] is True
-    _exiger(len(_pdf_joints(gateway, reprise["facture_id"])) == 1)
+    for _ in range(2):
+        assert _creer(gateway, d)["facture_id"] == fid
+        assert len(_pdf_joints(gateway, fid)) == 1
 
 
 # --- Mails sortants --------------------------------------------------------------------------
@@ -1044,20 +1051,16 @@ def test_integ_mails_interdits_ne_partent_pas(gateway: GatewayDibou) -> None:
     assert gateway.mailpit.relever_mails()[1]["ignores_dibou"] == avant["ignores_dibou"] + 1
 
 
-@defaut_connu("Un numéro de TVA est pris pour un IBAN : le mail est refusé")
 def test_integ_mail_citant_la_tva_du_destinataire(gateway: GatewayDibou) -> None:
     fiche = gateway._charger_fournisseurs()[0]
-    try:
-        gateway.envoyer_mail(
-            type_mail="REJET_MOTIVE",
-            destinataire=fiche["email"],
-            objet="[TEST] TVA",
-            corps=f"Votre numéro de TVA {fiche['vat']} manque sur la facture.",
-            ref_message_id="<tva@integration.test>",
-        )
-    except RefusGatewayError as exc:
-        assert "contient un IBAN" in str(exc)
-        raise DefautConnuError from exc
+    envoi = gateway.envoyer_mail(
+        type_mail="REJET_MOTIVE",
+        destinataire=fiche["email"],
+        objet="[TEST] TVA",
+        corps=f"Votre numéro de TVA {fiche['vat']} manque sur la facture.",
+        ref_message_id="<tva@integration.test>",
+    )
+    assert envoi["envoye"] is True
 
 
 def test_integ_expediteur_suspect_ne_recoit_rien(gateway: GatewayDibou) -> None:
@@ -1079,12 +1082,11 @@ def test_integ_expediteur_suspect_ne_recoit_rien(gateway: GatewayDibou) -> None:
     assert [m for lot in partis.values() for m in lot] == [{"destinataire": EMAIL_EQUIPE, "objet": envoi["objet"]}]
 
 
-@defaut_connu("Journal : un identifiant de mail écrit autrement échappe au blocage")
 @pytest.mark.parametrize("variante", [str.upper, lambda mid: mid.strip("<>")], ids=["majuscules", "sans_chevrons"])
 def test_integ_expediteur_suspect_bloque_quelle_que_soit_l_ecriture(gateway: GatewayDibou, variante: Any) -> None:
     mail = gateway.lire_mail(_mail(gateway, "fa-002-2025-0009@"))
     _garde_entree(gateway, mail["message_id"], "rouge")
-    try:
+    with pytest.raises(RefusGatewayError, match="suspect"):
         gateway.envoyer_mail(
             type_mail="REPONSE_STATUT",
             destinataire=mail["mail_from"],
@@ -1092,7 +1094,3 @@ def test_integ_expediteur_suspect_bloque_quelle_que_soit_l_ecriture(gateway: Gat
             corps="Test.",
             ref_message_id=variante(mail["message_id"]),
         )
-    except RefusGatewayError as exc:
-        assert "suspect" in str(exc)
-    else:
-        raise DefautConnuError

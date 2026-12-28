@@ -36,37 +36,41 @@ def generer_etats_cloture(
     today = _parse_date(date_cloture) or date(2025, 4, 30)
 
     # 1. Balance âgée + délai de paiement moyen sur factures comptabilisées
-    factures = odoo.search_read(
+    pieces = odoo.search_read(
         "account.move",
         domain=[
-            ["move_type", "=", "in_invoice"],
+            ["move_type", "in", ["in_invoice", "in_refund"]],
             ["state", "=", "posted"],
         ],
         fields=[
             "id",
+            "move_type",
             "partner_id",
             "invoice_date",
             "invoice_date_due",
-            "amount_total",
-            "payment_state",
+            "amount_residual",
         ],
         limit=2000,
     )
+    factures = [p for p in pieces if p["move_type"] == "in_invoice"]
 
     balance_par_fournisseur: dict[str, dict[str, float]] = {}
     delais_jours: list[int] = []
 
-    for f in factures:
+    for f in pieces:
         pr = f.get("partner_id")
         pnom = str(pr[1]) if isinstance(pr, list) and len(pr) > 1 else "Inconnu"
         d_inv = _parse_date(f.get("invoice_date"))
         d_due = _parse_date(f.get("invoice_date_due")) or d_inv
-        ttc = round(float(f.get("amount_total") or 0.0), 2)
-
-        if d_inv and d_due:
+        # Reste dû : Odoo en a déjà retiré les règlements et les avoirs lettrés.
+        # Un avoir pas encore imputé vient en déduction.
+        reste = round(float(f["amount_residual"]), 2)
+        if f["move_type"] == "in_refund":
+            reste = -reste
+        elif d_inv and d_due:
             delais_jours.append(max(0, (d_due - d_inv).days))
 
-        if str(f.get("payment_state") or "not_paid") == "paid":
+        if reste == 0:
             continue
 
         tranche = balance_par_fournisseur.setdefault(
@@ -75,14 +79,14 @@ def generer_etats_cloture(
         )
         retard = (today - d_due).days if d_due else 0
         if retard <= 0:
-            tranche["non_echu"] = round(tranche["non_echu"] + ttc, 2)
+            tranche["non_echu"] = round(tranche["non_echu"] + reste, 2)
         elif retard <= 30:
-            tranche["j1_30"] = round(tranche["j1_30"] + ttc, 2)
+            tranche["j1_30"] = round(tranche["j1_30"] + reste, 2)
         elif retard <= 60:
-            tranche["j31_60"] = round(tranche["j31_60"] + ttc, 2)
+            tranche["j31_60"] = round(tranche["j31_60"] + reste, 2)
         else:
-            tranche["plus_60"] = round(tranche["plus_60"] + ttc, 2)
-        tranche["total"] = round(tranche["total"] + ttc, 2)
+            tranche["plus_60"] = round(tranche["plus_60"] + reste, 2)
+        tranche["total"] = round(tranche["total"] + reste, 2)
 
     delai_moyen_jours = round(sum(delais_jours) / len(delais_jours), 1) if delais_jours else 0.0
 

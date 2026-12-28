@@ -618,7 +618,7 @@ def evaluer_run(
             "reussite_pct": round(100.0 * sum(1 for d in sub if d["reussite"]) / len(sub), 2),
         }
 
-    # Par critère (C1-C12, A1-A3)
+    # Par critère (C1-C12, A1-A4)
     crit_tot: dict[str, int] = {}
     crit_ok: dict[str, int] = {}
     for d in details:

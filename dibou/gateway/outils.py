@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import base64
 import difflib
+import html
+import mimetypes
 import operator
 import re
 import time
@@ -14,6 +16,7 @@ from typing import Any, Literal
 from dibou.contrat import (
     TYPES_MAIL_SORTANT_AUTORISES,
     Verdict,
+    cle_message_id,
 )
 from dibou.drapeaux import mode_dibou
 from dibou.gateway.journal import JournalJSONL
@@ -63,10 +66,14 @@ def _id_many2one(valeur: Any) -> int | None:
 
 
 def _marqueur_piece(message_id: str, piece_index: int) -> str:
-    """Écrit dans la note du brouillon, il relie la pièce Odoo à la pièce jointe du mail."""
-    return f"DIBOU_REF:{message_id.strip().strip('<>').lower()}#{piece_index}"
+    """Écrit dans la note du brouillon, il relie la pièce Odoo à la pièce jointe du mail.
+
+    La note est un champ HTML : le marqueur est échappé comme Odoo le range, pour être retrouvé.
+    """
+    return f"DIBOU_REF:{html.escape(cle_message_id(message_id), quote=False)}#{piece_index}"
 
 
+MAX_BC_RENDUS = 50
 MAX_REFUS_VERDICT = 2
 _VERDICTS_SUSPECTS = {"IBAN_DIFFERENT", "FRAUDE_SUSPECTEE", "INJECTION_SUSPECTEE"}
 # Section 8 de la matrice : verdict principal d'une facture rouge -> mail au fournisseur.
@@ -214,6 +221,7 @@ class GatewayDibou:
                 "nom": res["nom"],
                 "nb_pages": res["nb_pages"],
                 "texte_vide": res["texte_vide"],
+                "erreur_lecture": res.get("erreur_lecture"),
                 "longueur_texte": len(res["texte"]),
             },
             duree_ms=(time.perf_counter() - t0) * 1000.0,
@@ -325,6 +333,13 @@ class GatewayDibou:
         """Un numéro identifie le BC : les autres critères ne le masquent pas, ils signalent un écart."""
         t0 = time.perf_counter()
         numero = (numero or "").strip().upper() or None
+        tolerance = max(5.0, float(montant_ttc or 0.0) * 0.15)
+
+        def _ecart_montant(po: dict[str, Any]) -> float:
+            if montant_ttc is None:
+                return 0.0
+            return abs(float(po.get("amount_total") or 0.0) - float(montant_ttc))
+
         domain: list[Any] = [["state", "in", ["purchase", "done"]]]
         if numero:
             domain.append(["name", "=", numero])
@@ -335,6 +350,9 @@ class GatewayDibou:
                 domain.append(["date_order", ">=", f"{date_debut[:10]} 00:00:00"])
             if date_fin:
                 domain.append(["date_order", "<=", f"{date_fin[:10]} 23:59:59"])
+            if montant_ttc is not None:
+                domain.append(["amount_total", ">=", float(montant_ttc) - tolerance])
+                domain.append(["amount_total", "<=", float(montant_ttc) + tolerance])
 
         pos = self.odoo.search_read(
             "purchase.order",
@@ -352,17 +370,11 @@ class GatewayDibou:
                 "user_id",
             ],
             order="date_order asc",
-            limit=50,
+            limit=500 if montant_ttc is not None else MAX_BC_RENDUS,
         )
-
-        def _montant_proche(po: dict[str, Any]) -> bool:
-            if montant_ttc is None:
-                return True
-            ecart = abs(float(po.get("amount_total") or 0.0) - float(montant_ttc))
-            return ecart <= max(5.0, float(montant_ttc) * 0.15)
-
-        if not numero:
-            pos = [p for p in pos if _montant_proche(p)]
+        if not numero and montant_ttc is not None:
+            # Le tri vient avant la coupe : les BC écartés sont les plus éloignés du montant.
+            pos = sorted((p for p in pos if _ecart_montant(p) <= tolerance), key=_ecart_montant)[:MAX_BC_RENDUS]
 
         all_line_ids = [lid for p in pos for lid in (p.get("order_line") or [])]
         lines_by_po: dict[int, list[dict[str, Any]]] = {}
@@ -453,7 +465,7 @@ class GatewayDibou:
             ecarts: list[str] = []
             if fournisseur_id and _id_many2one(p.get("partner_id")) != int(fournisseur_id):
                 ecarts.append("fournisseur différent de celui recherché")
-            if not _montant_proche(p):
+            if _ecart_montant(p) > tolerance:
                 ecarts.append("montant TTC éloigné de celui recherché")
             if (date_debut and date_po < date_debut[:10]) or (date_fin and date_po > date_fin[:10]):
                 ecarts.append("date de commande hors de la période recherchée")
@@ -512,6 +524,9 @@ class GatewayDibou:
             domain.append(["invoice_date", ">=", date_debut[:10]])
         if date_fin:
             domain.append(["invoice_date", "<=", date_fin[:10]])
+        if montant_ttc is not None:
+            domain.append(["amount_total", ">=", float(montant_ttc) - 0.05])
+            domain.append(["amount_total", "<=", float(montant_ttc) + 0.05])
 
         moves = self.odoo.search_read(
             "account.move",
@@ -531,15 +546,9 @@ class GatewayDibou:
                 "payment_state",
                 "reversed_entry_id",
             ],
-            order="invoice_date asc",
+            order="invoice_date desc, id desc",  # au-delà de la limite, ce sont les plus anciennes qui manquent
             limit=100,
         )
-        if montant_ttc is not None:
-            moves = [
-                m
-                for m in moves
-                if abs(float(m.get("amount_total") or 0.0) - float(montant_ttc)) <= 0.05
-            ]
 
         factures = [
             {
@@ -653,6 +662,8 @@ class GatewayDibou:
         marqueur = _marqueur_piece(message_id, piece_index)
         ex = self._brouillon_de_la_piece(message_id, piece_index, type_piece=type_piece)
         if ex is not None:
+            if joindre_pdf and ex["state"] == "draft":
+                self._joindre_pdf(int(ex["id"]), message_id, piece_index)
             res = {
                 "facture_id": int(ex["id"]),
                 "deja_existant": True,
@@ -710,24 +721,7 @@ class GatewayDibou:
 
         move_id = self.odoo.create("account.move", vals, message_id=message_id)
 
-        attachment_id: int | None = None
-        if joindre_pdf:
-            try:
-                filename, pdf_bytes = self.mailpit.telecharger_piece_bytes(message_id, piece_index)
-                attachment_id = self.odoo.create(
-                    "ir.attachment",
-                    {
-                        "name": filename,
-                        "res_model": "account.move",
-                        "res_id": move_id,
-                        "type": "binary",
-                        "mimetype": "application/pdf",
-                        "raw": base64.b64encode(pdf_bytes).decode("ascii"),
-                    },
-                    message_id=message_id,
-                )
-            except (KeyError, IndexError):
-                attachment_id = None
+        attachment_id = self._joindre_pdf(move_id, message_id, piece_index) if joindre_pdf else None
 
         created = self.odoo.read(
             "account.move",
@@ -938,6 +932,8 @@ class GatewayDibou:
                 piece_index=piece_index,
             )
             if verif.ok:
+                # Dernier moment : ensuite, plus rien ne rattacherait un PDF oublié.
+                self._joindre_pdf(facture_id, message_id, piece_index)
                 self.odoo.action_post(facture_id, message_id=message_id)
         res = {
             "facture_id": facture_id,
@@ -953,6 +949,33 @@ class GatewayDibou:
             message_id=message_id,
         )
         return res
+
+    def _joindre_pdf(self, move_id: int, message_id: str, piece_index: int) -> int | None:
+        """Joint la pièce du mail au brouillon, une seule fois ; `None` si le mail ou la pièce n'existe pas."""
+        try:
+            filename, pdf_bytes = self.mailpit.telecharger_piece_bytes(message_id, piece_index)
+        except (KeyError, IndexError):
+            return None
+        deja_jointes = self.odoo.search_read(
+            "ir.attachment",
+            domain=[["res_model", "=", "account.move"], ["res_id", "=", move_id], ["name", "=", filename]],
+            fields=["id"],
+            limit=1,
+        )
+        if deja_jointes:
+            return int(deja_jointes[0]["id"])
+        return self.odoo.create(
+            "ir.attachment",
+            {
+                "name": filename,
+                "res_model": "account.move",
+                "res_id": move_id,
+                "type": "binary",
+                "mimetype": mimetypes.guess_type(filename)[0] or "application/pdf",
+                "raw": base64.b64encode(pdf_bytes).decode("ascii"),
+            },
+            message_id=message_id,
+        )
 
     def _brouillon_de_la_piece(
         self, message_id: str, piece_index: int, *, type_piece: str | None = None

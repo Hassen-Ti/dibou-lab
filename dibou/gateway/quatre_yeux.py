@@ -93,6 +93,18 @@ def controler_montants_pdf(texte: str, *, ht: float, tva: float, ttc: float) -> 
     return None
 
 
+def _controler_emission(texte: str, *, date_odoo: date | None, aujourdhui: date) -> str | None:
+    """C9, partie commune aux factures et aux avoirs : date imprimée = date saisie, pas dans le futur."""
+    emission = lecture_pdf.lire_date_emission(texte)
+    if emission is None:
+        return "Date de la pièce illisible dans le PDF."
+    if date_odoo != emission:
+        return f"Date saisie ({date_odoo}) différente de la date imprimée ({emission})."
+    if emission > aujourdhui:
+        return f"Pièce datée dans le futur ({emission}, aujourd'hui {aujourdhui})."
+    return None
+
+
 def controler_dates_pdf(
     texte: str,
     *,
@@ -101,13 +113,10 @@ def controler_dates_pdf(
     aujourdhui: date,
 ) -> str | None:
     """C9 : date imprimée = date saisie, date du BC <= date de facture <= aujourd'hui, échéance juste."""
-    emission = lecture_pdf.lire_date_emission(texte)
-    if emission is None:
-        return "Date de facture illisible dans le PDF."
-    if date_odoo != emission:
-        return f"Date saisie ({date_odoo}) différente de la date imprimée ({emission})."
-    if emission > aujourdhui:
-        return f"Facture datée dans le futur ({emission}, aujourd'hui {aujourdhui})."
+    detail = _controler_emission(texte, date_odoo=date_odoo, aujourdhui=aujourdhui)
+    if detail is not None:
+        return detail
+    emission = date_odoo
     if date_bc is None:
         return "Date du bon de commande absente."
     if emission < date_bc:
@@ -482,7 +491,7 @@ def verifier_quatre_yeux(
         orig_list = odoo.read(
             "account.move",
             [orig_id],
-            fields=["id", "state", "move_type", "partner_id", "amount_total"],
+            fields=["id", "state", "move_type", "partner_id", "ref", "amount_total"],
         )
         if not orig_list:
             return _refuser(
@@ -513,6 +522,34 @@ def verifier_quatre_yeux(
                 ),
             )
 
+        c9_detail = _controler_emission(
+            texte_pdf,
+            date_odoo=_parse_date(mv.get("invoice_date")),
+            aujourdhui=date.fromisoformat(DIBOU_TODAY),
+        )
+        if c9_detail is not None:
+            return _refuser(
+                odoo=odoo,
+                journal=journal,
+                facture_id=facture_id,
+                message_id=message_id,
+                controle="C9",
+                detail=c9_detail,
+            )
+
+        ref_origine = str(orig.get("ref") or "")
+        # La facture que l'avoir déclare corriger ; à défaut de ce libellé, tout numéro imprimé.
+        declarees = re.findall(r"Avoir\s+sur\s+facture\s*:\s*(\S+)", texte_pdf, re.IGNORECASE)
+        if not _identifiant_imprime(ref_origine, " ".join(declarees) or texte_pdf):
+            return _refuser(
+                odoo=odoo,
+                journal=journal,
+                facture_id=facture_id,
+                message_id=message_id,
+                controle="A1",
+                detail=f"La facture d'origine liée ('{ref_origine}') n'est pas citée dans le PDF de l'avoir.",
+            )
+
         autres_avoirs = odoo.search_read(
             "account.move",
             domain=[
@@ -537,6 +574,28 @@ def verifier_quatre_yeux(
                     f"sur la facture {orig_id} ({reste_imputable:.2f} €)."
                 ),
             )
+
+        # A4 : le même avoir renvoyé dans un autre mail ne se déduit qu'une fois
+        ref_avoir = str(mv.get("ref") or "").strip().lower()
+        for autre in odoo.search_read(
+            "account.move",
+            domain=[
+                ["move_type", "=", "in_refund"],
+                ["partner_id", "=", partner_id],
+                ["state", "!=", "cancel"],
+                ["id", "!=", facture_id],
+            ],
+            fields=["id", "ref"],
+        ):
+            if ref_avoir and str(autre.get("ref") or "").strip().lower() == ref_avoir:
+                return _refuser(
+                    odoo=odoo,
+                    journal=journal,
+                    facture_id=facture_id,
+                    message_id=message_id,
+                    controle="A4",
+                    detail=f"L'avoir '{mv.get('ref')}' est déjà saisi (pièce {autre['id']}) : à valider par l'équipe.",
+                )
         return ResultatQuatreYeux(ok=True, controle="OK", detail="Contrôles quatre yeux avoir OK.")
 
     # 8. Profil FACTURE (in_invoice) : C5, C9, C6, C7, C8, C10

@@ -108,7 +108,7 @@ sequenceDiagram
     A->>G: chercher_factures (facture d'origine)
     A->>G: creer_brouillon (in_refund, reversed_entry_id)
     A->>G: poser_verdict (vert, OK)
-    A->>Q: comptabiliser (profil avoir A1 + A2)
+    A->>Q: comptabiliser (profil avoir A1 + A2 + A4 + date C9)
     Q->>O: action_post + lettrage automatique
 ```
 

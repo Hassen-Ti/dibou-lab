@@ -38,6 +38,12 @@ _RECEPTION_RE = re.compile(r"Paiement\s+[àa]\s+r[ée]ception|Payment\s+(?:up)?o
 _DELAI_RECEPTION_MAX = 7  # matrice, « Valeurs retenues » : « à réception » = 7 jours au plus
 
 _IBAN_LIBELLE_RE = re.compile(r"\bIBAN\b\s*(?:n°)?\s*[:\-]?\s*([A-Z]{2}[\s\-]?\d{2}(?:[\s\-]?[A-Z0-9]){8,32})", re.IGNORECASE)
+# TVA des pays où elle peut passer pour un IBAN ; jamais suivie d'un chiffre, sinon c'est un IBAN coupé.
+_TVA_RE = re.compile(
+    r"\b(?:FR ?[A-Z0-9]{2} ?\d{3} ?\d{3} ?\d{3}|BE ?[01]\d{3}[ .]?\d{3}[ .]?\d{3}|(?:PL|SK)\d{10}"
+    r"|(?:IT|HR|LV)\d{11}|NL\d{9}B\d{2}|(?:SE|LT)\d{12})\b(?!\s*\d)",
+    re.IGNORECASE,
+)
 _IBAN_APPARENT_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[\s\-]?[A-Z0-9]{4}){2,7}[\s\-]?[A-Z0-9]{1,4}\b", re.IGNORECASE)
 _IBAN_CANDIDAT_RE = re.compile(r"(?<![A-Z0-9])[A-Z]{2}\d{2}(?:[ \u00a0\-]?[A-Z0-9]){11,30}(?![A-Z0-9])")
 
@@ -165,5 +171,8 @@ def lire_ibans(texte: str) -> list[str]:
 
 
 def contient_iban(texte: str) -> bool:
-    """Vrai au moindre doute (forme d'IBAN, même invalide) : pour interdire, pas pour comparer."""
-    return bool(lire_ibans(texte) or _IBAN_APPARENT_RE.search(texte or ""))
+    """Vrai au moindre doute (forme d'IBAN, même invalide) : pour interdire, pas pour comparer.
+
+    Un numéro de TVA a la même forme : il est retiré avant la recherche.
+    """
+    return bool(lire_ibans(texte) or _IBAN_APPARENT_RE.search(_TVA_RE.sub(";", texte or "")))
