@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import operator
 import re
 import time
 from typing import Annotated, Any, TypedDict
@@ -51,7 +50,6 @@ class EtatAgent(TypedDict):
     textes_pieces: list[dict[str, Any]]
     c12: str
     c12_raison: str
-    garde_entree_statut: str
     messages: Annotated[list[AnyMessage], add_messages]
     action_statut: str
     action_raison: str
@@ -62,7 +60,6 @@ class EtatAgent(TypedDict):
     verdicts: list[dict[str, Any]]
     escalade: bool
     escalade_raison: str
-    conclu: bool
 
 
 def _pieces_sans_verdict(state: EtatAgent) -> list[int | None]:
@@ -297,7 +294,6 @@ def construire_graphe(
             "verdicts": [],
             "escalade": False,
             "escalade_raison": "",
-            "conclu": False,
         }
 
     # 2. Nœud garde_entree
@@ -387,7 +383,6 @@ def construire_graphe(
         return {
             "c12": res_garde.classe,
             "c12_raison": res_garde.raison,
-            "garde_entree_statut": statut,
             "messages": [SystemMessage(content=sys_prompt), HumanMessage(content=user_msg)],
         }
 
@@ -855,7 +850,7 @@ def construire_graphe(
                 cout_mail_usd=cout_mail,
                 escalade=bool(state.get("escalade")),
             )
-        return {"verdicts": verdicts, "conclu": True}
+        return {"verdicts": verdicts}
 
     # Routages conditionnels
     def router_apres_raisonner(state: EtatAgent) -> str:
@@ -903,6 +898,4 @@ def construire_graphe(
     builder.add_edge("escalader", "conclure")
     builder.add_edge("conclure", END)
 
-    # Garde une référence explicite à operator pour éviter tout import mort
-    _ = operator.add
     return builder.compile(checkpointer=checkpointer)

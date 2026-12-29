@@ -17,7 +17,7 @@ Exemples :
   python seed_bons_commande.py --dry-run
   python seed_bons_commande.py --lot 1
   python seed_bons_commande.py --lot 2
-  python seed_bons_commande.py              # Tous les lots (300 BC)
+  python seed_bons_commande.py              # Lots 1 à 4 (336 BC)
 """
 
 from __future__ import annotations
@@ -31,7 +31,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
-
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 ENV_PATH = ROOT_DIR / "odoo" / ".env"

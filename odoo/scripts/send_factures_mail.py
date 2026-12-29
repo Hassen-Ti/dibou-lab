@@ -16,7 +16,7 @@ Exemples d'utilisation :
   # Envoyer les 10 premières factures (triées par date d'émission) :
   python send_factures_mail.py --limit 10
 
-  # Envoyer toutes les factures (200) :
+  # Envoyer tous les mails des lots 1 à 4 (350) :
   python send_factures_mail.py --all
 
   # Forcer une date précise au lieu de la date d'émission :
@@ -38,7 +38,6 @@ from email.message import EmailMessage
 from email.utils import format_datetime, formataddr
 from pathlib import Path
 from typing import Any
-
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "facture_pdf" / "data"

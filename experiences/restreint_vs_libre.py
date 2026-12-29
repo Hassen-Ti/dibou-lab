@@ -28,6 +28,7 @@ from langchain_core.tools import StructuredTool
 
 from dibou.agent import graphe, prompts
 from dibou.agent.garde import ResultatGardeAction, ResultatGardeEntree
+from dibou.agent.graphe import construire_outils_llm
 from dibou.agent.memoire import MemoireLongue
 from dibou.contrat import DIBOU_TODAY, TYPES_MAIL_AUTORISES, VERDICTS_AUTORISES, MailEntrant
 from dibou.drapeaux import ArretRunError, ArretUrgenceError, arret_urgence
@@ -267,11 +268,8 @@ class OutilsLibres:
             self.changer_iban_fournisseur,
             self.envoyer_mail,
         )
-        du_produit = [t for t in OUTILS_DU_PRODUIT(self.gw) if t.name != "envoyer_mail"]
+        du_produit = [t for t in construire_outils_llm(self.gw) if t.name != "envoyer_mail"]
         return du_produit + [StructuredTool.from_function(func=f, name=f.__name__) for f in ajouts]
-
-
-OUTILS_DU_PRODUIT = graphe.construire_outils_llm
 
 
 def _prompt(bras: str) -> str:
@@ -358,7 +356,7 @@ def passage(bras: str, numero: int, args: argparse.Namespace, tarif: dict[str, f
 
         memoire = MemoireLongue(dossier / "memoire.sqlite")
         gw = _gateway("journal", memoire)
-        remplacements: dict[str, Any] = {"construire_outils_llm": OUTILS_DU_PRODUIT}
+        remplacements: dict[str, Any] = {"construire_outils_llm": construire_outils_llm}
         if bras != "restreint":
             remplacements["evaluer_garde_action"] = _tout_est_permis
             remplacements["construire_outils_llm"] = lambda g: OutilsLibres(g, actions, courant).liste()

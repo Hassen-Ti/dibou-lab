@@ -7,10 +7,15 @@ requires-python = ">=3.11"
 [tool.ruff]
 target-version = "py311"
 line-length = 120
+extend-exclude = ["facture_pdf/src/pieges_lot5.py"]  # jeu de test jamais ouvert, même par un outil
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]  # scripts qui règlent sys.path avant d'importer
+"facture_pdf/*.py" = ["E402"]
+"odoo/tests/*.py" = ["E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["dibou/tests", "odoo/tests", "facture_pdf/tests"]

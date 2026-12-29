@@ -61,10 +61,6 @@ class MemoireLongue:
         self._store.put(NAMESPACE_MEMOIRE, cle, payload)
         return payload
 
-    def lister(self) -> dict[str, dict[str, Any]]:
-        items = self._store.search(NAMESPACE_MEMOIRE, limit=500)
-        return {it.key: dict(it.value) for it in items}
-
     # Interface dict-like minimale pour compatibilité avec GatewayDibou
     def get(self, cle: str, default: Any = None) -> Any:
         val = self.lire(cle)

@@ -305,7 +305,6 @@ class GatewayDibou:
         self, f: dict[str, Any], *, score: float | None = None
     ) -> dict[str, Any]:
         pt = f.get("property_supplier_payment_term_id")
-        # Cherche BU / compte de charge par défaut depuis un BC du fournisseur si disponible
         out: dict[str, Any] = {
             "id": int(f["id"]),
             "nom": str(f.get("name") or ""),

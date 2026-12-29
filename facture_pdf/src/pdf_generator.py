@@ -28,8 +28,6 @@ NATURE_LABEL = {
     "mixte": "Opération mixte (biens et services)",
 }
 
-PAGE_W = A4[0] - 30 * mm
-
 
 def _fmt_eur(amount: float) -> str:
     s = f"{amount:,.2f}".replace(",", " ").replace(".", ",")

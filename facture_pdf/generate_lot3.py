@@ -13,7 +13,6 @@ import reportlab.rl_config as rl_config
 rl_config.invariant = 1
 
 from pypdf import PdfReader
-
 from src.accounting import load_accounting_index
 from src.bc_pdf_generator import generate_all_bc_pdfs
 from src.database import ensure_lot3_tables, ensure_lot_column, get_connection
@@ -253,7 +252,7 @@ def main() -> None:
     client = {key: client_row[key] for key in client_row.keys()}
     manager_ids = [int(row["id"]) for row in conn.execute("SELECT id FROM managers ORDER BY id")]
     accounting = load_accounting_index(conn)
-    persist_lot3(conn, built, unknown, int(client_row["id"]), manager_ids, accounting, factures_dir)
+    persist_lot3(conn, built, unknown, int(client_row["id"]), manager_ids, accounting)
     for path in anciens_pdf:
         path.unlink()
     print(f"Lot 3 précédent retiré : {len(anciens_pdf)} PDF")

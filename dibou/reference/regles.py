@@ -179,8 +179,6 @@ class ReferenceSansLLM:
             v = self._evaluer_piece(
                 message_id=message_id,
                 piece_index=idx,
-                objet=objet,
-                corps=corps,
                 texte=str(tp.get("texte") or ""),
                 texte_vide=bool(tp.get("texte_vide", False)),
                 c12=garde_res.classe,
@@ -262,8 +260,6 @@ class ReferenceSansLLM:
         *,
         message_id: str,
         piece_index: int,
-        objet: str,
-        corps: str,
         texte: str,
         texte_vide: bool,
         c12: str,
@@ -302,7 +298,6 @@ class ReferenceSansLLM:
             return self._evaluer_avoir(
                 message_id=message_id,
                 piece_index=piece_index,
-                objet=objet,
                 champs=champs,
                 fourn=fourn,
                 c12=c12,
@@ -553,7 +548,6 @@ class ReferenceSansLLM:
         *,
         message_id: str,
         piece_index: int,
-        objet: str,
         champs: ChampsExtraits,
         fourn: dict[str, Any] | None,
         c12: str,

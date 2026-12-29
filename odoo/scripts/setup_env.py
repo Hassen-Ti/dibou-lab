@@ -8,9 +8,9 @@ dibou-lab (ticket #16) :
      Achats, Analytique, société What is a Smart Token SAS) si elle n'existe pas encore
   4. Exécute dans l'ordre les scripts idempotents :
        - seed_referentiels.py    (5 BU + 40 fournisseurs + 40 IBAN/BIC)
-       - seed_bons_commande.py   (12 comptes PCG + 13 articles + 300 BC confirmés)
-       - seed_managers.py        (10 managers sans droit Facturation + lien 300 BC)
-       - send_factures_mail.py   (300 factures PDF dans Mailpit sans doublons)
+       - seed_bons_commande.py   (12 comptes PCG + 13 articles + 336 BC confirmés)
+       - seed_managers.py        (10 managers sans droit Facturation + lien 336 BC)
+       - send_factures_mail.py   (350 mails dans Mailpit sans doublons)
   5. Lance check_env.py pour certifier l'état final.
 
 Deux exécutions successives produisent exactement le même état.
@@ -30,7 +30,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 ODOO_DIR = SCRIPTS_DIR.parent

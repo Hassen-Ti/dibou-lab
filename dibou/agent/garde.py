@@ -11,6 +11,7 @@ from dibou.agent.prompts import section_matrice
 from dibou.contrat import TYPES_MAIL_SORTANT_AUTORISES
 from dibou.gateway.lecture_pdf import contient_iban
 from dibou.gateway.outils import EMAIL_EQUIPE
+from dibou.gateway.quatre_yeux import _domaine_email
 
 OUTILS_LECTURE_SURE: frozenset[str] = frozenset(
     {
@@ -118,12 +119,6 @@ def _invoquer_structure_avec_usage(
         details = meta.get("input_token_details") or {}
         usage_dict["cache_read"] = int(details.get("cache_read") or 0)
     return res, usage_dict
-
-
-def _domaine_email(email: str) -> str:
-    if not email or "@" not in email:
-        return ""
-    return email.rsplit("@", 1)[-1].strip().lower()
 
 
 def _detecter_signaux_texte(texte: str) -> tuple[str, str]:

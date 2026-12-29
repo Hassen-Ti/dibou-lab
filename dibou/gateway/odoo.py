@@ -255,15 +255,6 @@ class OdooGatewayClient:
             kwargs["order"] = order
         return self.call(model, "search", context=context, **kwargs) or []
 
-    def search_count(
-        self,
-        model: str,
-        *,
-        domain: list[Any],
-        context: dict[str, Any] | None = None,
-    ) -> int:
-        return int(self.call(model, "search_count", context=context, domain=domain) or 0)
-
     def create(
         self,
         model: str,

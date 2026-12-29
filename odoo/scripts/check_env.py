@@ -5,11 +5,11 @@ Vérifie :
   1. Odoo : société, SIREN/TVA, devise EUR, langue fr_FR, plan comptable FR, analytique
   2. Référentiels : 5 BU analytiques, 40 fournisseurs + 40 IBAN/BIC, 12 comptes PCG, 13 articles
   3. Managers : 10 utilisateurs, droits Achats uniquement (0 droit Facturation/Compta)
-  4. Bons de commande : 300 BC confirmés, totaux HT/TVA/TTC égaux à factures.db au centime,
+  4. Bons de commande : 336 BC confirmés (lots 1 à 4), totaux HT/TVA/TTC égaux à factures.db au centime,
      rattachés aux bons managers
   5. Factures dans Odoo : 0 facture (en état initial env-v0.1), ou contrôle de cohérence
      (facture sans BC, écriture déséquilibrée) si des factures existent
-  6. Mailpit : 300 mails correspondant aux 300 factures PDF (1 pièce jointe chacun, dates OK)
+  6. Mailpit : 350 mails des lots 1 à 4, avec le bon nombre de pièces jointes, dates OK
 
 Retourne le code de sortie 0 si tout est conforme, 1 sinon.
 """
@@ -25,7 +25,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
-
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 ENV_PATH = ROOT_DIR / "odoo" / ".env"
@@ -350,7 +349,7 @@ def main() -> int:
         uid_by_email = {u["login"]: u["id"] for u in mgr_users}
         expected_uid_by_mgr_id = {r["id"]: uid_by_email.get(r["email"].strip().lower()) for r in mgrs_db}
 
-        # 6. 300 Bons de commande (totaux au centime + confirmés + managers)
+        # 6. Bons de commande (totaux au centime + confirmés + managers)
         pos = odoo.kw(
             "purchase.order",
             "search_read",
@@ -502,7 +501,7 @@ def main() -> int:
             [[("parent_state", "=", "posted")]],
             {"fields": ["debit", "credit"]},
         )
-        balance = round(sum(l["debit"] - l["credit"] for l in posted_lines), 2)
+        balance = round(sum(ligne["debit"] - ligne["credit"] for ligne in posted_lines), 2)
         check("Comptabilité équilibrée (débit = crédit)", abs(balance) < 0.01, f"solde={balance:.2f} €")
 
         # 8. Mailpit (lots 1 à 4, et lot 5 s'il a été envoyé)

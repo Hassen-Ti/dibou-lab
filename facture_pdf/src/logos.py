@@ -6,7 +6,6 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-
 LOGO_SPECS = [
     {
         "filename": "logo_nordis.png",
@@ -73,7 +72,7 @@ def generate_logos(output_dir: Path) -> list[Path]:
         font_big = _font(72)
         font_small = _font(18)
         bbox = draw.textbbox((0, 0), spec["text"], font=font_big)
-        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        tw = bbox[2] - bbox[0]
         draw.text(
             ((size - tw) / 2, 70),
             spec["text"],

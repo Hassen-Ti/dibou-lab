@@ -373,15 +373,15 @@ def _pick_lines(
 
     # Ajuster la dernière ligne pour coller au TTC cible dans [50, 500]
     def compute_ttc(ls: list[dict]) -> float:
-        return _round2(sum(_round2(l["montant_ht"] * (1 + l["taux_tva"] / 100)) for l in ls))
+        return _round2(sum(_round2(ligne["montant_ht"] * (1 + ligne["taux_tva"] / 100)) for ligne in ls))
 
     ttc = compute_ttc(lines)
     if ttc < TTC_MIN or ttc > TTC_MAX:
         # Scale all PU proportionally then fine-tune last line
         scale = ((TTC_MIN + TTC_MAX) / 2) / max(ttc, 0.01)
-        for l in lines:
-            l["prix_unitaire_ht"] = max(0.5, _round2(l["prix_unitaire_ht"] * scale))
-            l["montant_ht"] = _round2(l["quantite"] * l["prix_unitaire_ht"])
+        for ligne in lines:
+            ligne["prix_unitaire_ht"] = max(0.5, _round2(ligne["prix_unitaire_ht"] * scale))
+            ligne["montant_ht"] = _round2(ligne["quantite"] * ligne["prix_unitaire_ht"])
         ttc = compute_ttc(lines)
 
     # Fine-tune dernière ligne
@@ -418,8 +418,8 @@ def _pick_lines(
 
 def _totals(lines: list[dict]) -> tuple[float, float, float, list[tuple[float, float, float]]]:
     by_rate: dict[float, float] = {}
-    for l in lines:
-        by_rate[l["taux_tva"]] = by_rate.get(l["taux_tva"], 0.0) + l["montant_ht"]
+    for ligne in lines:
+        by_rate[ligne["taux_tva"]] = by_rate.get(ligne["taux_tva"], 0.0) + ligne["montant_ht"]
     total_ht = _round2(sum(lines[i]["montant_ht"] for i in range(len(lines))))
     tva_rows = []
     total_tva = 0.0

@@ -4,24 +4,14 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from dibou.agent.prompts import DIBOU_TODAY
 from dibou.gateway.journal import JournalJSONL
 from dibou.gateway.odoo import OdooGatewayClient
-
-
-def _parse_date(val: Any) -> date | None:
-    if not val:
-        return None
-    if isinstance(val, date):
-        return val
-    try:
-        return datetime.strptime(str(val)[:10], "%Y-%m-%d").date()
-    except ValueError:
-        return None
+from dibou.gateway.quatre_yeux import _parse_date
 
 
 def generer_etats_cloture(

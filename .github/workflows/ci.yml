@@ -32,7 +32,7 @@ jobs:
           python -m pip install -r dibou/requirements.txt -r facture_pdf/requirements.txt
 
       - name: Gate 1 — Qualité statique (ruff)
-        run: ruff check dibou
+        run: ruff check .
 
       - name: Gate 2 — Tests unitaires Dibou (agent, gateway, quatre yeux, drapeaux, clôture, évaluation, isolement vérité, sync Mermaid)
         run: pytest dibou/tests -m "not integration" -v

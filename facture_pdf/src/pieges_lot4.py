@@ -88,7 +88,7 @@ def _make_lines_for_ttc(
     ht1 = _r2(target_ht * 0.6)
     ht2 = _r2(target_ht - ht1)
     lignes = []
-    for idx, ((desig, unite), ht_val) in enumerate(zip(items, (ht1, ht2)), start=1):
+    for idx, ((desig, unite), ht_val) in enumerate(zip(items, (ht1, ht2), strict=True), start=1):
         cat_id, acc_id, _ = resolve_category(desig, acc_index)
         lignes.append(
             {
@@ -281,7 +281,7 @@ def build_lot4(conn: sqlite3.Connection) -> list[BuiltMailLot4]:
         if bc_override is not None:
             bc = bc_override
             bc_created = None
-            lignes = [dict(l) for l in bc.lignes]
+            lignes = [dict(ligne) for ligne in bc.lignes]
             total_ht, total_tva, total_ttc = bc.total_ht, bc.total_tva, bc.total_ttc
             tvas = [{"taux": taux, "base_ht": total_ht, "montant_tva": total_tva}]
         else:
@@ -309,7 +309,7 @@ def build_lot4(conn: sqlite3.Connection) -> list[BuiltMailLot4]:
                     bc_ttc, taux, rng, acc_index, lang="en"
                 )
             else:
-                lignes = [dict(l) for l in bc_lignes]
+                lignes = [dict(ligne) for ligne in bc_lignes]
                 total_ht, total_tva, total_ttc = bc_ht, bc_tva, bc_ttc
             tvas = [{"taux": taux, "base_ht": total_ht, "montant_tva": total_tva}]
 

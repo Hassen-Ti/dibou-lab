@@ -577,24 +577,6 @@ def _tva_rows(lines: list[Line]) -> tuple[float, float, float, list[TvaLine]]:
     return total_ht, total_tva, _round2(total_ht + total_tva), rows
 
 
-def _nature_of(lines: list[Line]) -> str:
-    goods = {item[0] for item in PRODUITS_BIENS}
-    services = {item[0] for item in SERVICES}
-    kinds = set()
-    for ln in lines:
-        if ln.designation in goods:
-            kinds.add("biens")
-        elif ln.designation in services:
-            kinds.add("services")
-        else:
-            kinds.add("mixte")
-    if kinds == {"biens"}:
-        return "biens"
-    if kinds == {"services"}:
-        return "services"
-    return "mixte"
-
-
 def _max_seq(conn: sqlite3.Connection, fid: int) -> int:
     seqs: list[int] = []
     queries = (
@@ -1230,7 +1212,6 @@ def persist_lot3(
     client_id: int,
     manager_ids: list[int],
     accounting_index: dict,
-    factures_dir: Path,
 ) -> None:
     if unknown is not None:
         conn.execute(

@@ -2,7 +2,7 @@
 """
 Crée les 10 managers acheteurs de facture_pdf/data/factures.db comme utilisateurs
 Odoo 20 (droits Achats uniquement, AUCUN droit Facturation/Comptabilité), puis
-assigne le champ Acheteur (user_id) sur les 300 bons de commande existants.
+assigne le champ Acheteur (user_id) sur les 336 bons de commande existants.
 
 Script idempotent, sans dépendance externe (lit odoo/.env).
 
@@ -14,15 +14,12 @@ Usage :
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sqlite3
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
-from typing import Any
 
+from seed_bons_commande import OdooJsonRpcClient, load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 ENV_PATH = ROOT_DIR / "odoo" / ".env"
@@ -41,85 +38,6 @@ MANAGER_BU_BY_EMAIL: dict[str, str] = {
     "zoe.faure@smarttoken.fr": "SITES",
     "milo.chevalier@smarttoken.fr": "IT",
 }
-
-
-def load_dotenv(env_path: Path) -> None:
-    if not env_path.exists():
-        return
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
-            os.environ[key] = value
-
-
-class OdooJsonRpcClient:
-    def __init__(self, url: str, db: str, username: str, password: str) -> None:
-        self.endpoint = f"{url.rstrip('/')}/jsonrpc"
-        self.db = db
-        self.username = username
-        self.password = password
-        self._req_id = 0
-        self.uid: int | None = None
-
-    def _call(self, service: str, method: str, args: list[Any]) -> Any:
-        self._req_id += 1
-        payload = {
-            "jsonrpc": "2.0",
-            "method": "call",
-            "params": {"service": service, "method": method, "args": args},
-            "id": self._req_id,
-        }
-        req = urllib.request.Request(
-            self.endpoint,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.URLError as exc:
-            raise RuntimeError(
-                f"Impossible de joindre Odoo sur {self.endpoint} : {exc}"
-            ) from exc
-
-        if "error" in body:
-            err = body["error"]
-            data = err.get("data") or {}
-            detail = data.get("message") or err.get("message") or str(err)
-            raise RuntimeError(f"Erreur Odoo JSON-RPC : {detail}")
-        return body.get("result")
-
-    def authenticate(self) -> int:
-        uid = self._call(
-            "common", "authenticate", [self.db, self.username, self.password, {}]
-        )
-        if not uid:
-            raise RuntimeError(
-                f"Échec d'authentification sur '{self.db}' avec '{self.username}'."
-            )
-        self.uid = int(uid)
-        return self.uid
-
-    def execute_kw(
-        self,
-        model: str,
-        method: str,
-        args: list[Any],
-        kwargs: dict[str, Any] | None = None,
-    ) -> Any:
-        if self.uid is None:
-            self.authenticate()
-        return self._call(
-            "object",
-            "execute_kw",
-            [self.db, self.uid, self.password, model, method, args, kwargs or {}],
-        )
 
 
 def resolve_xmlid(odoo: OdooJsonRpcClient, xmlid: str) -> int:

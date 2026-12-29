@@ -6,13 +6,13 @@ dossier temporaire, les données du dépôt ne sont pas touchées).
 
 from __future__ import annotations
 
-from contextlib import closing
 import json
 import random
 import shutil
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest

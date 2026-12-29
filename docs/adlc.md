@@ -22,7 +22,7 @@ Ce document formalise le cycle de vie d'ingénierie de **Dibou** (agent IA de co
 ## 2. Gates obligatoires avant promotion
 
 ### Gate A — Offline (obligatoire sur chaque PR / avant tout run payant, 0 $)
-1. `ruff check dibou` : 0 erreur.
+1. `ruff check .` : 0 erreur.
 2. `pytest dibou/tests odoo/tests facture_pdf/tests -m "not integration"` : 100 % vert.
 3. `test_isolement_strict_verite_terrain` : 0 référence à la vérité terrain ou au lot 5 hors `dibou/evaluation/` et `dibou/tests/`.
 4. `test_graphe_mermaid_synchronise_avec_system_design` : `docs/system_design.md` aligné avec le code.
