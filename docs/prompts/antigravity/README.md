@@ -1,3 +1,3 @@
 # Prompts pour Antigravity
 
-Un fichier par prompt ou par `/goal` envoyé à Antigravity (environnement, Odoo, Docker).
+Les goals envoyés à Antigravity, dans l'ordre ; suivi dans `tasklist.md`.

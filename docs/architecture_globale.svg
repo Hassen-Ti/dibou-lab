@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 560" width="1060" height="560" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2937" role="img" aria-labelledby="titre desc">
+  <title id="titre">Architecture de dibou-lab : vue d'ensemble</title>
+  <desc id="desc">Les données de l'entreprise (mails dans Mailpit, commandes dans Odoo) vont à Dibou, un modèle d'IA et son harness. Dibou saisit des brouillons et envoie les pièces à valider dans Slack. L'équipe décide, et sa décision s'applique dans Odoo. Un évaluateur compare le journal de Dibou à la vérité terrain.</desc>
+  <defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker></defs>
+  <rect x="1" y="1" width="1058" height="558" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="40" y="90" width="250" height="310" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="56" y="124" font-size="24" font-weight="700" fill="#1d4ed8">1 · L'entreprise</text>
+  <text x="56" y="148" fill="#475569">fictive, et ses données</text>
+  <rect x="56" y="165" width="218" height="85" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="70" y="202.0" font-size="19" font-weight="700">Mailpit</text>
+  <text x="70" y="226.0">350 mails et leurs PDF</text>
+  <rect x="56" y="270" width="218" height="115" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="70" y="311.0" font-size="19" font-weight="700">Odoo</text>
+  <text x="70" y="335.0">40 fournisseurs</text>
+  <text x="70" y="357.0">336 bons de commande</text>
+  <rect x="410" y="90" width="260" height="310" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="426" y="124" font-size="24" font-weight="700" fill="#6d28d9">2 · Le moteur</text>
+  <text x="426" y="148" fill="#475569">Dibou, l'agent</text>
+  <rect x="426" y="165" width="228" height="75" rx="10" fill="#6d28d9" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="540.0" y="197.0" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">Modèle d'IA</text>
+  <text x="540.0" y="221.0" fill="#ffffff" text-anchor="middle">choisit la prochaine action</text>
+  <rect x="426" y="300" width="228" height="85" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="540.0" y="337.0" font-size="19" font-weight="700" text-anchor="middle">Harness</text>
+  <text x="540.0" y="361.0" text-anchor="middle">outils, garde-fous, journal</text>
+  <path d="M520 240V298" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <path d="M560 300V242" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="510" y="276" fill="#5b21b6" text-anchor="end">demande</text>
+  <text x="570" y="276" fill="#5b21b6">résultat</text>
+  <rect x="790" y="90" width="230" height="310" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="806" y="124" font-size="24" font-weight="700" fill="#15803d">3 · L'échange</text>
+  <text x="806" y="148" fill="#475569">Slack, avec l'équipe</text>
+  <rect x="806" y="165" width="198" height="64" rx="10" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+  <text x="905" y="204" font-size="19" font-weight="700" fill="#15803d" text-anchor="middle">Valider</text>
+  <rect x="806" y="243" width="198" height="64" rx="10" fill="#ffffff" stroke="#b91c1c" stroke-width="2"/>
+  <text x="905" y="282" font-size="19" font-weight="700" fill="#b91c1c" text-anchor="middle">Refuser</text>
+  <rect x="806" y="321" width="198" height="64" rx="10" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+  <text x="905" y="360" font-size="19" font-weight="700" fill="#334155" text-anchor="middle">Pourquoi ?</text>
+  <path d="M274 215H408" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="349" y="184" text-anchor="middle">mails,</text>
+  <text x="349" y="204" text-anchor="middle">commandes</text>
+  <path d="M410 335H276" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="349" y="304" text-anchor="middle">brouillons,</text>
+  <text x="349" y="324" text-anchor="middle">réponses</text>
+  <path d="M670 215H788" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="728" y="184" text-anchor="middle">pièces</text>
+  <text x="728" y="204" text-anchor="middle">à valider</text>
+  <path d="M790 335H672" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)" marker-start="url(#d)"/>
+  <text x="730" y="304" text-anchor="middle">questions,</text>
+  <text x="730" y="324" text-anchor="middle">réponses</text>
+  <path d="M905 90V62a10 10 0 0 0-10-10H30a10 10 0 0 0-10 10V318a10 10 0 0 0 10 10H54" fill="none" stroke="#15803d" stroke-width="2.5" marker-end="url(#h)"/>
+  <text x="480" y="38" font-size="19" font-weight="700" fill="#15803d" text-anchor="middle">L'équipe décide : comptabiliser ou annuler</text>
+  <rect x="40" y="455" width="980" height="85" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="56" y="495" font-size="24" font-weight="700" fill="#334155">4 · La mesure</text>
+  <text x="56" y="520" fill="#475569">Dibou a-t-il raison ?</text>
+  <rect x="260" y="465" width="152" height="65" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="336.0" y="492.0" font-size="19" font-weight="700" text-anchor="middle">Vérité terrain</text>
+  <text x="336.0" y="516.0" text-anchor="middle">cachée à Dibou</text>
+  <rect x="470" y="465" width="140" height="65" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="540.0" y="492.0" font-size="19" font-weight="700" text-anchor="middle">Évaluateur</text>
+  <text x="540.0" y="516.0" text-anchor="middle">compare</text>
+  <rect x="668" y="465" width="200" height="65" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="768.0" y="492.0" font-size="19" font-weight="700" text-anchor="middle">Score</text>
+  <text x="768.0" y="516.0" text-anchor="middle">justesse, coût, temps</text>
+  <path d="M412 498H468" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <path d="M610 498H666" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <path d="M540 400V463" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="552" y="434">journal</text>
+</svg>

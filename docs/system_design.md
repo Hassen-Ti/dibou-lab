@@ -6,6 +6,8 @@
 
 Dibou est un agent comptable fournisseurs (paiement exclu) évalué en laboratoire sur Odoo 20 Community et Mailpit.
 
+![Architecture](architecture_globale.svg)
+
 | Composant | Rôle | Lit | Écrit |
 |---|---|---|---|
 | **Mailpit** (`127.0.0.1:8025`) | Boîte mail locale (350 mails entrants + mails sortants Dibou) | — | Reçoit les mails sortants via `/api/v1/send` (`X-Dibou-Run`) |
@@ -22,6 +24,10 @@ Dibou est un agent comptable fournisseurs (paiement exclu) évalué en laboratoi
 | **Dossier `runs/`** | Persistance non versionnée par run (`run.json`, `evenements.jsonl`, `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl`, `decisions.jsonl`, `depenses.json`) | — | — |
 
 ## 2. Graphe de l'agent
+
+![Le moteur : un modèle dans son harness](architecture_moteur.svg)
+
+Sur le schéma, « par défaut » = `DIBOU_MODE=green`, « autonome » = `blue`, « 2ᵉ contrôle » = quatre yeux.
 
 Bloc Mermaid généré directement depuis le graphe LangGraph compilé (identique à `docs/graphe_agent.mmd`) :
 

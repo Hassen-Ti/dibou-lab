@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 750" width="1060" height="750" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2937" role="img" aria-labelledby="titre desc">
+  <title id="titre">Le moteur de Dibou : un modèle d'IA dans son harness</title>
+  <desc id="desc">Le harness donne un contexte au modèle. Le modèle demande un outil, un contrôle le permet, le renvoie en cas de doute ou arrête en cas de danger, l'outil s'exécute et son résultat revient au modèle. Quand il a terminé, l'équipe comptabilise par défaut. Une liste blanche filtre tous les accès à Odoo.</desc>
+  <defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker></defs>
+  <rect x="1" y="1" width="1058" height="748" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="200" y="20" width="670" height="710" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="225" y="56" font-size="24" font-weight="700" fill="#6d28d9">Harness</text>
+  <text x="335" y="56" fill="#475569">le code autour du modèle</text>
+  <rect x="735" y="41" width="20" height="18" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="764" y="56">garde-fou</text>
+  <rect x="20" y="85" width="110" height="430" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="75.0" y="283.5" font-size="19" font-weight="700" fill="#1d4ed8" text-anchor="middle">Mailpit</text>
+  <text x="75.0" y="307.5" text-anchor="middle">la boîte</text>
+  <text x="75.0" y="329.5" text-anchor="middle">mail</text>
+  <rect x="20" y="570" width="110" height="80" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="75.0" y="604.5" font-size="19" font-weight="700" fill="#1d4ed8" text-anchor="middle">Odoo</text>
+  <text x="75.0" y="628.5" text-anchor="middle">la compta</text>
+  <rect x="940" y="215" width="105" height="435" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="992.5" y="394.0" font-size="19" font-weight="700" fill="#15803d" text-anchor="middle">Slack</text>
+  <text x="992.5" y="418.0" text-anchor="middle">l'équipe</text>
+  <text x="992.5" y="440.0" text-anchor="middle">valide,</text>
+  <text x="992.5" y="462.0" text-anchor="middle">refuse,</text>
+  <text x="992.5" y="484.0" text-anchor="middle">questionne</text>
+  <rect x="225" y="85" width="385" height="70" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="239" y="114.5" font-size="19" font-weight="700">Contexte</text>
+  <text x="239" y="138.5">règles, mail, texte du PDF, signal de fraude</text>
+  <rect x="225" y="185" width="379" height="360" rx="14" fill="#ffffff" stroke="#7c3aed" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="241" y="214" font-size="19" font-weight="700" fill="#6d28d9">La boucle</text>
+  <rect x="330" y="240" width="160" height="80" rx="10" fill="#6d28d9" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="410.0" y="274.5" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">Modèle</text>
+  <text x="410.0" y="298.5" fill="#ffffff" text-anchor="middle">gpt-6-luna</text>
+  <rect x="241" y="415" width="138" height="80" rx="10" fill="#ede9fe" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="310.0" y="449.5" font-size="19" font-weight="700" text-anchor="middle">13 outils</text>
+  <text x="310.0" y="473.5" text-anchor="middle">lire, saisir…</text>
+  <rect x="455" y="415" width="135" height="80" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="522.5" y="449.5" font-size="19" font-weight="700" text-anchor="middle">Contrôle</text>
+  <text x="522.5" y="473.5" text-anchor="middle">code, puis IA</text>
+  <text x="330" y="528" fill="#475569">30 appels d'outils par mail au plus</text>
+  <path d="M410 155V238" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <path d="M490 300C545 300 555 350 555 413" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <path d="M455 455H381" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <path d="M275 415C275 340 280 285 328 285" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <path d="M490 413L440 322" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)" stroke-dasharray="6 5"/>
+  <text x="418" y="445" fill="#5b21b6" text-anchor="middle">permis</text>
+  <text x="540" y="350" fill="#5b21b6" text-anchor="end">demande</text>
+  <text x="290" y="365" fill="#5b21b6">résultat</text>
+  <text x="450" y="375" fill="#5b21b6" text-anchor="end">doute</text>
+  <rect x="660" y="220" width="190" height="105" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="674" y="245.0" font-size="19" font-weight="700">Comptabiliser</text>
+  <text x="674" y="269.0">par défaut : l'équipe</text>
+  <text x="674" y="291.0">autonome : Dibou,</text>
+  <text x="674" y="313.0">après un 2ᵉ contrôle</text>
+  <rect x="660" y="420" width="190" height="70" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="674" y="449.5" font-size="19" font-weight="700">Arrêt et alerte</text>
+  <text x="674" y="473.5">traitement interrompu</text>
+  <path d="M490 262H658" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="565" y="253" fill="#5b21b6" text-anchor="middle">terminé</text>
+  <path d="M590 455H658" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)"/>
+  <text x="632" y="445" fill="#5b21b6" text-anchor="middle">danger</text>
+  <rect x="225" y="575" width="295" height="70" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="239" y="604.5" font-size="19" font-weight="700">Liste blanche</text>
+  <text x="239" y="628.5">Odoo : ni paiement, ni IBAN modifié</text>
+  <rect x="560" y="575" width="290" height="70" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="574" y="604.5" font-size="19" font-weight="700">Journal et mémoire</text>
+  <text x="574" y="628.5">actions, verdicts, coûts</text>
+  <path d="M300 495V573" fill="none" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#b)" marker-start="url(#b)"/>
+  <rect x="225" y="665" width="625" height="50" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="239" y="695.5" font-size="19" font-weight="700">Coupe-circuits</text>
+  <text x="385" y="696">budget, erreurs, arrêt d'urgence : tout le traitement s'arrête</text>
+  <path d="M130 120H223" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="165" y="111" text-anchor="middle">mail</text>
+  <path d="M241 455H132" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="165" y="446" text-anchor="middle">réponses</text>
+  <path d="M130 610H223" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)" marker-start="url(#d)"/>
+  <text x="165" y="601" text-anchor="middle">lit, écrit</text>
+  <path d="M850 272H938" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)"/>
+  <text x="904" y="241" text-anchor="middle">pièces</text>
+  <text x="904" y="262" text-anchor="middle">à valider</text>
+  <path d="M850 610H938" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#d)" marker-start="url(#d)"/>
+  <text x="904" y="601" text-anchor="middle">questions</text>
+</svg>

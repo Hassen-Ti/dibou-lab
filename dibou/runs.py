@@ -74,11 +74,7 @@ def _git(*args: str) -> str | None:
 
 def _git_dirty() -> bool | None:
     statut = _git("status", "--porcelain")
-    if statut is None:
-        return None
-    return any(
-        ln.strip() and not ln.strip().endswith("docs/architecture_globale.svg") for ln in statut.splitlines()
-    )
+    return None if statut is None else bool(statut.strip())
 
 
 def calculer_empreinte_adlc() -> dict[str, Any]:
