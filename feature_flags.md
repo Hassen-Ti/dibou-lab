@@ -1,6 +1,6 @@
 # Feature flags de Dibou
 
-*Mis à jour le 26 décembre 2026 — `DIBOU_MODE` et `DIBOU_KILL_SWITCH` sont implémentés (`dibou/drapeaux.py`). Les autres sont reportés après la phase 1 ([backlog.md](backlog.md), section 4) : le benchmark 1 n'écrit rien dans Odoo.*
+*Mis à jour le 26 décembre 2026 — `DIBOU_MODE` et `DIBOU_KILL_SWITCH` sont implémentés (`dibou/drapeaux.py`). Les autres sont reportés après la phase 1 ([backlog.md](backlog.md), section 4).*
 
 Un **feature flag** est un réglage que l'équipe change **sans modifier le code** de Dibou. Chacun est une variable d'environnement, dans `.env`. L'équipe les règle, Dibou les lit.
 
@@ -73,7 +73,7 @@ Deux familles :
 
 | Situation | `MODE` | `TRIGGER` | `WRITE_LEVEL` | `SHADOW` |
 |---|---|---|---|---|
-| Phase 1 : agent ReAct (saisie, comptabilisation des vertes, jamais de paiement) — flags non branchés | blue | manual | draft | off |
+| Phase 1 : agent ReAct (saisie, comptabilisation des vertes, jamais de paiement) — seul `MODE` est branché | blue | manual | draft | off |
 | Saisie simulée | green | manual | simulate | off |
 | Saisie réelle, validée par l'équipe | green | manual ou poll | draft | off |
 | Dibou autonome | blue | poll ou event | draft | off |

@@ -1,10 +1,10 @@
 # What We Have Done — `dibou-lab`
 
-*Dernière mise à jour : 26 décembre 2026*
+*Dernière mise à jour : 29 décembre 2026*
 
 Environnement local d'une entreprise fictive (*What is a Smart Token SAS*) sur **Odoo 20 Community**, dans lequel on mesure le travail réel de **Dibou**, agent IA de comptabilité fournisseurs.
 
-**État** : **Itération 2 terminée** sur la branche `feat/phase1-socle`. Lots 1 à 4 chargés : **336 bons de commande** dans Odoo, **350 mails entrants** (**351 pièces**) dans Mailpit, instantanés PostgreSQL `reference` (0 facture), `apres_run1` (post-Itération 1) et `apres_run2` (post-Itération 2). Le contrôle `check_env.py --allow-bills` vérifie désormais le lien BC effectif via `purchase_line_id` sur les factures comptabilisées attendues avec BC.
+**État** : itération 3 corrigée mais **pas encore mesurée**, validation humaine dans Slack en service, tout est sur `main`. Lots 1 à 4 chargés : **336 bons de commande** dans Odoo, **350 mails entrants** (**351 pièces**) dans Mailpit, instantanés PostgreSQL `reference` (0 facture), `apres_run1` (post-Itération 1) et `apres_run2` (post-Itération 2). Le contrôle `check_env.py --allow-bills` vérifie désormais le lien BC effectif via `purchase_line_id` sur les factures comptabilisées attendues avec BC.
 
 ---
 
@@ -52,7 +52,7 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 - **10 managers** acheteurs : utilisateurs Odoo, droits Achats uniquement, aucun droit Facturation.
 - **336 bons de commande** (lots 1 à 4) confirmés, acheteur renseigné, totaux identiques à SQLite au centime.
 - **Instantanés PostgreSQL** (`odoo/snapshots/`, ignorés par Git) : `reference.dump` (0 facture fournisseur), `apres_run1.dump` (état post-run Itération 1) et `apres_run2.dump` (état post-run Itération 2).
-- **Utilisateur dédié `dibou_agent`** : authentifié sur `/json/2/` via une clé API Odoo 20 (`scope='rpc'`, `DIBOU_ODOO_API_KEY` dans `odoo/.env`). **Attention** : cette clé expire au bout de **90 jours** (générée à 89 j par `odoo/scripts/seed_dibou_agent.py`) ; relancer `python odoo/scripts/seed_dibou_agent.py` avant expiration pour la renouveler.
+- **Utilisateur dédié `dibou_agent`** : authentifié sur `/json/2/` via une clé API Odoo 20 (`scope='rpc'`, `DIBOU_ODOO_API_KEY` dans `odoo/.env`). **Attention** : cette clé expire au bout de **90 jours** (générée à 89 j par `odoo/scripts/seed_dibou_agent.py`) ; relancer `python odoo/scripts/seed_dibou_agent.py` après expiration (avant, il garde la clé).
 - **Correctif de prompt C12 (Goal 7)** : pendant l'essai réel 7.2 du Goal 7, les définitions exactes de C12 (`vert`/`orange`/`rouge`, sans re-vérifier la clé de Luhn sur les SIREN/SIRET synthétiques) et de la garde d'action ont été précisées dans `dibou/agent/garde.py` (commit `c5d2537`) pour éliminer les faux positifs de la garde.
 
 ---
@@ -100,7 +100,7 @@ Détails : [backlog.md](backlog.md), [feature_flags.md](feature_flags.md), [docs
 
 ## 7. Git
 
-- Dépôt privé : `https://github.com/Hassen-Ti/dibou-lab.git`, branche `main`, tag `env-v0.1` sur `8b2899e`.
+- Dépôt public : `https://github.com/Hassen-Ti/dibou-lab.git`, branche `main`, tag `env-v0.1` sur `8b2899e`.
 - Règles : `main` = validé uniquement ; une branche par tâche ; aucun secret, PDF ni base versionné.
 
 ---
@@ -172,6 +172,15 @@ Aucun run de l'agent n'a été relancé. Les chiffres ci-dessous sont mesurés s
   3. `dibou/contrat.py` : normalisation des alias de critères (`TVA` → `C7`, `FACTURE` → `C1`, etc.) sans écraser les clés canoniques, tout en rejetant les clés inconnues.
 - **Tests de non-régression** : [dibou/tests/test_adlc_unit.py](dibou/tests/test_adlc_unit.py) couvrant l'ensemble (0 $ OpenAI).
 
+### Itération 3, tests d'intégration et Slack (27 au 29 décembre 2026)
+
+- **Itération 3** : six causes d'échec corrigées sans LLM ([docs/journal_iterations.md](docs/journal_iterations.md)). Score non mesuré.
+- **Tests d'intégration** : chaque session crée puis supprime sa propre base Odoo ; `smart_token` n'est plus touchée. Les défauts connus sont marqués `XFAIL`.
+- **Règle A4** : un avoir déjà saisi pour le même fournisseur et le même numéro est laissé à l'équipe.
+- **Expérience** : agent restreint contre agent libre, sur bases jetables ([experiences/restreint_vs_libre.py](experiences/restreint_vs_libre.py)).
+- **Slack** : Dibou envoie les brouillons dans un canal privé, l'équipe valide ou refuse, et peut lui parler ([docs/slack.md](docs/slack.md)). Le compte Odoo qui décide (`valideur_slack`) n'est pas celui de Dibou.
+- **Essai réel** (`runs/20261228-224114`, 5 mails, 0,0127 $) : 5 brouillons, puis dans Slack 2 factures validées et 3 refusées. États relus dans Odoo : 2 `posted`, 3 `cancel`, aucun paiement.
+
 ---
 
 ## 9. Commandes utiles (PowerShell, depuis `dibou-lab`)
@@ -183,7 +192,7 @@ python -m venv .venv
 python -m pip install -r dibou/requirements.txt
 
 # Lancer ruff et les tests (avec intégration Odoo/Mailpit)
-ruff check dibou
+ruff check .
 $env:DIBOU_TESTS_INTEGRATION = "1"
 .\.venv\Scripts\python -m pytest dibou/tests -v
 
@@ -193,7 +202,7 @@ python odoo/scripts/setup_env.py
 # Contrôler l'environnement (avec --allow-bills : vérifie purchase_line_id et 0 paiement)
 .\.venv\Scripts\python odoo/scripts/check_env.py --allow-bills
 
-# Renouveler la clé API Odoo de dibou_agent (avant expiration à 90 j)
+# Recréer la clé API Odoo de dibou_agent (une fois expirée)
 .\.venv\Scripts\python odoo/scripts/seed_dibou_agent.py
 
 # Régénérer les données (dans cet ordre : main.py efface la base)

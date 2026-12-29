@@ -38,7 +38,9 @@ from dibou.gateway.liste_blanche import RefusGatewayError
 from dibou.gateway.mailpit import ADRESSE_DIBOU, MailpitClient
 from dibou.gateway.odoo import OdooGatewayClient
 from dibou.gateway.outils import EMAIL_EQUIPE, GatewayDibou
+from dibou.runs import DossierRun
 from dibou.tests.base_jetable import base_jetable, sql
+from dibou.validation import Decideur, DecisionImpossibleError, OdooValideur, lister_a_valider
 
 pytestmark = pytest.mark.integration
 
@@ -1094,3 +1096,52 @@ def test_integ_expediteur_suspect_bloque_quelle_que_soit_l_ecriture(gateway: Gat
             corps="Test.",
             ref_message_id=variante(mail["message_id"]),
         )
+
+
+# --- Validation humaine depuis Slack ---------------------------------------------------------
+
+
+def test_integ_validation_humaine_depuis_slack(
+    gateway: GatewayDibou, base_test: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "odoo" / "scripts"))
+    from seed_valideur import LOGIN, creer_valideur
+
+    valideur = OdooValideur(login=LOGIN, api_key=creer_valideur(base_test))
+    assert valideur.db == base_test
+    monkeypatch.setattr(drapeaux, "CHEMIN_ENV", tmp_path / "absent.env")
+    monkeypatch.setenv("DIBOU_MODE", "green")  # Dibou ne peut pas comptabiliser, l'équipe si
+
+    run = DossierRun("run-slack", tmp_path / "run-slack")
+    gateway.journal = gateway.odoo.journal = run.journal
+    pieces = {}
+    fournisseur = gateway.chercher_fournisseur(domaine="hydrotech.eu")["fournisseur"]["id"]
+    for nom in ("slack-a", "slack-b"):
+        fid = _creer_fictif(gateway, nom, fournisseur_id=fournisseur, invoice_date="2025-04-10")
+        mid = f"<{nom}@integration.test>"
+        gateway.poser_verdict(_verdict(mid, 0, "orange", "DOUBLON_SUSPECT", facture_odoo_id=fid))
+        pieces[nom] = fid
+    a, b = pieces["slack-a"], pieces["slack-b"]
+    with pytest.raises(RefusGatewayError, match="mode green"):
+        gateway.odoo.action_post(a)
+
+    listees = lister_a_valider(run, gateway.odoo)
+    assert [p.facture_id for p in listees] == [a, b]
+    montants = {p.facture_id: p.montant for p in listees}
+    decideur = Decideur(valideur, JournalJSONL(tmp_path / "decisions.jsonl", run_id="run-slack"))
+
+    monkeypatch.setenv("DIBOU_KILL_SWITCH", "1")
+    with pytest.raises(ArretUrgenceError):
+        decideur.decider(a, "valider", montant_vu=montants[a], auteur="U1")
+    monkeypatch.setenv("DIBOU_KILL_SWITCH", "0")
+    assert _etat(gateway, a) == "draft"
+
+    assert decideur.decider(a, "valider", montant_vu=montants[a], auteur="U1") == "posted"
+    assert decideur.decider(b, "refuser", montant_vu=montants[b], auteur="U1") == "cancel"
+    assert _notes(gateway, a, "[DÉCISION HUMAINE] Validée par U1")
+    assert _relire(gateway, a, "payment_state")["payment_state"] == "not_paid"
+    assert lister_a_valider(run, gateway.odoo) == []
+    with pytest.raises(DecisionImpossibleError, match="plus en brouillon"):
+        decideur.decider(a, "refuser", montant_vu=montants[a], auteur="U1")
+    # Le lien envoyé dans Slack vise une action qui existe.
+    assert sql(base_test, "SELECT count(*) FROM ir_model_data WHERE module='account' AND name='action_move_in_invoice_type'") == "1"

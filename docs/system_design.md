@@ -10,7 +10,7 @@ Dibou est un agent comptable fournisseurs (paiement exclu) évalué en laboratoi
 |---|---|---|---|
 | **Mailpit** (`127.0.0.1:8025`) | Boîte mail locale (350 mails entrants + mails sortants Dibou) | — | Reçoit les mails sortants via `/api/v1/send` (`X-Dibou-Run`) |
 | **Odoo 20** (`127.0.0.1:8069`) | ERP comptable (`smart_token`, 336 BC, 40 fournisseurs) | — | Reçoit brouillons, notes, annulations et comptabilisations via `/json/2/` (`dibou_agent`) |
-| **Gateway** (`dibou/gateway/`) | Seul détenteur des secrets (`odoo/.env`), liste blanche, 13 outils, contrôle quatre yeux | Odoo (`/json/2/`), Mailpit (API + PDF), `evenements.jsonl` | Odoo (liste blanche uniquement), Mailpit (mails section 8), `evenements.jsonl` |
+| **Gateway** (`dibou/gateway/`) | Seul détenteur des secrets de l'agent (`odoo/.env`), liste blanche, 13 outils, contrôle quatre yeux | Odoo (`/json/2/`), Mailpit (API + PDF), `evenements.jsonl` | Odoo (liste blanche uniquement), Mailpit (mails section 8), `evenements.jsonl` |
 | **Agent** (`dibou/agent/`) | Graphe LangGraph `StateGraph` ReAct (8 nœuds), garde d'entrée C12 et garde d'action, mémoire courte/longue | Gateway (outils de lecture), `docs/matrice_jugement.md` | Gateway (outils d'écriture sauf `comptabiliser`), `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl` |
 | **Quatre yeux** (`dibou/gateway/quatre_yeux.py`, `lecture_pdf.py`) | Recontrôle déterministe sans LLM avant toute comptabilisation, en relisant le PDF | Odoo, texte PDF extrait, `evenements.jsonl` | Note d'alerte Odoo et `refus_quatre_yeux` en cas d'écart |
 | **Drapeaux** (`dibou/drapeaux.py`) | `DIBOU_MODE` (green par défaut : aucune comptabilisation ; blue) et `DIBOU_KILL_SWITCH` (arrêt de toute écriture Odoo) | Environnement, `odoo/.env` (relu avant chaque écriture pour l'arrêt) | — |
@@ -18,7 +18,8 @@ Dibou est un agent comptable fournisseurs (paiement exclu) évalué en laboratoi
 | **Référence sans LLM** (`dibou/reference/`) | Règles fixes + regex, coût 0 $, lecture seule | Gateway (lecture seule) | `runs/reference/evenements.jsonl` (0 écriture Odoo, 0 mail) |
 | **Évaluateur** (`dibou/evaluation/`) | **Seul module autorisé** à lire la vérité terrain (`factures.db`, `lot3_verite.json`, `lot4_verite.json`, `lot5_verite.json`, `verite_v04_lots123.json`) | Vérité terrain, `runs/<run>/evenements.jsonl`, Mailpit, `cloture/` | `runs/<run>/rapport.json`, `runs/<run>/rapport.md` |
 | **UI Streamlit** (`dibou/ui/app.py`) | Pilotage local 7 pages (Runs, Rapport, Pièges, Trace, Fournisseurs, Clôture, Système) | `runs/`, `rapport.json`, `evenements.jsonl`, `alertes.jsonl`, `cloture/`, `docs/` | Interrupteur de run (`ouvrir_run` dans `runs/` uniquement) |
-| **Dossier `runs/`** | Persistance non versionnée par run (`run.json`, `evenements.jsonl`, `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl`, `depenses.json`) | — | — |
+| **Validation Slack** (`dibou/slack/`, `dibou/validation.py`) | Envoie les brouillons du run, applique la décision humaine avec le compte `valideur_slack` ; discussion LLM sans outil | `evenements.jsonl`, Odoo (`account.move`), Slack (Socket Mode) | Odoo (`action_post`, `button_cancel`, `message_post`), messages Slack, `decisions.jsonl`, `depenses.json` |
+| **Dossier `runs/`** | Persistance non versionnée par run (`run.json`, `evenements.jsonl`, `checkpoints.sqlite`, `memoire.sqlite`, `alertes.jsonl`, `decisions.jsonl`, `depenses.json`) | — | — |
 
 ## 2. Graphe de l'agent
 

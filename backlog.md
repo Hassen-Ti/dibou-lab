@@ -1,6 +1,6 @@
 # Backlog — dibou-lab
 
-*Mis à jour le 26 décembre 2026 — Phase 1 terminée (Itérations 1 & 2), socle ADLC en place (`docs/adlc.md`, CI offline, Lot 5 holdout).*
+*Mis à jour le 29 décembre 2026 — Phase 1 terminée (Itérations 1 & 2), itération 3 corrigée mais non mesurée, validation dans Slack en service.*
 
 **Objectif** : dibou-lab est un **labo / portfolio** qui **mesure le travail réel d'un agent** de comptabilité fournisseurs : justesse, coût, temps, appels d'outils, stabilité.
 **Règle** : l'architecture ne grandit pas plus vite que la preuve. Tout ajout répond à un besoin de mesure.
@@ -9,15 +9,15 @@
 
 | Statut | Signification | Nombre |
 |---|---|---|
-| ✅ Fait | Terminé et vérifié | 45 |
+| ✅ Fait | Terminé et vérifié | 46 |
 | 🔄 En cours | Quelqu'un travaille dessus | 0 |
-| ⬜ Pas encore fait | Pas démarré | 13 |
+| ⬜ Pas encore fait | Pas démarré | 14 |
 | ❌ Erreur | Cassé, à corriger | 0 |
 | ➖ Écarté | Retiré ou fusionné dans un autre ticket | 18 |
 
 **Qui** : Toi · Claude (conception, revue) · Antigravity (les 7 goals de la phase 1) · Grok Build (données) — répartition proposée.
 **Lecture** : les tickets sont classés par ordre de priorité, le plus urgent en haut. Le numéro est un identifiant, pas un rang.
-**Feature flags** (prévus plus tard) : [feature_flags.md](feature_flags.md)
+**Feature flags** : [feature_flags.md](feature_flags.md)
 **Détails, décisions et risques** : [docs/backlog_v0.1_archive.md](docs/backlog_v0.1_archive.md)
 
 ---
@@ -50,6 +50,7 @@
 
 | # | Statut | Ticket | Terminé quand… | Qui |
 |---|---|---|---|---|
+| 82 | ⬜ Pas encore fait | Mesurer l'itération 3 | Run complet des 350 mails en `blue`, évalué et comparé à la référence sans LLM corrigée ; score écrit dans [docs/journal_iterations.md](docs/journal_iterations.md) | Claude + Toi |
 | 66 | ⬜ Pas encore fait | Factures sans bon de commande | Abonnements, énergie, SaaS, télécom : un lot avec sa vérité ; chargé dans Mailpit ; lots existants inchangés | Grok Build |
 | 67 | ⬜ Pas encore fait | Vraies factures anonymisées | 10 à 20 factures réelles, anonymisées, avec leur vérité écrite à la main | Toi + Claude |
 | 68 | ⬜ Pas encore fait | 50 pièges écrits à l'aveugle | Écrits sans voir les agents ni leurs prompts ; vérité écrite ; jeux dev et test séparés | Grok Build |
@@ -103,6 +104,7 @@
 
 | # | Statut | Ticket |
 |---|---|---|
+| 81 | ✅ Fait | Validation humaine dans Slack : boutons, discussion, compte Odoo à part ; essai réel du 28 décembre 2026 sur 5 factures ([docs/slack.md](docs/slack.md)) |
 | 80 | ✅ Fait | Décision (7 décembre 2026) : finalité = **remplacer la comptabilité fournisseurs, paiement exclu** ; goals regroupés par famille (7) ; matrice v0.4 (C12, avoirs, réponses aux fournisseurs, paiement préparé, clôture) ; lot 4 de 20 pièges ; quatre yeux avant comptabilisation ; référence sans LLM ; hypothèses H1 à H8 fixées avant les runs |
 | 77 | ✅ Fait | Décision (6 décembre 2026) : la phase 1 construit un agent ReAct LangGraph (boucle, outils, classificateur d'intention, mémoire, traces) qui fait tout le workflow sauf le paiement ; un `/goal` + task list + un fichier par goal, review par subagent ; agent 1 plus tard |
 | 19 | ✅ Fait | Contrat commun des agents : écrit dans [goal_1.md](docs/prompts/antigravity/goal_1.md) (`MailEntrant`, outils, `Verdict`, `Evenement`) |
